@@ -175,8 +175,8 @@ func TestAppRunUsesInteractiveSessionFactoryForHomeHub(t *testing.T) {
 	if len(session.selectViews) != 1 {
 		t.Fatalf("Select() calls = %d, want 1", len(session.selectViews))
 	}
-	if session.selectViews[0].Label != "orxtr" {
-		t.Fatalf("Select() label = %q, want orxtr", session.selectViews[0].Label)
+	if session.selectViews[0].Label != homeHubLabel() {
+		t.Fatalf("Select() label = %q, want %q", session.selectViews[0].Label, homeHubLabel())
 	}
 	for _, option := range session.selectViews[0].Options {
 		if option.Value == "ask" || option.Label == "One-off run" {
@@ -236,14 +236,14 @@ func TestRunHomeHubReturnsToHomeAfterConfigBack(t *testing.T) {
 	if len(session.selectViews) != 3 {
 		t.Fatalf("Select() calls = %d, want 3", len(session.selectViews))
 	}
-	if session.selectViews[0].Label != "orxtr" {
-		t.Fatalf("first Select() label = %q, want orxtr", session.selectViews[0].Label)
+	if session.selectViews[0].Label != homeHubLabel() {
+		t.Fatalf("first Select() label = %q, want %q", session.selectViews[0].Label, homeHubLabel())
 	}
 	if session.selectViews[1].Label != "Config" {
 		t.Fatalf("second Select() label = %q, want Config", session.selectViews[1].Label)
 	}
-	if session.selectViews[2].Label != "orxtr" {
-		t.Fatalf("third Select() label = %q, want orxtr after back", session.selectViews[2].Label)
+	if session.selectViews[2].Label != homeHubLabel() {
+		t.Fatalf("third Select() label = %q, want %q after back", session.selectViews[2].Label, homeHubLabel())
 	}
 }
 
@@ -2947,8 +2947,8 @@ func TestRunHomeHubBootstrapsWorkspaceBeforeShowingMenu(t *testing.T) {
 	if !FileExists(filepath.Join(workspaceRoot, ".orxtr", "config.toml")) {
 		t.Fatalf("expected bootstrap config at %s", filepath.Join(workspaceRoot, ".orxtr", "config.toml"))
 	}
-	if len(session.selectViews) == 0 || session.selectViews[len(session.selectViews)-1].Label != "orxtr" {
-		t.Fatalf("selectViews = %#v, want orxtr after bootstrap", session.selectViews)
+	if len(session.selectViews) == 0 || session.selectViews[len(session.selectViews)-1].Label != homeHubLabel() {
+		t.Fatalf("selectViews = %#v, want %q after bootstrap", session.selectViews, homeHubLabel())
 	}
 }
 
@@ -2986,8 +2986,8 @@ func TestRunHomeHubBootstrapsPartialWorkspaceBeforeShowingMenu(t *testing.T) {
 	if !FileExists(filepath.Join(workspaceRoot, ".orxtr", "local.toml")) {
 		t.Fatalf("expected bootstrap local config at %s", filepath.Join(workspaceRoot, ".orxtr", "local.toml"))
 	}
-	if len(session.selectViews) == 0 || session.selectViews[len(session.selectViews)-1].Label != "orxtr" {
-		t.Fatalf("selectViews = %#v, want orxtr after bootstrap", session.selectViews)
+	if len(session.selectViews) == 0 || session.selectViews[len(session.selectViews)-1].Label != homeHubLabel() {
+		t.Fatalf("selectViews = %#v, want %q after bootstrap", session.selectViews, homeHubLabel())
 	}
 }
 

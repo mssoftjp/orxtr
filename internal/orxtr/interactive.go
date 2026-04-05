@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	refdocs "github.com/mssoftjp/orxtr/docs/reference"
+	"github.com/mssoftjp/orxtr/internal/buildinfo"
 	"github.com/mssoftjp/orxtr/internal/termstyle"
 )
 
@@ -327,7 +328,18 @@ func sanitizeInteractiveSummaryLine(line string) string {
 }
 
 func (a *App) runHomeHub(ctx context.Context) int {
-	return a.runMissionDashboardHub(ctx, "orxtr", true)
+	return a.runMissionDashboardHub(ctx, homeHubLabel(), true)
+}
+
+func homeHubLabel() string {
+	version := strings.TrimSpace(buildinfo.Current().Version)
+	if version == "" {
+		return "orxtr"
+	}
+	if strings.HasPrefix(strings.ToLower(version), "v") {
+		return "orxtr " + version
+	}
+	return "orxtr v" + version
 }
 
 func (a *App) presentReferenceHomePage() int {
