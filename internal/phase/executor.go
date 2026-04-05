@@ -683,6 +683,7 @@ func executeMissionPhases(ctx context.Context, store *storepkg.Store, input Exec
 		prompt := promptResult.Prompt
 		if phaseFeedback != "" {
 			prompt = applyPhaseFeedback(prompt, phaseFeedback)
+			phaseFeedback = "" //nolint:ineffassign // one-shot: clear so later loop iterations don't re-apply
 		}
 		autoContinueEnabled, autoContinueLimit, err := execution.ResolveAskAutoContinueWithDefault(
 			nil,
@@ -726,6 +727,7 @@ func executeMissionPhases(ctx context.Context, store *storepkg.Store, input Exec
 			if err := store.UpsertRun(ctx, run); err != nil {
 				return nil, err
 			}
+			pendingAutoIteration = nil //nolint:ineffassign // one-shot: clear so later iterations don't re-tag
 		}
 		warnLines(warningLines, deps.Warn)
 
