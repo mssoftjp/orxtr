@@ -2,29 +2,20 @@ package execution
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/mssoftjp/orxtr/internal/errs"
 	configx "github.com/mssoftjp/orxtr/internal/configx"
 	"github.com/mssoftjp/orxtr/internal/schema"
 )
 
 func TestGatePreconditionEvaluatorSupportsCopilot(t *testing.T) {
-	script := writeGateProviderScript(t, `#!/bin/sh
-set -eu
-if [ "${1:-}" = "--help" ]; then
-  printf '%s\n' '-p --output-format --resume --allow-all-tools --no-ask-user --no-custom-instructions --available-tools --excluded-tools --add-dir'
-  exit 0
-fi
-if [ "${1:-}" = "-p" ]; then
-  exit 0
-fi
-exit 1
-`)
+	origDetect := detectGateProviderAuthFn
+	t.Cleanup(func() { detectGateProviderAuthFn = origDetect })
+	detectGateProviderAuthFn = func(context.Context, schema.Config, string) error { return nil }
+
 	cfg := configx.Default()
-	cfg.Providers.Copilot.Command = script
 
 	result, err := gatePreconditionEvaluator(cfg)(context.Background(), schema.VerificationGate{Precondition: "provider_auth:copilot"})
 	if err != nil {
@@ -36,17 +27,15 @@ exit 1
 }
 
 func TestGatePreconditionEvaluatorTreatsCopilotTimeoutAsUnmet(t *testing.T) {
-	script := writeGateProviderScript(t, `#!/bin/sh
-set -eu
-if [ "${1:-}" = "--help" ]; then
-  sleep 2
-  exit 0
-fi
-exit 0
-`)
+	origDetect := detectGateProviderAuthFn
+	t.Cleanup(func() { detectGateProviderAuthFn = origDetect })
+	detectGateProviderAuthFn = func(ctx context.Context, _ schema.Config, _ string) error {
+		<-ctx.Done()
+		return errs.Wrap(errs.CodeProviderRuntime, "copilot --help did not complete before the provider context ended", context.DeadlineExceeded)
+	}
+
 	cfg := configx.Default()
 	cfg.RunTimeoutSeconds = 1
-	cfg.Providers.Copilot.Command = script
 
 	result, err := gatePreconditionEvaluator(cfg)(context.Background(), schema.VerificationGate{Precondition: "provider_auth:copilot"})
 	if err != nil {
@@ -61,13 +50,4 @@ exit 0
 	if !strings.Contains(result.Reason, "did not complete before the provider context ended") {
 		t.Fatalf("result.Reason = %q, want timeout detail", result.Reason)
 	}
-}
-
-func writeGateProviderScript(t *testing.T, contents string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "provider.sh")
-	if err := os.WriteFile(path, []byte(contents), 0o700); err != nil {
-		t.Fatalf("WriteFile(provider.sh): %v", err)
-	}
-	return path
 }

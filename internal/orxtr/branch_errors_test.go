@@ -125,6 +125,7 @@ func TestCompilePromptAndWorkspaceLookupErrorBranches(t *testing.T) {
 		if err := os.Chdir(dir); err != nil {
 			t.Fatalf("Chdir(): %v", err)
 		}
+		t.Setenv("PWD", dir)
 		if err := os.RemoveAll(dir); err != nil {
 			t.Fatalf("RemoveAll(): %v", err)
 		}

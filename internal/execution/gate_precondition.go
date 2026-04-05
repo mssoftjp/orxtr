@@ -12,6 +12,8 @@ import (
 	"github.com/mssoftjp/orxtr/internal/schema"
 )
 
+var detectGateProviderAuthFn = detectGateProviderAuth
+
 func gatePreconditionEvaluator(cfg schema.Config) func(context.Context, schema.VerificationGate) (mission.GatePreconditionResult, error) {
 	return func(ctx context.Context, gate schema.VerificationGate) (mission.GatePreconditionResult, error) {
 		raw := strings.TrimSpace(gate.Precondition)
@@ -25,7 +27,7 @@ func gatePreconditionEvaluator(cfg schema.Config) func(context.Context, schema.V
 		providerName = strings.TrimSpace(providerName)
 		detectCtx, cancel := context.WithTimeout(ctx, gateProviderDetectTimeout(cfg))
 		defer cancel()
-		err := detectGateProviderAuth(detectCtx, cfg, providerName)
+		err := detectGateProviderAuthFn(detectCtx, cfg, providerName)
 		if err == nil {
 			return mission.GatePreconditionResult{Met: true}, nil
 		}
