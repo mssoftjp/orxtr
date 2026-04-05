@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0 — 2026-04-XX
+## v0.1.0 — 2026-04-05
 
 Initial public preview release.
 
