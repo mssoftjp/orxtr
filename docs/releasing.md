@@ -42,6 +42,7 @@ Once the tag is pushed, `.github/workflows/release.yml` automatically:
 - Builds a darwin/arm64 binary
 - Creates tar.gz archives
 - Generates `checksums.txt`
+- Uses the matching `CHANGELOG.md` section as the GitHub Release notes when present
 - Publishes a GitHub Release (pre-release flag is set automatically for `-rc`, `-alpha`, `-beta`, `-dev` suffixes)
 
 ### 4. Verify the release

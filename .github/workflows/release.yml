@@ -60,6 +60,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
@@ -72,10 +75,14 @@ jobs:
           cd dist
           shasum -a 256 *.tar.gz > checksums.txt
 
+      - name: Generate release notes
+        run: ./scripts/release-notes.sh "${{ github.ref_name }}" dist/release-notes.md
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-dev') }}
+          body_path: dist/release-notes.md
           files: |
             dist/*.tar.gz
             dist/checksums.txt
