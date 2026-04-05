@@ -1412,25 +1412,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 						stage = 0
 						continue
 					}
-					if value == providerSettingManual {
-						value, ok, err = textPrompt(interactiveTextPromptView{
-							Label:      configPromptLabel(fmt.Sprintf("providers.%s.model", providerName)),
-							Default:    "",
-							AllowEmpty: false,
-							AllowBack:  true,
-						})
-						if err != nil {
-							return "", "", err
-						}
-						if !ok {
-							stage = 1
-							continue
-						}
-						if value == interactiveBackValue {
-							stage = 1
-							continue
-						}
-					}
 					opts.ProviderModel = value
 				}
 				if strings.TrimSpace(opts.ProviderEffort) == "" {

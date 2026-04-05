@@ -17,7 +17,6 @@ import (
 type initInteractiveDefaultsView struct {
 	Provider interactiveSelectPromptView
 	Model    interactiveSelectPromptView
-	Manual   interactiveTextPromptView
 	Effort   interactiveSelectPromptView
 }
 
@@ -29,11 +28,6 @@ func initInteractiveView(providerName, model string) initInteractiveDefaultsView
 		Model: interactiveSelectPromptView{
 			Label:   "Model",
 			Options: providerModelOptions(providerName, false),
-		},
-		Manual: interactiveTextPromptView{
-			Label:      "Model name",
-			Default:    "",
-			AllowEmpty: false,
 		},
 		Effort: interactiveSelectPromptView{
 			Label:   "Effort",
@@ -379,7 +373,6 @@ func (a *App) applyInteractiveInitDefaultsFromState(workspaceRoot string, sessio
 		title, lines := initInteractiveSummary(providerName, model, effort)
 		view.Provider.PageTitle = title
 		view.Model.PageTitle = title
-		view.Manual.PageTitle = title
 		view.Effort.PageTitle = title
 		session.Summary("", lines)
 		if strings.TrimSpace(providerName) == "" {
@@ -407,26 +400,8 @@ func (a *App) applyInteractiveInitDefaultsFromState(workspaceRoot string, sessio
 				providerName = ""
 				continue
 			}
-			switch value {
-			case providerSettingUseDefault:
-				model = providerSettingUseDefault
-				continue
-			case providerSettingManual:
-				manualView := view.Manual
-				manualView.Default = ""
-				manualValue, manualOK, manualErr := session.Text(manualView)
-				if manualErr != nil {
-					return manualErr
-				}
-				if !manualOK {
-					continue
-				}
-				model = manualValue
-				continue
-			default:
-				model = value
-				continue
-			}
+			model = value
+			continue
 		}
 		if effort == "" {
 			effortView := view.Effort

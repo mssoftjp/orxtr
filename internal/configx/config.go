@@ -8,6 +8,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
+	"github.com/mssoftjp/orxtr/internal/catalog"
 	errs "github.com/mssoftjp/orxtr/internal/errs"
 	fsutil "github.com/mssoftjp/orxtr/internal/fsutil"
 	"github.com/mssoftjp/orxtr/internal/permx"
@@ -687,7 +688,9 @@ func normalizeProviderEffort(provider, effort string) (string, error) {
 }
 
 func RenderDefaultWorkspaceConfig() []byte {
-	return []byte(`default_provider = "codex"
+	codexModel := builtinProviderModel(schema.ProviderCodex, "mini")
+	claudeModel := builtinProviderModel(schema.ProviderClaude, "mini")
+	return []byte(fmt.Sprintf(`default_provider = "codex"
 default_rule_set = "base"
 context_mode = "auto"
 allow_native_project_instructions = "warn"
@@ -706,7 +709,7 @@ allow_outside_git = false
 
 [providers.codex]
 command = "codex"
-model = "gpt-5.4-mini"
+model = %q
 effort = "medium"
 sandbox_inspect = "read-only"
 sandbox_mutate = "workspace-write"
@@ -714,7 +717,7 @@ approval = "never"
 
 [providers.claude]
 command = "claude"
-model = "claude-sonnet-4-6"
+model = %q
 effort = "medium"
 permission_inspect = "dontAsk"
 permission_mutate = "dontAsk"
@@ -759,7 +762,15 @@ enabled = true
 
 [evaluator.stall_recovery]
 enabled = true
-`)
+`, codexModel, claudeModel))
+}
+
+func builtinProviderModel(provider, tier string) string {
+	entry, ok := catalog.MustBuiltin().FirstModelByTier(provider, tier)
+	if !ok {
+		panic(fmt.Sprintf("configx: missing built-in model for provider %q tier %q", provider, tier))
+	}
+	return entry.Value
 }
 
 func RenderDefaultWorkspaceLocalConfig() []byte {

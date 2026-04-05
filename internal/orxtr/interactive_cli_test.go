@@ -542,14 +542,14 @@ func TestConfigRuntimeTextViewLabelsRunTimeoutSpecialCase(t *testing.T) {
 	}
 }
 
-func TestProviderModelOptionsIncludeDefaultAndManualEntry(t *testing.T) {
+func TestProviderModelOptionsIncludeManualEntry(t *testing.T) {
 	options := providerModelOptions(ProviderCodex, true)
 	values := make([]string, 0, len(options))
 	for _, option := range options {
 		values = append(values, option.Value)
 	}
 	text := strings.Join(values, ",")
-	for _, want := range []string{providerSettingUseDefault, "gpt-5.4-mini", providerSettingManual, providerSettingSkip} {
+	for _, want := range []string{providerSettingUseDefault, "gpt-5.4-mini", providerSettingSkip} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("providerModelOptions() missing %q: %v", want, values)
 		}
@@ -557,27 +557,27 @@ func TestProviderModelOptionsIncludeDefaultAndManualEntry(t *testing.T) {
 	if options[0].Desc != "" {
 		t.Fatalf("providerModelOptions()[0].Desc = %q, want empty", options[0].Desc)
 	}
-	if options[len(options)-2].Label != "Enter another model…" {
-		t.Fatalf("providerModelOptions() manual label = %q", options[len(options)-2].Label)
+	if strings.Contains(text, providerSettingManual) {
+		t.Fatalf("providerModelOptions() should not include manual entry: %v", values)
 	}
 	if options[len(options)-1].Desc != "" {
 		t.Fatalf("providerModelOptions() skip desc = %q, want empty", options[len(options)-1].Desc)
 	}
 }
 
-func TestConfigEditProgressSummaryShowsProviderDefaultSelection(t *testing.T) {
+func TestConfigEditProgressSummaryShowsConcreteModelSelection(t *testing.T) {
 	view := configEditProgressSummary("provider", "codex", configEditOptions{
 		Layer:          "workspace",
-		ProviderModel:  providerSettingUseDefault,
-		ProviderEffort: providerSettingUseDefault,
+		ProviderModel:  "gpt-5.4-mini",
+		ProviderEffort: "medium",
 	}, "/tmp/workspace")
 	text := strings.Join(view.Lines, "\n")
 	for _, want := range []string{
-		"Model (providers.codex.model): provider default",
-		"Effort (providers.codex.effort): provider default",
+		"Model (providers.codex.model): gpt-5.4-mini",
+		"Effort (providers.codex.effort): medium",
 	} {
 		if !strings.Contains(text, want) {
-			t.Fatalf("configEditProgressSummary(provider default) missing %q:\n%s", want, text)
+			t.Fatalf("configEditProgressSummary(concrete) missing %q:\n%s", want, text)
 		}
 	}
 }
@@ -610,13 +610,21 @@ func TestSummarizeConfigFieldChangeHandlesEmptyBefore(t *testing.T) {
 	}
 }
 
-func TestEvaluatorModelOptionsProviderDefaultHasNoDescription(t *testing.T) {
+func TestEvaluatorModelOptionsReturnsCatalogModels(t *testing.T) {
 	options := evaluatorModelOptions("codex")
 	if len(options) == 0 {
 		t.Fatal("evaluatorModelOptions() returned no options")
 	}
 	if options[0].Label != "Provider default" || options[0].Desc != "" {
 		t.Fatalf("evaluatorModelOptions()[0] = %#v", options[0])
+	}
+	for _, opt := range options[1:] {
+		if opt.Desc != "" {
+			t.Fatalf("evaluatorModelOptions() option should have no description: %#v", opt)
+		}
+	}
+	if options[1].Value != "gpt-5.4-mini" {
+		t.Fatalf("evaluatorModelOptions()[1].Value = %q, want gpt-5.4-mini", options[1].Value)
 	}
 }
 
@@ -1585,9 +1593,9 @@ func TestInitInteractiveBackReturnsToProviderSelection(t *testing.T) {
 	tmp := t.TempDir()
 	var stdout bytes.Buffer
 	app := NewApp(&stdout, &bytes.Buffer{})
-	// Sequence: provider=codex, model=__back__, provider=claude, model=default, effort=default, evaluator=no
+	// Sequence: provider=codex, model=__back__, provider=claude, model=claude-sonnet-4-6, effort=medium, evaluator=no
 	session := &stubInteractiveSession{
-		selectQueue:  []string{"codex", interactiveBackValue, "claude", providerSettingUseDefault, providerSettingUseDefault},
+		selectQueue:  []string{"codex", interactiveBackValue, "claude", "claude-sonnet-4-6", "medium"},
 		confirmQueue: []bool{false},
 	}
 	app.interactiveSessionFactory = func(*App) interactiveSession {
@@ -1628,7 +1636,7 @@ func TestApplyInteractiveInitDefaultsWritesConfigAfterEffortSelection(t *testing
 	}
 	app := NewApp(&bytes.Buffer{}, &bytes.Buffer{})
 	session := &stubInteractiveSession{
-		selectQueue: []string{"codex", providerSettingUseDefault, "high"},
+		selectQueue: []string{"codex", "gpt-5.4", "high"},
 	}
 	app.interactiveSessionFactory = func(*App) interactiveSession {
 		return session
@@ -1659,7 +1667,7 @@ func TestApplyInteractiveInitDefaultsCancelFromEffortCancelsWizard(t *testing.T)
 	tmp := t.TempDir()
 	app := NewApp(&bytes.Buffer{}, &bytes.Buffer{})
 	session := &stubInteractiveSession{
-		selectQueue:   []string{"codex", providerSettingUseDefault},
+		selectQueue:   []string{"codex", "gpt-5.4-mini"},
 		selectOKQueue: []bool{true, true, false},
 	}
 	app.interactiveSessionFactory = func(*App) interactiveSession {
@@ -2525,10 +2533,9 @@ notify_command = "echo notify"
 	}
 }
 
-func TestCompleteConfigEditInteractiveProviderManualModelBackReturnsToPicker(t *testing.T) {
+func TestCompleteConfigEditInteractiveProviderSelectsCatalogModel(t *testing.T) {
 	session := &stubInteractiveSession{
-		selectQueue: []string{providerSettingManual, providerSettingUseDefault, providerSettingUseDefault, providerSettingSkip},
-		textQueue:   []string{interactiveBackValue},
+		selectQueue: []string{"gpt-5.4-mini", "medium", providerSettingSkip},
 	}
 	opts := configEditOptions{Layer: "workspace"}
 	scope, providerName, err := (&App{}).completeConfigEditInteractive(session, "provider", ProviderCodex, &opts, "/tmp/workspace")
@@ -2538,11 +2545,11 @@ func TestCompleteConfigEditInteractiveProviderManualModelBackReturnsToPicker(t *
 	if scope != "provider" || providerName != ProviderCodex {
 		t.Fatalf("completeConfigEditInteractive() = %q, %q", scope, providerName)
 	}
-	if opts.ProviderModel != providerSettingUseDefault {
-		t.Fatalf("ProviderModel = %q, want provider default", opts.ProviderModel)
+	if opts.ProviderModel != "gpt-5.4-mini" {
+		t.Fatalf("ProviderModel = %q, want gpt-5.4-mini", opts.ProviderModel)
 	}
-	if len(session.textViews) != 1 || !session.textViews[0].AllowBack {
-		t.Fatalf("textViews = %+v", session.textViews)
+	if len(session.textViews) != 0 {
+		t.Fatalf("textViews = %+v, want none", session.textViews)
 	}
 }
 
@@ -2929,7 +2936,7 @@ func TestRunHomeHubBootstrapsWorkspaceBeforeShowingMenu(t *testing.T) {
 	app := NewApp(&stdout, &bytes.Buffer{})
 	app.missionReviewTTY = func() bool { return true }
 	session := &stubInteractiveSession{
-		selectQueue:  []string{ProviderCodex, providerSettingUseDefault, providerSettingUseDefault, ModeInspect, "quit"},
+		selectQueue:  []string{ProviderCodex, "gpt-5.4-mini", "medium", ModeInspect, "quit"},
 		confirmQueue: []bool{false},
 	}
 	app.interactiveSessionFactory = func(*App) interactiveSession { return session }
@@ -2965,7 +2972,7 @@ func TestRunHomeHubBootstrapsPartialWorkspaceBeforeShowingMenu(t *testing.T) {
 	app := NewApp(&stdout, &bytes.Buffer{})
 	app.missionReviewTTY = func() bool { return true }
 	session := &stubInteractiveSession{
-		selectQueue:  []string{ProviderCodex, providerSettingUseDefault, providerSettingUseDefault, ModeInspect, "quit"},
+		selectQueue:  []string{ProviderCodex, "gpt-5.4-mini", "medium", ModeInspect, "quit"},
 		confirmQueue: []bool{false},
 	}
 	app.interactiveSessionFactory = func(*App) interactiveSession { return session }
@@ -3001,7 +3008,7 @@ func TestRunMissionHubBootstrapsWorkspaceBeforeShowingMenu(t *testing.T) {
 	app := NewApp(&stdout, &bytes.Buffer{})
 	app.missionReviewTTY = func() bool { return true }
 	session := &stubInteractiveSession{
-		selectQueue:  []string{ProviderCodex, providerSettingUseDefault, providerSettingUseDefault, ModeInspect, "back"},
+		selectQueue:  []string{ProviderCodex, "gpt-5.4-mini", "medium", ModeInspect, "back"},
 		confirmQueue: []bool{false},
 	}
 	app.interactiveSessionFactory = func(*App) interactiveSession { return session }
@@ -3084,7 +3091,7 @@ func TestRunConfigHubBootstrapsWorkspaceBeforeShowingMenu(t *testing.T) {
 	app := NewApp(&stdout, &bytes.Buffer{})
 	app.missionReviewTTY = func() bool { return true }
 	session := &stubInteractiveSession{
-		selectQueue:  []string{ProviderCodex, providerSettingUseDefault, providerSettingUseDefault, ModeInspect, "back"},
+		selectQueue:  []string{ProviderCodex, "gpt-5.4-mini", "medium", ModeInspect, "back"},
 		confirmQueue: []bool{false},
 	}
 	app.interactiveSessionFactory = func(*App) interactiveSession { return session }
@@ -3271,8 +3278,13 @@ func TestAskInteractiveViewUsesProviderModeAndPromptFields(t *testing.T) {
 	if view.Model.Label != "Model" || len(view.Model.Options) == 0 {
 		t.Fatalf("askInteractiveView().Model = %#v", view.Model)
 	}
-	if view.Manual.Label != "Model name" || view.Manual.AllowEmpty {
-		t.Fatalf("askInteractiveView().Manual = %#v", view.Manual)
+	if view.Model.Options[0].Value != providerSettingUseDefault {
+		t.Fatalf("askInteractiveView().Model.Options[0] = %#v, want provider default", view.Model.Options[0])
+	}
+	for _, option := range view.Model.Options[1:] {
+		if option.Value == providerSettingManual {
+			t.Fatalf("askInteractiveView().Model should not include manual option: %#v", view.Model)
+		}
 	}
 	if view.Effort.Label != "Effort" || len(view.Effort.Options) == 0 {
 		t.Fatalf("askInteractiveView().Effort = %#v", view.Effort)
@@ -3280,6 +3292,9 @@ func TestAskInteractiveViewUsesProviderModeAndPromptFields(t *testing.T) {
 	claudeView := askInteractiveView(ProviderClaude, "")
 	if len(claudeView.Effort.Options) != 4 {
 		t.Fatalf("askInteractiveView(claude).Effort.Options len = %d, want 4", len(claudeView.Effort.Options))
+	}
+	if claudeView.Effort.Options[0].Value != providerSettingUseDefault {
+		t.Fatalf("askInteractiveView(claude).Effort.Options[0] = %#v", claudeView.Effort.Options[0])
 	}
 	if claudeView.Effort.Options[3].Value != "high" {
 		t.Fatalf("askInteractiveView(claude).Effort.Options[3] = %#v", claudeView.Effort.Options[3])
@@ -3300,8 +3315,13 @@ func TestInitInteractiveViewUsesProviderModeDefaults(t *testing.T) {
 	if view.Model.Label != "Model" || len(view.Model.Options) == 0 {
 		t.Fatalf("initInteractiveView().Model = %#v", view.Model)
 	}
-	if view.Manual.Label != "Model name" || view.Manual.AllowEmpty {
-		t.Fatalf("initInteractiveView().Manual = %#v", view.Manual)
+	if view.Model.Options[0].Value != providerSettingUseDefault {
+		t.Fatalf("initInteractiveView().Model.Options[0] = %#v, want provider default", view.Model.Options[0])
+	}
+	for _, option := range view.Model.Options[1:] {
+		if option.Value == providerSettingManual {
+			t.Fatalf("initInteractiveView().Model should not include manual option: %#v", view.Model)
+		}
 	}
 	if view.Effort.Label != "Effort" || len(view.Effort.Options) == 0 {
 		t.Fatalf("initInteractiveView().Effort = %#v", view.Effort)
@@ -3309,6 +3329,9 @@ func TestInitInteractiveViewUsesProviderModeDefaults(t *testing.T) {
 	claudeView := initInteractiveView(ProviderClaude, "")
 	if len(claudeView.Effort.Options) != 4 {
 		t.Fatalf("initInteractiveView(claude).Effort.Options len = %d, want 4", len(claudeView.Effort.Options))
+	}
+	if claudeView.Effort.Options[0].Value != providerSettingUseDefault {
+		t.Fatalf("initInteractiveView(claude).Effort.Options[0] = %#v", claudeView.Effort.Options[0])
 	}
 	if claudeView.Effort.Options[3].Value != "high" {
 		t.Fatalf("initInteractiveView(claude).Effort.Options[3] = %#v", claudeView.Effort.Options[3])

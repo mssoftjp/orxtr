@@ -1,0 +1,38 @@
+[codex]
+default_efforts = ["low", "medium", "high", "xhigh"]
+
+[[codex.models]]
+label   = "GPT-5.4 mini"
+value   = "gpt-5.4-mini"
+efforts = ["low", "medium", "high", "xhigh"]
+tier    = "mini"
+
+[[codex.models]]
+label   = "GPT-5.4"
+value   = "gpt-5.4"
+efforts = ["low", "medium", "high", "xhigh"]
+tier    = "full"
+
+[claude]
+default_efforts = ["low", "medium", "high"]
+
+[[claude.models]]
+label   = "Claude Sonnet 4.6"
+value   = "claude-sonnet-4-6"
+efforts = ["low", "medium", "high"]
+tier    = "mini"
+
+[[claude.models]]
+label   = "Claude Opus 4.6"
+value   = "claude-opus-4-6"
+efforts = ["low", "medium", "high", "max"]
+tier    = "full"
+
+[copilot]
+default_efforts = ["low", "medium", "high"]
+
+[[copilot.models]]
+label   = "GPT-5 mini"
+value   = "gpt-5-mini"
+efforts = ["low", "medium", "high"]
+tier    = "mini"

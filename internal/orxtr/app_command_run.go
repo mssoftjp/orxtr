@@ -15,7 +15,6 @@ import (
 type askInteractiveAssistView struct {
 	Provider interactiveSelectPromptView
 	Model    interactiveSelectPromptView
-	Manual   interactiveTextPromptView
 	Effort   interactiveSelectPromptView
 	Mode     interactiveSelectPromptView
 	Prompt   interactiveTextPromptView
@@ -27,11 +26,6 @@ func askInteractiveView(providerName, model string) askInteractiveAssistView {
 		Model: interactiveSelectPromptView{
 			Label:   "Model",
 			Options: providerModelOptions(providerName, false),
-		},
-		Manual: interactiveTextPromptView{
-			Label:      "Model name",
-			Default:    "",
-			AllowEmpty: false,
 		},
 		Effort: interactiveSelectPromptView{
 			Label:   "Effort",
@@ -54,7 +48,7 @@ func askInteractiveSummary(providerName, model, effort, mode string) (string, []
 	case model == "":
 		lines = append(lines,
 			"Provider: "+providerName,
-			"Choose a model, use the provider default, or enter one manually.",
+			"Choose a model or use the provider default.",
 		)
 	case effort == "":
 		lines = append(lines,
@@ -140,23 +134,7 @@ func (a *App) runAsk(ctx context.Context, args []string) int {
 					providerName = ""
 					continue
 				}
-				switch value {
-				case providerSettingUseDefault:
-					model = providerSettingUseDefault
-				case providerSettingManual:
-					manualView := view.Manual
-					manualView.Default = ""
-					manualValue, manualOK, manualErr := session.Text(manualView)
-					if manualErr != nil {
-						return a.renderError(manualErr)
-					}
-					if !manualOK {
-						continue
-					}
-					model = manualValue
-				default:
-					model = value
-				}
+				model = value
 			}
 			if effort == "" {
 				effortView := view.Effort

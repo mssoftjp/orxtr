@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/mssoftjp/orxtr/internal/catalog"
+	schema "github.com/mssoftjp/orxtr/internal/schema"
 )
 
 const (
@@ -28,6 +31,14 @@ func RenderScaffold(templateName, missionPath, goal string) (string, error) {
 	}
 	switch templateName {
 	case ScaffoldTemplatePhased:
+		fullHint, err := scaffoldModelHint("full")
+		if err != nil {
+			return "", err
+		}
+		miniHint, err := scaffoldModelHint("mini")
+		if err != nil {
+			return "", err
+		}
 		return fmt.Sprintf(`goal = %q
 tasks = ["plan the change", "implement the change", "check plan coverage", "review the implementation", "fix valid findings", "integrate the candidate"]
 done_criteria = ["declared outputs are present and verified", "the final candidate is integrated or verified as ready to integrate"]
@@ -49,7 +60,7 @@ escalation_triggers = ["delete production", "drop database", "force push to main
 [[phases]]
 name = "plan"
 # provider = "codex"   # or "claude"
-# model = "gpt-5.4"    # or "claude-opus-4-6"
+# %s
 # effort = "high"
 prompt = """
 Inspect the relevant code and write a concise implementation plan for this mission.
@@ -61,7 +72,7 @@ outputs = ["plan.md"]
 [[phases]]
 name = "implement"
 # provider = "codex"   # or "claude"
-# model = "gpt-5.4"    # or "claude-opus-4-6"
+# %s
 # effort = "medium"
 prompt = """
 Implement the approved plan, update tests, and summarize the result.
@@ -74,7 +85,7 @@ outputs = ["implementation.md"]
 [[phases]]
 name = "check"
 # provider = "codex"   # or "claude"
-# model = "gpt-5.4"    # or "claude-opus-4-6"
+# %s
 # effort = "medium"
 prompt = """
 Check whether the implementation actually covers the approved plan before review.
@@ -95,7 +106,7 @@ rework_target = "implement"
 [[phases]]
 name = "review"
 # provider = "codex"   # or "claude"
-# model = "gpt-5.4"    # or "claude-opus-4-6"
+# %s
 # effort = "high"
 prompt = """
 Review the implementation with a code-review mindset.
@@ -111,7 +122,7 @@ rework_target = "implement"
 [[phases]]
 name = "fix"
 # provider = "codex"   # or "claude"
-# model = "gpt-5.4"    # or "claude-opus-4-6"
+# %s
 # effort = "medium"
 prompt = """
 Address the valid check and review findings, run verification, and summarize the final state.
@@ -128,7 +139,7 @@ savepoint_message = "candidate: finalize implementation"
 [[phases]]
 name = "integrate"
 # provider = "codex"   # or "claude"
-# model = "gpt-5.4-mini"  # or "claude-sonnet-4-6"
+# %s
 # effort = "medium"
 prompt = """
 Let orxtr perform the final integration flow. If integration fails, route the work back with precise guidance.
@@ -139,8 +150,16 @@ inputs = ["final.md"]
 outputs = ["integrate.md"]
 on_insufficient = "rework"
 rework_target = "fix"
-`, goal), nil
+`, goal, fullHint, fullHint, fullHint, fullHint, fullHint, miniHint), nil
 	case ScaffoldTemplatePhasedTest:
+		codexMini, err := scaffoldModelValue(schema.ProviderCodex, "mini")
+		if err != nil {
+			return "", err
+		}
+		claudeMini, err := scaffoldModelValue(schema.ProviderClaude, "mini")
+		if err != nil {
+			return "", err
+		}
 		return fmt.Sprintf(`goal = %q
 tasks = ["plan the test change", "implement the test change", "check routing and coverage", "review with an alternate provider", "fix valid findings", "integrate the candidate"]
 done_criteria = ["declared outputs are present and verified", "the final candidate is integrated or verified as ready to integrate"]
@@ -161,7 +180,7 @@ escalation_triggers = ["delete production", "drop database", "force push to main
 [[phases]]
 name = "plan"
 provider = "codex"
-model = "gpt-5.4-mini"
+model = %q
 effort = "medium"
 prompt = """
 Inspect the relevant code and write a concise implementation plan for this test mission.
@@ -173,7 +192,7 @@ outputs = ["plan.md"]
 [[phases]]
 name = "implement"
 provider = "codex"
-model = "gpt-5.4-mini"
+model = %q
 effort = "medium"
 prompt = """
 Implement the approved plan for the test mission, update tests, and summarize the result.
@@ -186,7 +205,7 @@ outputs = ["implementation.md"]
 [[phases]]
 name = "check"
 provider = "claude"
-model = "claude-sonnet-4-6"
+model = %q
 effort = "medium"
 prompt = """
 Check whether the implementation actually follows the plan and whether the routing still makes sense.
@@ -207,7 +226,7 @@ rework_target = "implement"
 [[phases]]
 name = "review"
 provider = "claude"
-model = "claude-sonnet-4-6"
+model = %q
 effort = "medium"
 prompt = """
 Review the implementation with a code-review mindset.
@@ -223,7 +242,7 @@ rework_target = "implement"
 [[phases]]
 name = "fix"
 provider = "codex"
-model = "gpt-5.4-mini"
+model = %q
 effort = "medium"
 prompt = """
 Address the valid check and review findings, run verification, and summarize the final state.
@@ -240,7 +259,7 @@ savepoint_message = "candidate: finalize implementation"
 [[phases]]
 name = "integrate"
 provider = "codex"
-model = "gpt-5.4-mini"
+model = %q
 effort = "medium"
 prompt = """
 Let orxtr perform the final integration flow for this test mission. If integration fails, route the work back with precise guidance.
@@ -251,8 +270,32 @@ inputs = ["final.md"]
 outputs = ["integrate.md"]
 on_insufficient = "rework"
 rework_target = "fix"
-`, goal), nil
+`, goal, codexMini, codexMini, claudeMini, claudeMini, codexMini, codexMini), nil
 	default:
 		return "", fmt.Errorf("unsupported mission template %q", templateName)
 	}
+}
+
+func scaffoldModelHint(tier string) (string, error) {
+	left, ok := catalog.MustBuiltin().FirstModelByTier(schema.ProviderCodex, tier)
+	if !ok {
+		return "", fmt.Errorf("missing built-in model for provider %q tier %q", schema.ProviderCodex, tier)
+	}
+	right, ok := catalog.MustBuiltin().FirstModelByTier(schema.ProviderClaude, tier)
+	if !ok {
+		return "", fmt.Errorf("missing built-in model for provider %q tier %q", schema.ProviderClaude, tier)
+	}
+	spacer := "  "
+	if strings.TrimSpace(tier) == "full" {
+		spacer = "    "
+	}
+	return fmt.Sprintf(`model = %q%s# or %q`, left.Value, spacer, right.Value), nil
+}
+
+func scaffoldModelValue(provider, tier string) (string, error) {
+	entry, ok := catalog.MustBuiltin().FirstModelByTier(provider, tier)
+	if !ok {
+		return "", fmt.Errorf("missing built-in model for provider %q tier %q", provider, tier)
+	}
+	return entry.Value, nil
 }

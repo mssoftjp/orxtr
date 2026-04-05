@@ -65,6 +65,12 @@ func TestDefaultAndRender(t *testing.T) {
 	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `[providers.copilot]`) {
 		t.Fatal("RenderDefaultWorkspaceConfig() missing copilot section")
 	}
+	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `model = "gpt-5.4-mini"`) {
+		t.Fatal("RenderDefaultWorkspaceConfig() missing codex mini model")
+	}
+	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `model = "claude-sonnet-4-6"`) {
+		t.Fatal("RenderDefaultWorkspaceConfig() missing claude mini model")
+	}
 	if cfg.Providers.Copilot.Command != "copilot" {
 		t.Fatalf("Default().Providers.Copilot = %#v", cfg.Providers.Copilot)
 	}

@@ -1,6 +1,10 @@
 package orxtr
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/mssoftjp/orxtr/internal/catalog"
+)
 
 const (
 	providerSettingUseDefault = "__provider_default__"
@@ -15,44 +19,16 @@ type providerModelCatalogEntry struct {
 }
 
 func providerModelCatalog(providerName string) []providerModelCatalogEntry {
-	switch strings.TrimSpace(providerName) {
-	case ProviderCodex:
-		return []providerModelCatalogEntry{
-			{
-				Label:   "GPT-5.4 mini",
-				Value:   "gpt-5.4-mini",
-				Efforts: []string{"low", "medium", "high", "xhigh"},
-			},
-			{
-				Label:   "GPT-5.4",
-				Value:   "gpt-5.4",
-				Efforts: []string{"low", "medium", "high", "xhigh"},
-			},
+	entries := catalog.MustBuiltin().Models(providerName)
+	out := make([]providerModelCatalogEntry, len(entries))
+	for i, entry := range entries {
+		out[i] = providerModelCatalogEntry{
+			Label:   entry.Label,
+			Value:   entry.Value,
+			Efforts: entry.Efforts,
 		}
-	case ProviderClaude:
-		return []providerModelCatalogEntry{
-			{
-				Label:   "Claude Sonnet 4.6",
-				Value:   "claude-sonnet-4-6",
-				Efforts: []string{"low", "medium", "high"},
-			},
-			{
-				Label:   "Claude Opus 4.6",
-				Value:   "claude-opus-4-6",
-				Efforts: []string{"low", "medium", "high", "max"},
-			},
-		}
-	case ProviderCopilot:
-		return []providerModelCatalogEntry{
-			{
-				Label:   "GPT-5 mini",
-				Value:   "gpt-5-mini",
-				Efforts: []string{"low", "medium", "high"},
-			},
-		}
-	default:
-		return nil
 	}
+	return out
 }
 
 func providerSuggestedModelOptions(providerName string) []interactiveOption {
@@ -76,16 +52,7 @@ func evaluatorModelOptions(providerName string) []interactiveOption {
 }
 
 func providerDefaultEfforts(providerName string) []string {
-	switch strings.TrimSpace(providerName) {
-	case ProviderCodex:
-		return []string{"low", "medium", "high", "xhigh"}
-	case ProviderClaude:
-		return []string{"low", "medium", "high"}
-	case ProviderCopilot:
-		return []string{"low", "medium", "high"}
-	default:
-		return nil
-	}
+	return catalog.MustBuiltin().DefaultEfforts(providerName)
 }
 
 func providerCatalogEfforts(providerName, modelValue string) []string {
@@ -93,12 +60,7 @@ func providerCatalogEfforts(providerName, modelValue string) []string {
 	if modelValue == "" || modelValue == providerSettingUseDefault || modelValue == providerSettingManual {
 		return providerDefaultEfforts(providerName)
 	}
-	for _, entry := range providerModelCatalog(providerName) {
-		if entry.Value == modelValue {
-			return append([]string(nil), entry.Efforts...)
-		}
-	}
-	return providerDefaultEfforts(providerName)
+	return catalog.MustBuiltin().EffortsFor(providerName, modelValue)
 }
 
 func providerModelOptions(providerName string, includeSkip bool) []interactiveOption {
@@ -106,7 +68,6 @@ func providerModelOptions(providerName string, includeSkip bool) []interactiveOp
 		{Label: "Provider default", Value: providerSettingUseDefault},
 	}
 	options = append(options, providerSuggestedModelOptions(providerName)...)
-	options = append(options, interactiveOption{Label: "Enter another model…", Value: providerSettingManual})
 	if includeSkip {
 		options = append(options, interactiveOption{Label: "Skip", Value: providerSettingSkip})
 	}
