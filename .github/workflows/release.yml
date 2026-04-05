@@ -27,10 +27,6 @@ jobs:
   build:
     needs: test
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        goos: [darwin]
-        goarch: [amd64, arm64]
 
     steps:
       - name: Checkout
@@ -44,20 +40,20 @@ jobs:
 
       - name: Build binary
         env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
+          GOOS: darwin
+          GOARCH: arm64
           VERSION: ${{ github.ref_name }}
           COMMIT: ${{ github.sha }}
         run: |
           mkdir -p dist
-          bin="orxtr_${{ github.ref_name }}_${{ matrix.goos }}_${{ matrix.goarch }}"
+          bin="orxtr_${{ github.ref_name }}_darwin_arm64"
           DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" ./scripts/build.sh --output "dist/$bin"
           tar -C dist -czf "dist/$bin.tar.gz" "$bin"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: release-${{ matrix.goos }}-${{ matrix.goarch }}
+          name: release-darwin-arm64
           path: dist/*.tar.gz
 
   publish:

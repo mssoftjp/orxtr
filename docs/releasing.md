@@ -39,7 +39,7 @@ The script will:
 Once the tag is pushed, `.github/workflows/release.yml` automatically:
 
 - Runs tests against the tagged commit
-- Builds darwin/amd64 and darwin/arm64 binaries
+- Builds a darwin/arm64 binary
 - Creates tar.gz archives
 - Generates `checksums.txt`
 - Publishes a GitHub Release (pre-release flag is set automatically for `-rc`, `-alpha`, `-beta`, `-dev` suffixes)
