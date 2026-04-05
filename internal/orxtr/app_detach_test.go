@@ -34,7 +34,7 @@ func TestSpawnDetachedSupervisorCompletesPreparedRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -138,7 +138,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
@@ -214,7 +214,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	var paused *MissionRun
 	deadline := time.Now().Add(10 * time.Second)
@@ -291,7 +291,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -428,7 +428,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -606,7 +606,7 @@ max_drift_score = 4
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	paused, err := store.GetMissionRun(context.Background(), startPayload.MissionRunID)
 	if err != nil {
@@ -696,7 +696,7 @@ inputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	cfg, err := LoadConfig(workspaceRoot, ConfigOverrides{})
 	if err != nil {
@@ -853,7 +853,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	cfg, err := LoadConfig(workspaceRoot, ConfigOverrides{})
 	if err != nil {

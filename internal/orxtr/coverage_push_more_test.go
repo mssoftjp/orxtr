@@ -22,7 +22,7 @@ func TestAppHelperCoverageBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)

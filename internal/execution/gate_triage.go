@@ -279,7 +279,7 @@ func GateRetryPromptWithTriage(run *schema.RunRecord, m *schema.Mission, results
 	b.WriteString("The previous run completed successfully, but verification gates detected issues:\n\n")
 	for _, r := range results {
 		if !r.Passed {
-			b.WriteString(fmt.Sprintf("### %s (exit %d)\n", r.Name, r.ExitCode))
+			_, _ = fmt.Fprintf(&b, "### %s (exit %d)\n", r.Name, r.ExitCode)
 			b.WriteString("```\n")
 			output := r.Output
 			if len(output) > 2048 {

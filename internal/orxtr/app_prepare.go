@@ -159,7 +159,7 @@ func executionOrchestrationDeps(a *App, progress func(supervision.ProgressUpdate
 			return execution.ExecuteRunChain(ctx, store, run, executionChainDeps(a, progress))
 		},
 		Warn: func(line string) {
-			fmt.Fprintln(a.stderr, line)
+			_, _ = fmt.Fprintln(a.stderr, line)
 		},
 	}
 }
@@ -169,7 +169,7 @@ func (a *App) envelopeForRun(ctx context.Context, run *RunRecord) (RunEnvelope, 
 	if err != nil {
 		return RunEnvelope{}, err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	refreshed, err := store.GetRun(ctx, run.RunID)
 	if err != nil {
 		return RunEnvelope{}, err

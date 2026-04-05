@@ -109,9 +109,9 @@ func TestProviderWaitAndStdoutAbortBranches(t *testing.T) {
 
 	t.Run("stdout keeps draining when sink returns error", func(t *testing.T) {
 		codexRaw := openTemp(t, "codex-abort.raw")
-		defer codexRaw.Close()
+		defer func() { _ = codexRaw.Close() }()
 		codexStderr := openTemp(t, "codex-abort.stderr")
-		defer codexStderr.Close()
+		defer func() { _ = codexStderr.Close() }()
 		codexHandle := &codexHandle{RawFile: codexRaw, StderrFile: codexStderr, Done: make(chan struct{})}
 		codexHandle.Wg.Add(1)
 		count := 0
@@ -127,9 +127,9 @@ func TestProviderWaitAndStdoutAbortBranches(t *testing.T) {
 		}
 
 		claudeRaw := openTemp(t, "claude-abort.raw")
-		defer claudeRaw.Close()
+		defer func() { _ = claudeRaw.Close() }()
 		claudeStderr := openTemp(t, "claude-abort.stderr")
-		defer claudeStderr.Close()
+		defer func() { _ = claudeStderr.Close() }()
 		resultPath := filepath.Join(t.TempDir(), "claude-result.json")
 		claudeHandle := &claudeHandle{RawFile: claudeRaw, StderrFile: claudeStderr, ResultPath: resultPath, Done: make(chan struct{})}
 		claudeHandle.Wg.Add(1)

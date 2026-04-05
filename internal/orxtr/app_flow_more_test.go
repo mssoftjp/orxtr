@@ -30,7 +30,7 @@ func TestExecuteRunChainMoreCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &RunRecord{
 			RunID:             "run_execute_chain_more",
 			WorkspaceID:       "ws_execute_chain_more",

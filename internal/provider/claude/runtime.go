@@ -108,40 +108,40 @@ func (r *Runtime) StartWithArgs(ctx context.Context, spec providerapi.RunSpec, a
 	}
 	stderrFile, err := os.OpenFile(spec.StderrPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
-		rawFile.Close()
+		_ = rawFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stderr log", err)
 	}
 
 	cmd := r.deps.ExecCommandContext(ctx, r.Cfg.Providers.Claude.Command, args...)
 	cmd.Env, err = providerapi.FilteredEnvForRun(os.Environ(), filepath.Dir(spec.ResultPath))
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "prepare provider tool environment", err)
 	}
 	cmd.Dir = spec.WorkspaceRoot
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stdout pipe", err)
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stderr pipe", err)
 	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stdin pipe", err)
 	}
 	if err := cmd.Start(); err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "start claude process", err)
 	}
 
@@ -291,7 +291,7 @@ func claudePreflightDetail(stdoutText, stderrText string, waitErr error) string 
 func claudePreflightFailure(detail string) error {
 	detail = strings.TrimSpace(detail)
 	if providerapi.IsPreflightAuthText(detail) {
-		return errs.Wrap(errs.CodeProviderAuthRequired, "claude deep preflight failed", errors.New("Claude authentication failed during execution: sign in again with `claude login`, then retry the run."))
+		return errs.Wrap(errs.CodeProviderAuthRequired, "claude deep preflight failed", errors.New("claude authentication failed during execution: sign in again with `claude login`, then retry the run"))
 	}
 	if providerapi.IsPreflightModelUnavailableText(detail) {
 		message := "claude deep preflight model \"" + deepPreflightModel + "\" may be unavailable or restricted; check Claude Code model availability or policy settings"
@@ -339,8 +339,8 @@ func (h *ClaudeHandle) Wait() schema.ExitStatus {
 	h.Wg.Wait()
 	status := providerapi.WaitProviderProcess(h.Cmd, wait)
 	h.ensureResultPersisted()
-	h.RawFile.Close()
-	h.StderrFile.Close()
+	_ = h.RawFile.Close()
+	_ = h.StderrFile.Close()
 	defer close(h.Done)
 	return status
 }

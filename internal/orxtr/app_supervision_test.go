@@ -107,7 +107,7 @@ func TestLoadMissionSnapshotPrefersWorkspaceRuntimeSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_local_snapshot",
@@ -148,7 +148,7 @@ func TestPrepareMissionCheckpointContinueRunConsumesAutoContinueAttempt(t *testi
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	cfg := DefaultConfig()
 	cfg.ExecutionPolicy.AllowOutsideGit = true

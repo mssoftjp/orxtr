@@ -84,7 +84,7 @@ func TestOpenStoreAndWorkspaceLockMoreBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		origOpenFile := osOpenFile
 		defer func() { osOpenFile = origOpenFile }()
@@ -135,7 +135,7 @@ func TestAttachContextAndShellMoreBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		result, err := hookManager().BuildNativeInstruction(store.GlobalRulesRoot(), workspaceRoot, ProviderCodex, "missing", nil)
 		if err != nil {
 			t.Fatalf("BuildNativeInstruction(empty rules): %v", err)
@@ -267,7 +267,7 @@ func TestRunWrapperErrorAndWatchBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)

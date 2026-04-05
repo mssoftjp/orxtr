@@ -41,7 +41,7 @@ func TestStoreFacadeHelpers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sql.Open(): %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	opened := OpenWithDB("/tmp/orxtr-store-open-with-db", db, Dependencies{})
 	if opened.DB() != db || opened.Root() != "/tmp/orxtr-store-open-with-db" {
 		t.Fatalf("OpenWithDB() = %#v", opened)

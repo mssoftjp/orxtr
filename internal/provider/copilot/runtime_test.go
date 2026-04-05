@@ -128,7 +128,7 @@ func TestRuntimeRecoversResultFromRawEvents(t *testing.T) {
 		WriteJSONAtomic: providerapi.DefaultWriteJSONAtomic,
 	}
 	handle.ensureResultPersisted()
-	rawFile.Close()
+	_ = rawFile.Close()
 	assertSummary(t, handle.ResultPath, "recovered")
 	assertContains(t, handle.ResultPath, "Recovered Copilot structured result")
 }

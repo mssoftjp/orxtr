@@ -17,7 +17,7 @@ func RawEvaluatorResultTexts(rawPath string) []string {
 	if err != nil {
 		return nil
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	seen := map[string]struct{}{}
 	out := make([]string, 0, 4)

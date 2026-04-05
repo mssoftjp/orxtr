@@ -369,12 +369,12 @@ func TestClaudeHandleWaitFallbackAndReadStdoutBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.OpenFile(filepath.Join(t.TempDir(), "stderr.log"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 		resultPath := filepath.Join(t.TempDir(), "result.json")
 
 		handle := &ClaudeHandle{
@@ -410,12 +410,12 @@ func TestClaudeHandleWaitFallbackAndReadStdoutBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.OpenFile(filepath.Join(t.TempDir(), "stderr.log"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 		resultPath := filepath.Join(t.TempDir(), "result.json")
 
 		handle := &ClaudeHandle{

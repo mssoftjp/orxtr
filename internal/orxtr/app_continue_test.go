@@ -37,7 +37,7 @@ func TestRunContinueUsesLatestTerminalRunAndRendersModel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
 		t.Fatalf("ResolveWorkspace(): %v", err)
@@ -171,7 +171,7 @@ func TestRunContinueRejectsNonResumableRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	target := &RunRecord{
 		RunID:         "run_non_resumable",
@@ -217,7 +217,7 @@ func TestRunInternalSuperviseExecutesPreparedRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_supervise",

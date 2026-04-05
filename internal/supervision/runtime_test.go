@@ -155,7 +155,7 @@ func (codedStartupTimeoutProvider) Resume(ctx context.Context, spec providerapi.
 func TestExecutePreparedRun(t *testing.T) {
 	now := time.Date(2026, 3, 19, 4, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_supervision",
@@ -267,7 +267,7 @@ func TestExecutePreparedRun(t *testing.T) {
 func TestExecutePreparedRunPreflightFailure(t *testing.T) {
 	now := time.Date(2026, 3, 19, 4, 5, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_supervision_preflight",
@@ -342,7 +342,7 @@ func TestExecutePreparedRunPreflightFailure(t *testing.T) {
 func TestExecutePreparedRunInterruptsOnCancelRequest(t *testing.T) {
 	now := time.Date(2026, 3, 19, 4, 30, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_cancel_request",
@@ -446,7 +446,7 @@ func TestExecutePreparedRunInterruptsOnCancelRequest(t *testing.T) {
 func TestExecutePreparedRunMarksAbsoluteTimeout(t *testing.T) {
 	now := time.Date(2026, 3, 19, 5, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_run_timeout",
@@ -558,7 +558,7 @@ func TestExecutePreparedRunMarksAbsoluteTimeout(t *testing.T) {
 func TestExecutePreparedRunMarksAbsoluteTimeoutDuringStartup(t *testing.T) {
 	now := time.Date(2026, 3, 19, 5, 30, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_run_timeout_start",
@@ -645,7 +645,7 @@ func TestExecutePreparedRunMarksAbsoluteTimeoutDuringStartup(t *testing.T) {
 func TestExecutePreparedRunFiltersMissionControlPaths(t *testing.T) {
 	now := time.Date(2026, 3, 22, 8, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -688,7 +688,7 @@ func TestExecutePreparedRunFiltersMissionControlPaths(t *testing.T) {
 		Modified:  []string{"mission.toml"},
 		Untracked: []string{".orxtr/local.toml", ".orxtr/artifacts/plan.md"},
 		FileHashes: map[string]string{
-			"mission.toml":           "hash-mission-before",
+			"mission.toml":             "hash-mission-before",
 			".orxtr/local.toml":        "hash-local-before",
 			".orxtr/artifacts/plan.md": "hash-artifact-before",
 		},
@@ -736,8 +736,8 @@ func TestExecutePreparedRunFiltersMissionControlPaths(t *testing.T) {
 				Modified:  []string{"mission.toml", "main.go"},
 				Untracked: []string{".orxtr/local.toml", ".orxtr/runtime/missions/mr_1/artifacts/plan.md", ".orxtr/provider-results/run_1.json", ".orxtr/artifacts/plan.md"},
 				FileHashes: map[string]string{
-					"mission.toml":    "hash-mission-after",
-					"main.go":         "hash-main-after",
+					"mission.toml":      "hash-mission-after",
+					"main.go":           "hash-main-after",
 					".orxtr/local.toml": "hash-local-after",
 					".orxtr/runtime/missions/mr_1/artifacts/plan.md": "hash-runtime-after",
 					".orxtr/provider-results/run_1.json":             "hash-recovery-after",
@@ -795,7 +795,7 @@ func TestExecutePreparedRunFiltersMissionControlPaths(t *testing.T) {
 func TestExecutePreparedRunRecodesCodedStartupTimeoutAsRunTimeout(t *testing.T) {
 	now := time.Date(2026, 3, 23, 0, 30, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_coded_timeout",
@@ -861,7 +861,7 @@ func TestExecutePreparedRunPromotesProviderFailureDetail(t *testing.T) {
 	t.Run("claude turn failed replaces missing result error", func(t *testing.T) {
 		now := time.Date(2026, 3, 21, 9, 0, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_claude_failure_detail",
@@ -948,7 +948,7 @@ func TestExecutePreparedRunPromotesProviderFailureDetail(t *testing.T) {
 	t.Run("codex final turn failure beats reconnect noise and parse error", func(t *testing.T) {
 		now := time.Date(2026, 3, 21, 9, 5, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_codex_failure_detail",
@@ -1046,7 +1046,7 @@ func TestExecutePreparedRunPromotesProviderFailureDetail(t *testing.T) {
 	t.Run("codex auth failure becomes provider auth required", func(t *testing.T) {
 		now := time.Date(2026, 3, 21, 9, 10, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_codex_auth_failure",
@@ -1139,7 +1139,7 @@ func TestExecutePreparedRunPromotesProviderFailureDetail(t *testing.T) {
 func TestExecutePreparedRunDelayedResult(t *testing.T) {
 	now := time.Date(2026, 3, 19, 4, 30, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_supervision_delayed",
@@ -1259,8 +1259,8 @@ func TestWriteDetachedStartupAckWritesSingleByte(t *testing.T) {
 	if err != nil {
 		t.Fatalf("os.Pipe(): %v", err)
 	}
-	defer reader.Close()
-	defer writer.Close()
+	defer func() { _ = reader.Close() }()
+	defer func() { _ = writer.Close() }()
 	t.Setenv(detachedStartupAckFDEnv, strconv.Itoa(int(writer.Fd())))
 
 	done := make(chan []byte, 1)
@@ -1343,7 +1343,7 @@ func TestSuperviseRun(t *testing.T) {
 func TestExecutePreparedRunProviderError(t *testing.T) {
 	now := time.Date(2026, 3, 19, 6, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_fail", WorkspaceRoot: "/tmp/ws_fail"}
 	if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
 		t.Fatalf("EnsureWorkspace(): %v", err)

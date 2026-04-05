@@ -33,7 +33,7 @@ func TestResolveMissionStartExecutionPlanWarnsAboutCoTargetingMissions(t *testin
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {

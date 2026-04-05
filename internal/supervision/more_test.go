@@ -20,7 +20,7 @@ import (
 func TestExecutePreparedRunRequiresSpecificDeps(t *testing.T) {
 	now := time.Date(2026, 3, 19, 11, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_supervision_deps", WorkspaceRoot: filepath.Join(t.TempDir(), "workspace")}
 	if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
@@ -103,7 +103,7 @@ func TestExecutePreparedRunRequiresSpecificDeps(t *testing.T) {
 func TestAccountMissionTokenUsagePersistsWorkspaceRuntimeStateWhenStateRootMirrorFails(t *testing.T) {
 	now := time.Date(2026, 4, 2, 10, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -202,7 +202,7 @@ func TestExecutePreparedRunAdditionalFailures(t *testing.T) {
 		if err != nil {
 			t.Fatalf("store.Open(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{WorkspaceID: "ws_lock_fail", WorkspaceRoot: filepath.Join(t.TempDir(), "workspace")}
 		if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
@@ -246,7 +246,7 @@ func TestExecutePreparedRunAdditionalFailures(t *testing.T) {
 
 	t.Run("provider factory failure", func(t *testing.T) {
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace := schema.WorkspaceInfo{WorkspaceID: "ws_provider_fail", WorkspaceRoot: filepath.Join(t.TempDir(), "workspace")}
 		if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
 			t.Fatalf("EnsureWorkspace(): %v", err)
@@ -285,7 +285,7 @@ func TestExecutePreparedRunAdditionalFailures(t *testing.T) {
 
 	t.Run("supervisor pid write failure", func(t *testing.T) {
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace := schema.WorkspaceInfo{WorkspaceID: "ws_writer_fail", WorkspaceRoot: filepath.Join(t.TempDir(), "workspace")}
 		if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
 			t.Fatalf("EnsureWorkspace(): %v", err)
@@ -337,7 +337,7 @@ func TestExecutePreparedRunAdditionalFailures(t *testing.T) {
 func TestEmitStateTransitionEventsBranches(t *testing.T) {
 	now := time.Date(2026, 3, 19, 12, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{
 		RunID:         "run_emit_branches",
@@ -381,7 +381,7 @@ func TestSuperviseRunAdditionalBranches(t *testing.T) {
 	t.Run("load run failure", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 12, 30, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		if err := SuperviseRun(context.Background(), "run_missing", SuperviseDeps{
 			OpenStore: func() (*storepkg.Store, error) { return store, nil },
 			ExecuteRunChain: func(context.Context, *storepkg.Store, *schema.RunRecord) (*schema.RunRecord, error) {
@@ -395,7 +395,7 @@ func TestSuperviseRunAdditionalBranches(t *testing.T) {
 	t.Run("execute run chain failure", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 12, 45, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace := schema.WorkspaceInfo{WorkspaceID: "ws_supervise_fail", WorkspaceRoot: "/tmp/ws_supervise_fail"}
 		if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
 			t.Fatalf("EnsureWorkspace(): %v", err)
@@ -429,7 +429,7 @@ func TestSuperviseRunAdditionalBranches(t *testing.T) {
 	t.Run("notification failure is non-fatal", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 12, 50, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace := schema.WorkspaceInfo{WorkspaceID: "ws_supervise_notify", WorkspaceRoot: "/tmp/ws_supervise_notify"}
 		if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
 			t.Fatalf("EnsureWorkspace(): %v", err)

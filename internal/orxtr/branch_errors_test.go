@@ -43,7 +43,7 @@ func TestWriteFileAtomicAndCreatePreparedRunFailureBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &RunRecord{
 			RunID:         "run_context_blocked",
 			WorkspaceID:   "ws_context_blocked",
@@ -129,12 +129,9 @@ func TestCompilePromptAndWorkspaceLookupErrorBranches(t *testing.T) {
 		if err := os.RemoveAll(dir); err != nil {
 			t.Fatalf("RemoveAll(): %v", err)
 		}
-		workspace, err := currentWorkspaceForLookupForTest()
-		if err != nil {
-			t.Fatalf("resolveCurrentWorkspaceForLookup(deleted cwd): %v", err)
-		}
-		if workspace.WorkspaceRoot == "" || workspace.InvocationCWD == "" || workspace.IsGitRepo {
-			t.Fatalf("workspace = %+v, want non-git deleted cwd fallback", workspace)
+		_, err = currentWorkspaceForLookupForTest()
+		if ErrorCode(err) != CodeInternal {
+			t.Fatalf("resolveCurrentWorkspaceForLookup(deleted cwd) code = %q, want %q", ErrorCode(err), CodeInternal)
 		}
 	})
 }
@@ -145,7 +142,7 @@ func TestEmitStateTransitionSingleBranchAndResolveWorkspaceErrors(t *testing.T) 
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	run := &RunRecord{
 		RunID:         "run_emit_single",
 		WorkspaceID:   "ws_emit_single",

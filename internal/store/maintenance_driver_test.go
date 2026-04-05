@@ -132,7 +132,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Open(): %v", err)
 		}
-		defer s.Close()
+		defer func() { _ = s.Close() }()
 
 		workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 		if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -226,7 +226,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Open(): %v", err)
 		}
-		defer s.Close()
+		defer func() { _ = s.Close() }()
 		runDir := s.RunDir(run.WorkspaceID, run.RunID)
 		runJSONPath = rundir.RunJSONPath(runDir)
 
@@ -271,7 +271,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 				values:  [][]driver.Value{{nil, "ws1", schema.RuntimeCompleted, "2000-01-01T00:00:00Z", nil, nil}},
 			},
 		}}}, testStoreDeps())
-		defer scanStore.DB().Close()
+		defer func() { _ = scanStore.DB().Close() }()
 		if err := scanStore.GC(context.Background(), 1); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("GC(scan error) code = %q, want %q", errs.Code(err), errs.CodeInternal)
 		}
@@ -282,7 +282,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 				nextErr: errors.New("gc next failed"),
 			},
 		}}}, testStoreDeps())
-		defer nextStore.DB().Close()
+		defer func() { _ = nextStore.DB().Close() }()
 		if err := nextStore.GC(context.Background(), 1); err == nil || !strings.Contains(err.Error(), "gc next failed") {
 			t.Fatalf("GC(rows.Err) err = %v, want next failure", err)
 		}
@@ -294,7 +294,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 				columns: []string{"run_id", "workspace_id", "runtime_state", "ended_at", "supervisor_pid", "provider_pid"},
 			},
 		}}}, closeDeps)
-		defer closeStore.DB().Close()
+		defer func() { _ = closeStore.DB().Close() }()
 		if err := closeStore.GC(context.Background(), 1); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("GC(close error) code = %q, want %q", errs.Code(err), errs.CodeInternal)
 		}
@@ -304,7 +304,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 		queryStore := OpenWithDB(t.TempDir(), sql.OpenDB(&scriptedConnector{
 			queries: []scriptedQuery{{err: errors.New("query failed")}},
 		}), testStoreDeps())
-		defer queryStore.DB().Close()
+		defer func() { _ = queryStore.DB().Close() }()
 		if err := queryStore.ResyncRuns(context.Background(), time.Now()); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("ResyncRuns(query error) code = %q, want %q", errs.Code(err), errs.CodeInternal)
 		}
@@ -315,7 +315,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 				values:  [][]driver.Value{{"run1", nil}},
 			},
 		}}}), testStoreDeps())
-		defer scanStore.DB().Close()
+		defer func() { _ = scanStore.DB().Close() }()
 		if err := scanStore.ResyncRuns(context.Background(), time.Now()); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("ResyncRuns(scan error) code = %q, want %q", errs.Code(err), errs.CodeInternal)
 		}
@@ -326,7 +326,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 				nextErr: errors.New("resync next failed"),
 			},
 		}}}), testStoreDeps())
-		defer nextStore.DB().Close()
+		defer func() { _ = nextStore.DB().Close() }()
 		if err := nextStore.ResyncRuns(context.Background(), time.Now()); err == nil || !strings.Contains(err.Error(), "resync next failed") {
 			t.Fatalf("ResyncRuns(rows.Err) err = %v, want next failure", err)
 		}
@@ -336,7 +336,7 @@ func TestStoreMaintenanceDriverBranches(t *testing.T) {
 		closeStore := OpenWithDB(t.TempDir(), sql.OpenDB(&scriptedConnector{queries: []scriptedQuery{{
 			rows: &scriptedRows{columns: []string{"run_id", "workspace_id"}},
 		}}}), closeDeps)
-		defer closeStore.DB().Close()
+		defer func() { _ = closeStore.DB().Close() }()
 		if err := closeStore.ResyncRuns(context.Background(), time.Now()); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("ResyncRuns(close error) code = %q, want %q", errs.Code(err), errs.CodeInternal)
 		}

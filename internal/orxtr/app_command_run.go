@@ -368,7 +368,7 @@ func (a *App) runAttach(ctx context.Context, args []string) int {
 		return a.renderError(err)
 	}
 	for _, line := range warningLines {
-		fmt.Fprintln(a.stderr, line)
+		_, _ = fmt.Fprintln(a.stderr, line)
 	}
 	a.renderEnvelope(envelope, jsonOut)
 	return 0
@@ -423,7 +423,7 @@ func (a *App) runThreads(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	threads, nextCursor, err := client.ListThreads(ctx, AppServerThreadListParams{
 		Limit:      limit,
@@ -446,10 +446,10 @@ func (a *App) runThreads(ctx context.Context, args []string) int {
 	}
 	for _, thread := range threads {
 		label := threadDisplayLabel(thread)
-		fmt.Fprintf(a.stdout, "%s %s %s %s\n", thread.ID, thread.StatusType, thread.CWD, label)
+		_, _ = fmt.Fprintf(a.stdout, "%s %s %s %s\n", thread.ID, thread.StatusType, thread.CWD, label)
 	}
 	if nextCursor != "" {
-		fmt.Fprintf(a.stdout, "next_cursor: %s\n", nextCursor)
+		_, _ = fmt.Fprintf(a.stdout, "next_cursor: %s\n", nextCursor)
 	}
 	return 0
 }

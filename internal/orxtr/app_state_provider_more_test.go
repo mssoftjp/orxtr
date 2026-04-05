@@ -62,7 +62,7 @@ func TestAppStateAndProviderWaitMoreCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		if _, err := hookManager().BuildNativeInstruction(store.GlobalRulesRoot(), t.TempDir(), "bogus", "base", nil); ErrorCode(err) != CodeProviderNotFound {
 			t.Fatalf("BuildNativeInstruction(bogus provider) code = %q, want %q", ErrorCode(err), CodeProviderNotFound)
 		}

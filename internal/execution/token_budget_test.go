@@ -11,7 +11,7 @@ import (
 func TestResolveContinuationTokenBudgetUsesPhaseRemaining(t *testing.T) {
 	now := time.Date(2026, 3, 24, 0, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &schema.MissionRun{
 		MissionRunID: "mr_phase_budget_remaining",

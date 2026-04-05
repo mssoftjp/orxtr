@@ -60,7 +60,7 @@ func TestFSHelpersErrorBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AcquireLockBlocking(): %v", err)
 	}
-	defer runLock.Close()
+	defer func() { _ = runLock.Close() }()
 	if _, err := acquireLock(runLockPath, syscall.LOCK_EX|syscall.LOCK_NB, false); ErrorCode(err) != CodeInternal {
 		t.Fatalf("acquireLock(run lock failure) error code = %q, want %q", ErrorCode(err), CodeInternal)
 	}
@@ -88,12 +88,12 @@ func TestOpenStoreFailureAndWorkspaceLockContention(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	lock, err := store.WorkspaceLock("ws_lock")
 	if err != nil {
 		t.Fatalf("WorkspaceLock(): %v", err)
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	if _, err := store.WorkspaceLock("ws_lock"); ErrorCode(err) != CodeWorkspaceLocked {
 		t.Fatalf("WorkspaceLock(contention) error code = %q, want %q", ErrorCode(err), CodeWorkspaceLocked)
 	}

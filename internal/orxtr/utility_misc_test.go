@@ -273,7 +273,7 @@ func TestStoreLatestRunWorkspaceLockAndPIDHelpers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {

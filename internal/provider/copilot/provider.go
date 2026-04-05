@@ -94,7 +94,7 @@ func (p *Provider) readinessProbe(ctx context.Context, modelOverride string) err
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "create copilot detect workspace", err)
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	cmd := p.commandContext(
 		ctx,
 		p.cfg.Providers.Copilot.Command,
@@ -123,7 +123,7 @@ func (p *Provider) readinessProbe(ctx context.Context, modelOverride string) err
 	}
 	text := strings.TrimSpace(string(out))
 	if providerapi.IsPreflightAuthText(text) || strings.Contains(strings.ToLower(text), "keychain") {
-		return errs.Wrap(errs.CodeProviderAuthRequired, "copilot deep preflight failed", errors.New("Copilot authentication failed during execution: sign in again with `copilot`, then retry the run."))
+		return errs.Wrap(errs.CodeProviderAuthRequired, "copilot deep preflight failed", errors.New("copilot authentication failed during execution: sign in again with `copilot`, then retry the run"))
 	}
 	probeModel := strings.TrimSpace(modelOverride)
 	if probeModel == "" {

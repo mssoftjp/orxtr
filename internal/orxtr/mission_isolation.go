@@ -897,7 +897,7 @@ func promoteMissionRunWithMode(ctx context.Context, store *Store, missionRun *Mi
 		if err != nil {
 			return Wrap(CodeWorkspaceLocked, fmt.Sprintf("promotion is already in progress for target branch %q", current.TargetBranch), err)
 		}
-		defer lock.Close()
+		defer func() { _ = lock.Close() }()
 
 		attemptSeq, err := nextMissionPromotionAttemptSeq(store.MissionRunDir(current.WorkspaceID, current.MissionRunID))
 		if err != nil {

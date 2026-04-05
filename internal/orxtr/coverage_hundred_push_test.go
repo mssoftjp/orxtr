@@ -157,7 +157,7 @@ func TestCLIAndContextAdditionalCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)
@@ -335,7 +335,7 @@ func TestAttachAndRenderAdditionalCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)
@@ -439,7 +439,7 @@ func TestStoreAndPrepareAdditionalCoverage(t *testing.T) {
 			if err != nil {
 				t.Fatalf("OpenStore(delete %s): %v", runID, err)
 			}
-			defer store.Close()
+			defer func() { _ = store.Close() }()
 			run, err := store.GetRun(context.Background(), runID)
 			if err == nil {
 				_ = os.RemoveAll(store.RunDir(run.WorkspaceID, run.RunID))
@@ -460,7 +460,7 @@ func TestStoreAndPrepareAdditionalCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)
@@ -568,7 +568,7 @@ func TestStoreAndPrepareAdditionalCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)

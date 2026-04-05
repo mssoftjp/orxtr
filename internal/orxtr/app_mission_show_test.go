@@ -33,7 +33,7 @@ outputs = ["index.html", "styles.css", "app.js", "README.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	now := time.Date(2026, 3, 22, 1, 0, 0, 0, time.UTC)
 	workspace := WorkspaceInfo{
@@ -207,7 +207,7 @@ on_insufficient = "accept_with_warning"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := WorkspaceInfo{
 		WorkspaceRoot: workspaceRoot,
@@ -329,7 +329,7 @@ rework_target = "plan"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := WorkspaceInfo{
 		WorkspaceRoot: workspaceRoot,
@@ -430,7 +430,7 @@ on_insufficient = "discard"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := WorkspaceInfo{
 		WorkspaceRoot: workspaceRoot,
@@ -520,7 +520,7 @@ outputs = ["check.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -575,7 +575,7 @@ outputs = ["app.txt"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	now := time.Date(2026, 3, 22, 3, 0, 0, 0, time.UTC)
 	workspace := WorkspaceInfo{
@@ -720,7 +720,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := WorkspaceInfo{
 		WorkspaceRoot: workspaceRoot,
@@ -835,7 +835,7 @@ outputs = ["summary.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_provisional_output",
@@ -941,7 +941,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	now := time.Date(2026, 3, 22, 4, 0, 0, 0, time.UTC)
 	workspace := WorkspaceInfo{
@@ -1115,7 +1115,7 @@ outputs = ["index.html"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	now := time.Date(2026, 3, 22, 2, 0, 0, 0, time.UTC)
 	workspace := WorkspaceInfo{
@@ -1385,7 +1385,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	now := time.Date(2026, 3, 22, 3, 0, 0, 0, time.UTC)
 	workspace := WorkspaceInfo{
@@ -1678,7 +1678,7 @@ outputs = ["integrate.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := WorkspaceInfo{
 		WorkspaceRoot: workspaceRoot,

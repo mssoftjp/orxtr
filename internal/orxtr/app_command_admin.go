@@ -81,10 +81,10 @@ func (a *App) runVersion(args []string) int {
 		return 0
 	}
 	if info.Date != "" {
-		fmt.Fprintf(a.stdout, "%s (%s, %s)\n", info.Version, info.Commit, info.Date)
+		_, _ = fmt.Fprintf(a.stdout, "%s (%s, %s)\n", info.Version, info.Commit, info.Date)
 		return 0
 	}
-	fmt.Fprintf(a.stdout, "%s (%s)\n", info.Version, info.Commit)
+	_, _ = fmt.Fprintf(a.stdout, "%s (%s)\n", info.Version, info.Commit)
 	return 0
 }
 
@@ -105,7 +105,7 @@ func (a *App) runDoctor(ctx context.Context, args []string) int {
 		}
 	}
 	if deep && !jsonOut && !a.interactiveEnabled() {
-		fmt.Fprintln(a.stdout, "Running deep preflight checks now. This may consume provider usage or premium requests.")
+		_, _ = fmt.Fprintln(a.stdout, "Running deep preflight checks now. This may consume provider usage or premium requests.")
 	}
 	report, err := a.buildDoctorReport(ctx, deep)
 	if err != nil {
@@ -135,7 +135,7 @@ func (a *App) runDoctor(ctx context.Context, args []string) int {
 		} else {
 			detail = s.Dim(detail)
 		}
-		fmt.Fprintf(a.stdout, " %s %s: %s\n", badge, name, detail)
+		_, _ = fmt.Fprintf(a.stdout, " %s %s: %s\n", badge, name, detail)
 	}
 	return doctorExitCode(report)
 }
@@ -363,7 +363,7 @@ func (a *App) runInit(ctx context.Context, args []string) int {
 			return a.renderError(err)
 		}
 	}
-	fmt.Fprintln(a.stdout, filepath.Join(workspace.WorkspaceRoot, ".orxtr"))
+	_, _ = fmt.Fprintln(a.stdout, filepath.Join(workspace.WorkspaceRoot, ".orxtr"))
 	return 0
 }
 
@@ -504,7 +504,7 @@ func loadPatchedConfigPartial(text string) (fileConfig, error) {
 	if err != nil {
 		return fileConfig{}, Wrap(CodeInternal, "create temp dir for config validation", err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 	path := filepath.Join(tmpDir, "config.toml")
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		return fileConfig{}, Wrap(CodeInternal, "write temp config", err)
@@ -546,7 +546,7 @@ func (a *App) runSyncNative(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	hm := hookManager()
 	result, err := hm.BuildNativeInstruction(store.GlobalRulesRoot(), workspace.WorkspaceRoot, providerName, execution.PickString(ruleSet, cfg.DefaultRuleSet), []string(rules))
 	if err != nil {
@@ -559,7 +559,7 @@ func (a *App) runSyncNative(ctx context.Context, args []string) int {
 	if err := hm.WriteNativeInstruction(result, force); err != nil {
 		return a.renderError(err)
 	}
-	fmt.Fprintln(a.stdout, result.Path)
+	_, _ = fmt.Fprintln(a.stdout, result.Path)
 	return 0
 }
 

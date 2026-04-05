@@ -111,7 +111,7 @@ func ExecutePreparedRun(ctx context.Context, store *storepkg.Store, cfg schema.C
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 
 	provider, err := deps.ProviderFor(cfg, run.Provider)
 	if err != nil {
@@ -348,7 +348,7 @@ func ExecutePreparedRun(ctx context.Context, store *storepkg.Store, cfg schema.C
 					update.QuietFor = quietFor
 					updates = append(updates, update)
 				}
-				if quietFor >= heartbeatInterval && shouldEmitWaitingProgress(run.RuntimeState) && !(stateChanged && run.RuntimeState == schema.RuntimeStalled) {
+				if quietFor >= heartbeatInterval && shouldEmitWaitingProgress(run.RuntimeState) && (!stateChanged || run.RuntimeState != schema.RuntimeStalled) {
 					update := progressUpdateFromRun(run, ProgressWaiting)
 					update.QuietFor = quietFor
 					updates = append(updates, update)
@@ -528,12 +528,12 @@ func SpawnDetachedSupervisor(runID string, deps SpawnDeps) error {
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open /dev/null", err)
 	}
-	defer devNull.Close()
+	defer func() { _ = devNull.Close() }()
 	ackReader, ackWriter, err := deps.Pipe()
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open detached supervisor startup ack pipe", err)
 	}
-	defer ackReader.Close()
+	defer func() { _ = ackReader.Close() }()
 	cmd := deps.Command(exe, "internal", "supervise", runID)
 	cmd.Stdout = devNull
 	cmd.Stderr = devNull
@@ -600,7 +600,7 @@ func SuperviseRun(ctx context.Context, runID string, deps SuperviseDeps) error {
 	if err != nil {
 		return err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	run, err := store.GetRun(ctx, runID)
 	if err != nil {
 		return err
@@ -643,7 +643,7 @@ func writeDetachedStartupAck() error {
 	if file == nil {
 		return errs.Wrap(errs.CodeInternal, "open detached supervisor startup ack file", nil)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	if _, err := file.Write([]byte{1}); err != nil {
 		return errs.Wrap(errs.CodeInternal, "write detached supervisor startup ack", err)
 	}

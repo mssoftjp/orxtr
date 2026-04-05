@@ -16,7 +16,7 @@ func TestRecoverRunForReadDefaultDepsAndShortCircuitBranches(t *testing.T) {
 	t.Run("uses default recovery and now when deps are nil", func(t *testing.T) {
 		now := time.Now()
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:         "run_read_default_recover",
@@ -54,7 +54,7 @@ func TestRecoverRunForReadDefaultDepsAndShortCircuitBranches(t *testing.T) {
 	t.Run("uses default stall marker when deps are nil", func(t *testing.T) {
 		now := time.Now()
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:         "run_read_default_stall",
@@ -103,7 +103,7 @@ func TestRecoverRunForReadDefaultDepsAndShortCircuitBranches(t *testing.T) {
 func TestRecoverRunForReadRecoveryTransitionFailure(t *testing.T) {
 	now := time.Date(2026, 3, 19, 14, 45, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{
 		RunID:         "run_read_recovery_transition_fail",

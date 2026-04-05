@@ -18,7 +18,7 @@ import (
 
 func TestPauseMissionCheckpointPersistsWorkspaceRuntimeStateWhenStateRootMirrorFails(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -70,7 +70,7 @@ func TestPauseMissionCheckpointPersistsWorkspaceRuntimeStateWhenStateRootMirrorF
 
 func TestHandleCheckpointAfterRunSuppressesRepeatedFilePatternCheckpointsWhenFileOnlyRemainsDirty(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -187,7 +187,7 @@ func TestEvaluateCheckpointMatchesBasenamePatternsAgainstNestedArtifactPaths(t *
 
 func TestHandleCheckpointAfterRunRefiresFilePatternCheckpointWhenFileChangesAgain(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -298,7 +298,7 @@ func TestHandleCheckpointAfterRunRefiresFilePatternCheckpointWhenFileChangesAgai
 
 func TestHandleCheckpointAfterRunSuppressesRepeatedTaskBoundaryCheckpoints(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -385,7 +385,7 @@ func TestHandleCheckpointAfterRunSuppressesRepeatedTaskBoundaryCheckpoints(t *te
 
 func TestHandleCheckpointAfterRunRefiresTaskBoundaryCheckpointAfterMeaningfulChange(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -462,7 +462,7 @@ func TestHandleCheckpointAfterRunRefiresTaskBoundaryCheckpointAfterMeaningfulCha
 
 func TestHandleCheckpointAfterRunAutoContinuesWithoutPersistingCheckpoint(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -553,7 +553,7 @@ func TestHandleCheckpointAfterRunAutoContinuesWithoutPersistingCheckpoint(t *tes
 
 func TestHandleCheckpointAfterRunAutoNotifiesOnMinorConcerns(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -655,7 +655,7 @@ func TestHandleCheckpointAfterRunAutoNotifiesOnMinorConcerns(t *testing.T) {
 
 func TestHandleCheckpointAfterRunAutoPausesOnDeterministicCompletionBlocker(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -738,7 +738,7 @@ func TestHandleCheckpointAfterRunAutoPausesOnDeterministicCompletionBlocker(t *t
 
 func TestHandleCheckpointAfterRunAutoNotifiesWhenEvaluatorHealthIsDegraded(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -822,7 +822,7 @@ func TestHandleCheckpointAfterRunAutoNotifiesWhenEvaluatorHealthIsDegraded(t *te
 
 func TestFilePatternPathModifiedSinceCheckpoint(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -878,7 +878,7 @@ func TestFilePatternPathModifiedSinceCheckpoint(t *testing.T) {
 
 func TestFilePatternPathModifiedSinceCheckpointStopsOrErrorsOnBrokenChain(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{

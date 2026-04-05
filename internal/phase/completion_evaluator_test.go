@@ -21,7 +21,7 @@ import (
 
 func TestRunPhaseCompletionAssessmentRecoversFromRawResultText(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -121,7 +121,7 @@ func TestRunPhaseCompletionAssessmentRecoversFromRawResultText(t *testing.T) {
 
 func TestRunPhaseCompletionAssessmentIncludesReportedOutputs(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -203,7 +203,7 @@ func TestRunPhaseCompletionAssessmentIncludesReportedOutputs(t *testing.T) {
 
 func TestRunPhaseCompletionAssessmentPrefersMaterializedArtifactContent(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -289,7 +289,7 @@ func TestRunPhaseCompletionAssessmentPrefersMaterializedArtifactContent(t *testi
 
 func TestRunPhaseCompletionAssessmentIncludesRecoveredSummaryDelimiterOutputEvidence(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -384,7 +384,7 @@ func TestRunPhaseCompletionAssessmentIncludesRecoveredSummaryDelimiterOutputEvid
 
 func TestMaybeReviewPhaseCompletionPausesWhenAutomaticContinuationIsUnavailable(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -502,7 +502,7 @@ func TestMaybeReviewPhaseCompletionPausesWhenAutomaticContinuationIsUnavailable(
 
 func TestMaybeReviewPhaseCompletionPausesWhenPhaseBudgetBlocksRetry(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -622,7 +622,7 @@ func TestMaybeReviewPhaseCompletionPausesWhenPhaseBudgetBlocksRetry(t *testing.T
 
 func TestMaybeReviewPhaseCompletionPausesWhenDeclaredOutputsMissing(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -747,7 +747,7 @@ func TestMaybeReviewPhaseCompletionRequiresMaterializedMutateOutputs(t *testing.
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			store := openPhaseTestStore(t)
-			defer store.Close()
+			defer func() { _ = store.Close() }()
 
 			ctx := context.Background()
 			workspaceRoot := t.TempDir()
@@ -829,7 +829,7 @@ func TestMaybeReviewPhaseCompletionRequiresMaterializedMutateOutputs(t *testing.
 
 func TestMaybeReviewPhaseCompletionIgnoresStaleWorkspaceArtifactsFromEarlierAttempts(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -928,7 +928,7 @@ func TestMaybeReviewPhaseCompletionIgnoresStaleWorkspaceArtifactsFromEarlierAtte
 
 func TestMaybeReviewPhaseCompletionIgnoresLegacyWorkspaceArtifactsForManifestBackedRuns(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1029,7 +1029,7 @@ func TestMaybeReviewPhaseCompletionIgnoresLegacyWorkspaceArtifactsForManifestBac
 
 func TestMaybeReviewPhaseCompletionUsesPersistedResultArtifacts(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1109,7 +1109,7 @@ func TestMaybeReviewPhaseCompletionUsesPersistedResultArtifacts(t *testing.T) {
 
 func TestMaybeReviewPhaseCompletionCapturesArtifactsAfterDeterministicRetry(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1269,7 +1269,7 @@ func TestMaybeReviewPhaseCompletionCapturesArtifactsAfterDeterministicRetry(t *t
 
 func TestMaybeReviewPhaseCompletionCapturesArtifactsAfterEvaluatorRetry(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1456,7 +1456,7 @@ func TestMaybeReviewPhaseCompletionCapturesArtifactsAfterEvaluatorRetry(t *testi
 
 func TestMaybeReviewPhaseCompletionFallsBackWhenEvaluatorFailsButOutputsExist(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1553,7 +1553,7 @@ func TestMaybeReviewPhaseCompletionFallsBackWhenEvaluatorFailsButOutputsExist(t 
 
 func TestMaybeReviewPhaseCompletionBlocksBeforeEvaluatorWhenOutputsMissing(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1652,7 +1652,7 @@ func TestMaybeReviewPhaseCompletionBlocksBeforeEvaluatorWhenOutputsMissing(t *te
 
 func TestMaybeReviewPhaseCompletionAcceptsInspectRuntimeArtifactWrittenDuringRun(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1749,7 +1749,7 @@ func TestMaybeReviewPhaseCompletionAcceptsInspectRuntimeArtifactWrittenDuringRun
 
 func TestMaybeReviewPhaseCompletionFailsWhenInspectResultUsesOnlyProseSummary(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1842,7 +1842,7 @@ func TestMaybeReviewPhaseCompletionFailsWhenInspectResultUsesOnlyProseSummary(t 
 
 func TestMaybeReviewPhaseCompletionAcceptsInspectSummaryDelimiterOutput(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1926,7 +1926,7 @@ func TestMaybeReviewPhaseCompletionAcceptsInspectSummaryDelimiterOutput(t *testi
 
 func TestMaybeReviewPhaseCompletionUsesMissionDefaultEvaluator(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2026,7 +2026,7 @@ func TestMaybeReviewPhaseCompletionUsesMissionDefaultEvaluator(t *testing.T) {
 
 func TestMaybeReviewPhaseCompletionAutoAdvancesReviewFindingsIntoFix(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2166,7 +2166,7 @@ func TestMaybeReviewPhaseCompletionAutoAdvancesReviewFindingsIntoFix(t *testing.
 
 func TestMaybeReviewPhaseCompletionAutoAdvancesWhenFixUsesDefaultMutateMode(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2281,7 +2281,7 @@ func TestMaybeReviewPhaseCompletionAutoAdvancesWhenFixUsesDefaultMutateMode(t *t
 
 func TestMaybeReviewPhaseCompletionRoutesCheckPhaseBackToImplement(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2426,7 +2426,7 @@ func TestMaybeReviewPhaseCompletionRoutesCheckPhaseBackToImplement(t *testing.T)
 
 func TestMaybeReviewPhaseCompletionRoutesCheckPhaseBackToImplementWhenArtifactDeclaresInsufficientVerdict(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2575,7 +2575,7 @@ func TestMaybeReviewPhaseCompletionRoutesCheckPhaseBackToImplementWhenArtifactDe
 
 func TestMaybeReviewPhaseCompletionAcceptsInsufficientVerdictWithWarning(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2688,7 +2688,7 @@ func TestMaybeReviewPhaseCompletionAcceptsInsufficientVerdictWithWarning(t *test
 
 func TestMaybeReviewPhaseCompletionEmitsStopRoutingForStructuredBlockedVerdict(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2785,7 +2785,7 @@ func TestMaybeReviewPhaseCompletionEmitsStopRoutingForStructuredBlockedVerdict(t
 
 func TestMaybeReviewPhaseCompletionEmitsDiscardRoutingForStructuredBlockedVerdict(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2938,7 +2938,7 @@ func TestPhaseCompletionExplicitInsufficientVerdictPrefersActiveStructuredVerdic
 
 func TestMaybeReviewPhaseCompletionPausesReviewFindingsWhenNoObviousFixRoute(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -3072,7 +3072,7 @@ func TestMaybeReviewPhaseCompletionPausesReviewFindingsWhenNoObviousFixRoute(t *
 
 func TestMaybeReviewPhaseCompletionFallsBackToFailureWhenReviewHasNoNextPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()

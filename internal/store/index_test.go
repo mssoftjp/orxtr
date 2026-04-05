@@ -33,7 +33,7 @@ func openIndexDB(t *testing.T) *sql.DB {
 
 func TestIndexConfigureDBAndInitSchema(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	var busyTimeout int
 	if err := db.QueryRow(`pragma busy_timeout;`).Scan(&busyTimeout); err != nil {
@@ -104,7 +104,7 @@ func TestIndexConfigureAndInitErrors(t *testing.T) {
 
 func TestIndexRunWorkspaceID(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	index := Index{DB: db}
 	if _, err := db.ExecContext(context.Background(), `
 insert into workspaces (workspace_id, workspace_root, created_at, updated_at) values ('ws_1', '/tmp/ws', '2026-03-18T00:00:00Z', '2026-03-18T00:00:00Z');
@@ -134,7 +134,7 @@ values ('run_1', 'ws_1', 'codex', 'inspect', 'base', 'completed', 'done', '2026-
 
 func TestIndexLatestRunID(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	index := Index{DB: db}
 	if _, err := db.ExecContext(context.Background(), `
 insert into workspaces (workspace_id, workspace_root, created_at, updated_at) values ('ws_2', '/tmp/ws', '2026-03-18T00:00:00Z', '2026-03-18T00:00:00Z');
@@ -171,7 +171,7 @@ values
 
 func TestIndexGCRowsRunRefsAndPIDAliveNullable(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	index := Index{DB: db}
 	if _, err := db.ExecContext(context.Background(), `
 insert into workspaces (workspace_id, workspace_root, created_at, updated_at) values ('ws_3', '/tmp/ws', '2026-03-18T00:00:00Z', '2026-03-18T00:00:00Z');
@@ -207,7 +207,7 @@ values ('run_gc', 'ws_3', 'codex', 'inspect', 'base', 'running', 'in_progress', 
 
 func TestIndexListRunRefs(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	index := Index{DB: db}
 	if _, err := db.ExecContext(context.Background(), `
 insert into workspaces (workspace_id, workspace_root, created_at, updated_at) values
@@ -256,7 +256,7 @@ values
 
 func TestIndexMissionRunRowsAndRefs(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	index := Index{DB: db}
 	ctx := context.Background()
 	if _, err := db.ExecContext(ctx, `
@@ -331,7 +331,7 @@ values ('mr_2', 'ws_mr_b', 'repo_shared', '/tmp/ws-b/mission.toml', 'hash-2', 0,
 
 func TestIndexEnsureWorkspaceUpsertRunAndDelete(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	index := Index{DB: db}
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{
@@ -428,7 +428,7 @@ func TestIndexInitSchemaMigratesExistingRunsTable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sql.Open(): %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	index := Index{DB: db}
 	if err := index.ConfigureDB(); err != nil {
@@ -507,7 +507,7 @@ func TestIsDuplicateColumnError(t *testing.T) {
 
 func TestIndexExecFailures(t *testing.T) {
 	db := openIndexDB(t)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	index := Index{
 		DB: db,
 		Exec: func(*sql.DB, context.Context, string, ...any) (sql.Result, error) {
@@ -559,7 +559,7 @@ func TestIndexRowsIterationAndCloseErrors(t *testing.T) {
 				values:  [][]driver.Value{{"run1", nil, "running", nil, nil, nil}},
 			},
 		}}})}
-		defer scanIndex.DB.Close()
+		defer func() { _ = scanIndex.DB.Close() }()
 		if _, err := scanIndex.GCRows(context.Background()); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("GCRows(scan error) code = %q", errs.Code(err))
 		}
@@ -570,7 +570,7 @@ func TestIndexRowsIterationAndCloseErrors(t *testing.T) {
 				nextErr: errors.New("gc next failed"),
 			},
 		}}})}
-		defer nextIndex.DB.Close()
+		defer func() { _ = nextIndex.DB.Close() }()
 		if _, err := nextIndex.GCRows(context.Background()); err == nil || err.Error() != "gc next failed" {
 			t.Fatalf("GCRows(rows.Err) err = %v", err)
 		}
@@ -581,7 +581,7 @@ func TestIndexRowsIterationAndCloseErrors(t *testing.T) {
 			}}}),
 			RowsClose: func(*sql.Rows) error { return errors.New("gc close failed") },
 		}
-		defer closeIndex.DB.Close()
+		defer func() { _ = closeIndex.DB.Close() }()
 		if _, err := closeIndex.GCRows(context.Background()); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("GCRows(close error) code = %q", errs.Code(err))
 		}
@@ -594,7 +594,7 @@ func TestIndexRowsIterationAndCloseErrors(t *testing.T) {
 				values:  [][]driver.Value{{"run1", nil}},
 			},
 		}}})}
-		defer scanIndex.DB.Close()
+		defer func() { _ = scanIndex.DB.Close() }()
 		if _, err := scanIndex.RunRefs(context.Background()); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("RunRefs(scan error) code = %q", errs.Code(err))
 		}
@@ -605,7 +605,7 @@ func TestIndexRowsIterationAndCloseErrors(t *testing.T) {
 				nextErr: errors.New("resync next failed"),
 			},
 		}}})}
-		defer nextIndex.DB.Close()
+		defer func() { _ = nextIndex.DB.Close() }()
 		if _, err := nextIndex.RunRefs(context.Background()); err == nil || err.Error() != "resync next failed" {
 			t.Fatalf("RunRefs(rows.Err) err = %v", err)
 		}
@@ -616,7 +616,7 @@ func TestIndexRowsIterationAndCloseErrors(t *testing.T) {
 			}}}),
 			RowsClose: func(*sql.Rows) error { return errors.New("resync close failed") },
 		}
-		defer closeIndex.DB.Close()
+		defer func() { _ = closeIndex.DB.Close() }()
 		if _, err := closeIndex.RunRefs(context.Background()); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("RunRefs(close error) code = %q", errs.Code(err))
 		}

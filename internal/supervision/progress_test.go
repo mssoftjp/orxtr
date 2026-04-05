@@ -15,7 +15,7 @@ import (
 func TestExecutePreparedRunReportsProgressUpdates(t *testing.T) {
 	now := time.Date(2026, 3, 20, 1, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_progress",
@@ -136,7 +136,7 @@ func TestExecutePreparedRunReportsProgressUpdates(t *testing.T) {
 func TestExecutePreparedRunReportsWaitingWhenQuiet(t *testing.T) {
 	start := time.Now().UTC()
 	store := openSupervisionTestStore(t, start)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_progress_wait",

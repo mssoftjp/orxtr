@@ -130,9 +130,12 @@ func AppendDecision(path string, d schema.SupervisoryDecision) error {
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open decision log", err)
 	}
-	defer f.Close()
 	if _, err := fmt.Fprintf(f, "%s\n", data); err != nil {
+		_ = f.Close()
 		return errs.Wrap(errs.CodeInternal, "write decision record", err)
+	}
+	if err := f.Close(); err != nil {
+		return errs.Wrap(errs.CodeInternal, "close decision log", err)
 	}
 	return nil
 }
@@ -170,9 +173,12 @@ func AppendCheckpoint(path string, checkpoint schema.CheckpointRecord) error {
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open checkpoint log", err)
 	}
-	defer f.Close()
 	if _, err := fmt.Fprintf(f, "%s\n", data); err != nil {
+		_ = f.Close()
 		return errs.Wrap(errs.CodeInternal, "write checkpoint record", err)
+	}
+	if err := f.Close(); err != nil {
+		return errs.Wrap(errs.CodeInternal, "close checkpoint log", err)
 	}
 	return nil
 }
@@ -258,9 +264,12 @@ func AppendDrift(path string, drift schema.DriftRecord) error {
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open drift log", err)
 	}
-	defer f.Close()
 	if _, err := fmt.Fprintf(f, "%s\n", data); err != nil {
+		_ = f.Close()
 		return errs.Wrap(errs.CodeInternal, "write drift record", err)
+	}
+	if err := f.Close(); err != nil {
+		return errs.Wrap(errs.CodeInternal, "close drift log", err)
 	}
 	return nil
 }
@@ -328,9 +337,12 @@ func AppendPromotionAttempt(path string, attempt schema.PromotionAttempt) error 
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open promotion log", err)
 	}
-	defer f.Close()
 	if _, err := fmt.Fprintf(f, "%s\n", data); err != nil {
+		_ = f.Close()
 		return errs.Wrap(errs.CodeInternal, "write promotion attempt", err)
+	}
+	if err := f.Close(); err != nil {
+		return errs.Wrap(errs.CodeInternal, "close promotion log", err)
 	}
 	return nil
 }
@@ -380,9 +392,12 @@ func AppendSavepoint(path string, record schema.SavepointRecord) error {
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open savepoint log", err)
 	}
-	defer f.Close()
 	if _, err := fmt.Fprintf(f, "%s\n", data); err != nil {
+		_ = f.Close()
 		return errs.Wrap(errs.CodeInternal, "write savepoint record", err)
+	}
+	if err := f.Close(); err != nil {
+		return errs.Wrap(errs.CodeInternal, "close savepoint log", err)
 	}
 	return nil
 }

@@ -38,18 +38,18 @@ func (a *App) progressReporter(enabled bool) func(supervision.ProgressUpdate) {
 			frame := frames[spinnerIdx%len(frames)]
 			spinnerIdx++
 			coloredLine := style.Warning(frame+" ") + line
-			fmt.Fprintf(a.stderr, "\r\033[K%s", coloredLine)
+			_, _ = fmt.Fprintf(a.stderr, "\r\033[K%s", coloredLine)
 			lastLine = line
 			return
 		}
 
 		if isTTY && lastLine != "" {
-			fmt.Fprintf(a.stderr, "\r\033[K")
+			_, _ = fmt.Fprintf(a.stderr, "\r\033[K")
 		}
 
 		colored := colorizeProgressLine(style, update, line)
 		lastLine = line
-		fmt.Fprintln(a.stderr, colored)
+		_, _ = fmt.Fprintln(a.stderr, colored)
 	}
 }
 

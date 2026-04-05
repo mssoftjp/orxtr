@@ -50,11 +50,11 @@ func Open(stateRoot string, deps Dependencies) (*Store, error) {
 	db.SetMaxOpenConns(1)
 	s := &Store{stateRoot: stateRoot, db: db, deps: deps}
 	if err := s.index().ConfigureDB(); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	}
 	if err := s.index().InitSchema(); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	}
 	return s, nil

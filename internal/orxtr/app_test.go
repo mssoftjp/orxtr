@@ -322,7 +322,7 @@ func TestRunCancelReturns1WhenReferencedRunIsNotActive(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_cancel_inactive",
@@ -433,7 +433,7 @@ func TestRunAttachCreatesResumableNeedsFollowUpRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run, err := store.GetRun(context.Background(), envelope.RunID)
 	if err != nil {
@@ -807,7 +807,7 @@ func TestRecoverRunForReadMarksStaleActiveRunStalled(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	staleAt := time.Now().Add(-2 * time.Minute)
 	run := &RunRecord{
@@ -885,7 +885,7 @@ func TestRunStatusFollowReturnsLeafRunJSONWithModel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	now := time.Now()
 	parent := &RunRecord{
@@ -994,7 +994,7 @@ func TestRunShowDisplaysModelAndContinuationDetails(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	parent := &RunRecord{
 		RunID:             "run_show_parent",
@@ -1155,7 +1155,7 @@ func TestRunShowDisplaysActionRequiredForEscalation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_escalated",

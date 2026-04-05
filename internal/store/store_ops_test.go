@@ -45,7 +45,7 @@ func openTestStore(t *testing.T) *Store {
 	if err != nil {
 		t.Fatalf("Open(): %v", err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	return s
 }
 
@@ -1208,7 +1208,7 @@ func TestStoreCoverageRealBranches(t *testing.T) {
 		if err := s.ResyncRuns(context.Background(), time.Now().Add(-24*time.Hour)); errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("ResyncRuns(ensure workspace fail) code = %q, want %q", errs.Code(err), errs.CodeInternal)
 		}
-		s.Close()
+		_ = s.Close()
 
 		s = openTestStore(t)
 		workspaceRoot = filepath.Join(t.TempDir(), "workspace2")

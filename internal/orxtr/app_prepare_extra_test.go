@@ -2,8 +2,8 @@ package orxtr
 
 import (
 	"context"
-	"io"
 	"github.com/mssoftjp/orxtr/internal/rundir"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,7 +17,7 @@ func TestPrepareRunBranchCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -126,7 +126,7 @@ func TestFileStoreAndLookupCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 		if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
 			t.Fatalf("MkdirAll(workspace): %v", err)
@@ -192,7 +192,7 @@ func TestFileStoreAndLookupCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &RunRecord{
 			RunID:         "run_state_single",
 			WorkspaceID:   "ws_state_single",

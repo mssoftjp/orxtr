@@ -145,7 +145,7 @@ func (a *App) runMissionShow(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRunID := ""
 	if len(fs.Args()) == 1 {
@@ -369,142 +369,142 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 	}
 
 	s := a.style
-	fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Mission"), displayPath(report.ReportRun.MissionPath))
-	fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Mission run"), report.ReportRun.MissionRunID)
+	_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Mission"), displayPath(report.ReportRun.MissionPath))
+	_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Mission run"), report.ReportRun.MissionRunID)
 	if report.ReportRun.RepoID != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Repository"), report.ReportRun.RepoID)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Repository"), report.ReportRun.RepoID)
 	}
 	if report.ReportRun.IsolationMode != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Isolation"), report.ReportRun.IsolationMode)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Isolation"), report.ReportRun.IsolationMode)
 	}
 	if report.ReportRun.SourceWorkspaceRoot != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Source workspace"), displayPath(report.ReportRun.SourceWorkspaceRoot))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Source workspace"), displayPath(report.ReportRun.SourceWorkspaceRoot))
 	}
 	if report.ReportRun.ExecutionWorkspaceRoot != "" && report.ReportRun.ExecutionWorkspaceRoot != report.ReportRun.SourceWorkspaceRoot {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Execution workspace"), displayPath(report.ReportRun.ExecutionWorkspaceRoot))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Execution workspace"), displayPath(report.ReportRun.ExecutionWorkspaceRoot))
 	}
 	if reason := strings.TrimSpace(report.ReportRun.RecoveryReason); reason != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Recovery"), missionRecoveryReasonSummary(reason))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Recovery"), missionRecoveryReasonSummary(reason))
 	}
 	if state := strings.TrimSpace(report.ReportRun.TransitionState); state != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Transition"), missionTransitionStateSummary(state, report.ReportRun.TransitionUpdatedAt))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Transition"), missionTransitionStateSummary(state, report.ReportRun.TransitionUpdatedAt))
 	}
 	if report.ReportRun.TargetBranch != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Target branch"), report.ReportRun.TargetBranch)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Target branch"), report.ReportRun.TargetBranch)
 	}
 	if report.ReportRun.CandidateBranch != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Candidate branch"), report.ReportRun.CandidateBranch)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Candidate branch"), report.ReportRun.CandidateBranch)
 	}
 	if report.ReportRun.PromotionStatus != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Promotion"), missionPromotionSummary(report.ReportRun))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Promotion"), missionPromotionSummary(report.ReportRun))
 	}
 	for _, warning := range report.ReportRun.Warnings {
 		warning = strings.TrimSpace(warning)
 		if warning == "" {
 			continue
 		}
-		fmt.Fprintf(a.stdout, "%s %s\n", s.Warning("Warning:"), warning)
+		_, _ = fmt.Fprintf(a.stdout, "%s %s\n", s.Warning("Warning:"), warning)
 	}
 	if report.LatestPromotionAttempt != nil {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Promotion attempt"), promotionAttemptSummary(report.LatestPromotionAttempt))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Promotion attempt"), promotionAttemptSummary(report.LatestPromotionAttempt))
 		for _, detail := range promotionAttemptDetailLines(report.LatestPromotionAttempt) {
-			fmt.Fprintf(a.stdout, "  %s\n", detail)
+			_, _ = fmt.Fprintf(a.stdout, "  %s\n", detail)
 		}
 		if len(report.LatestPromotionAttempt.VerificationNotes) > 0 {
 			for _, note := range report.LatestPromotionAttempt.VerificationNotes {
-				fmt.Fprintf(a.stdout, "  %s\n", note)
+				_, _ = fmt.Fprintf(a.stdout, "  %s\n", note)
 			}
 		}
 	}
 	renderRepoViewSection(a.stdout, s, report.RepoView, report.ReportRun.MissionRunID)
-	fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Status"), missionRunStatusSummary(report.ReportRun))
+	_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Status"), missionRunStatusSummary(report.ReportRun))
 	if report.ReadRecoveryApplied {
-		fmt.Fprintf(a.stdout, "%s: repaired mission state during this read\n", s.Bold("Read recovery"))
+		_, _ = fmt.Fprintf(a.stdout, "%s: repaired mission state during this read\n", s.Bold("Read recovery"))
 	}
 	if report.ReportRun.Detached {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Detached"), missionRunDetachedSummary(report.ReportRun))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Detached"), missionRunDetachedSummary(report.ReportRun))
 	}
 	if report.ActionHint != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Action"), report.ActionHint)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Action"), report.ActionHint)
 	}
 	if report.MissionAutoContinueConfigured {
-		fmt.Fprintf(a.stdout, "%s: %d provider continuation attempts by default", s.Bold("Auto-continue"), report.MissionAutoContinue)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %d provider continuation attempts by default", s.Bold("Auto-continue"), report.MissionAutoContinue)
 		if strings.TrimSpace(report.MissionAutoContinueSource) != "" {
-			fmt.Fprintf(a.stdout, " (%s)", report.MissionAutoContinueSource)
+			_, _ = fmt.Fprintf(a.stdout, " (%s)", report.MissionAutoContinueSource)
 		}
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 	}
 	if report.MissionTokenBudgetConfigured {
-		fmt.Fprintf(a.stdout, "%s: limit=%d", s.Bold("Mission budget"), report.MissionTokenBudgetTotal)
+		_, _ = fmt.Fprintf(a.stdout, "%s: limit=%d", s.Bold("Mission budget"), report.MissionTokenBudgetTotal)
 		if strings.TrimSpace(report.MissionTokenBudgetSource) != "" {
-			fmt.Fprintf(a.stdout, " (%s)", report.MissionTokenBudgetSource)
+			_, _ = fmt.Fprintf(a.stdout, " (%s)", report.MissionTokenBudgetSource)
 		}
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 	}
 	if summary := renderAutoIterationSummary(report.ReportRun.AutoIteration); summary != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Auto-iteration"), summary)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Auto-iteration"), summary)
 	}
 	if usage := renderAutoIterationTokens(report.ReportRun.AutoIteration); usage != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Auto-iteration tokens"), usage)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Auto-iteration tokens"), usage)
 	}
 	if usageLine := renderTokenUsageLine(report.ReportRun.InputTokens, report.ReportRun.OutputTokens, report.ReportRun.TotalTokens, report.ReportRun.TokenUsageReliable); usageLine != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Tokens"), usageLine)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Tokens"), usageLine)
 	}
 	if budgetLine := renderTokenBudgetLine(report.ReportRun.TokenBudgetTotal, report.ReportRun.TokenBudgetRemaining, report.ReportRun.TokenBudgetStatus, report.ReportRun.TokenBudgetReason); budgetLine != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Token budget"), budgetLine)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Token budget"), budgetLine)
 	}
 	if quotaLine := renderMissionQuotaLine(report.ReportRun); quotaLine != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Quota"), quotaLine)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Quota"), quotaLine)
 	}
 	if healthLine := renderEvaluatorHealthLine(report.ReportRun.EvaluatorHealth); healthLine != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Evaluator health"), healthLine)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Evaluator health"), healthLine)
 	}
 	if report.LatestCheckpoint != nil {
 		reason, includesTurnCount := missionShowCheckpointReason(report.LatestCheckpoint.Reason)
-		fmt.Fprintf(a.stdout, "%s: #%d %s", s.Bold("Checkpoint"), report.LatestCheckpoint.Seq, reason)
+		_, _ = fmt.Fprintf(a.stdout, "%s: #%d %s", s.Bold("Checkpoint"), report.LatestCheckpoint.Seq, reason)
 		if report.LatestCheckpoint.TurnCount > 0 && !includesTurnCount {
-			fmt.Fprintf(a.stdout, " (turns=%d)", report.LatestCheckpoint.TurnCount)
+			_, _ = fmt.Fprintf(a.stdout, " (turns=%d)", report.LatestCheckpoint.TurnCount)
 		}
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 		renderMissionShowCheckpointDetails(a.stdout, report.LatestCheckpoint, "  ")
 	}
 	if report.LatestDrift != nil {
-		fmt.Fprintf(a.stdout, "%s: #%d %s", s.Bold("Drift"), report.LatestDrift.Seq, report.LatestDrift.ActionTaken)
+		_, _ = fmt.Fprintf(a.stdout, "%s: #%d %s", s.Bold("Drift"), report.LatestDrift.Seq, report.LatestDrift.ActionTaken)
 		if report.LatestDrift.Result != nil {
-			fmt.Fprintf(a.stdout, " [%s %d/5]", report.LatestDrift.Result.Classification, report.LatestDrift.Result.DriftScore)
+			_, _ = fmt.Fprintf(a.stdout, " [%s %d/5]", report.LatestDrift.Result.Classification, report.LatestDrift.Result.DriftScore)
 		}
 		if report.LatestDrift.TurnCount > 0 {
-			fmt.Fprintf(a.stdout, " (turns=%d)", report.LatestDrift.TurnCount)
+			_, _ = fmt.Fprintf(a.stdout, " (turns=%d)", report.LatestDrift.TurnCount)
 		}
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 		renderMissionShowDriftDetails(a.stdout, report.LatestDrift, "  ")
 	}
 	if report.ReportRun.PendingAction != "" {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Pending action"), report.ReportRun.PendingAction)
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Pending action"), report.ReportRun.PendingAction)
 	}
 	if report.LatestSavepoint != nil {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Savepoint"), missionShowSavepointSummary(report.LatestSavepoint))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Savepoint"), missionShowSavepointSummary(report.LatestSavepoint))
 	}
 	if report.ReportRun.PendingSavepoint != nil {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Pending savepoint"), missionShowPendingSavepointSummary(report.ReportRun.PendingSavepoint))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Pending savepoint"), missionShowPendingSavepointSummary(report.ReportRun.PendingSavepoint))
 	}
 	if report.Mission != nil {
-		fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Goal"), summarizeInline(report.Mission.Goal, 160))
-		fmt.Fprintf(a.stdout, "%s: %d\n", s.Bold("Verification gates"), len(report.Mission.VerificationGates))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %s\n", s.Bold("Goal"), summarizeInline(report.Mission.Goal, 160))
+		_, _ = fmt.Fprintf(a.stdout, "%s: %d\n", s.Bold("Verification gates"), len(report.Mission.VerificationGates))
 	}
 	if len(report.Artifacts) > 0 {
-		fmt.Fprintf(a.stdout, "%s:\n", s.Bold("Artifact paths"))
+		_, _ = fmt.Fprintf(a.stdout, "%s:\n", s.Bold("Artifact paths"))
 		for _, artifact := range report.Artifacts {
-			fmt.Fprintf(a.stdout, "  %s -> %s\n", artifact.Name, displayPath(artifact.Path))
+			_, _ = fmt.Fprintf(a.stdout, "  %s -> %s\n", artifact.Name, displayPath(artifact.Path))
 		}
 	}
 
-	fmt.Fprintln(a.stdout)
-	fmt.Fprintln(a.stdout, s.SectionHeader("Phases"))
+	_, _ = fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Phases"))
 	for i, phase := range report.Phases {
-		fmt.Fprintf(a.stdout, "  %d. %s [%s]\n", i+1, phase.Name, phaseStatusDisplay(phase.Status))
+		_, _ = fmt.Fprintf(a.stdout, "  %d. %s [%s]\n", i+1, phase.Name, phaseStatusDisplay(phase.Status))
 		if phase.RunID != "" {
-			fmt.Fprintf(a.stdout, "     Run: %s\n", phase.RunID)
+			_, _ = fmt.Fprintf(a.stdout, "     Run: %s\n", phase.RunID)
 		}
 		meta := strings.Join([]string{
 			missionShowValue(phase.Provider, "mission default"),
@@ -516,16 +516,16 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 		if phase.Effort != "" {
 			meta = strings.TrimSpace(meta + " / effort=" + phase.Effort)
 		}
-		fmt.Fprintf(a.stdout, "     Provider: %s\n", meta)
-		fmt.Fprintf(a.stdout, "     Gate: %s\n", missionShowValue(phase.Gate, schema.PhaseGateAuto))
+		_, _ = fmt.Fprintf(a.stdout, "     Provider: %s\n", meta)
+		_, _ = fmt.Fprintf(a.stdout, "     Gate: %s\n", missionShowValue(phase.Gate, schema.PhaseGateAuto))
 		if routing := strings.TrimSpace(phase.InsufficientRouting); routing != "" {
-			fmt.Fprintf(a.stdout, "     Insufficient policy: %s\n", routing)
+			_, _ = fmt.Fprintf(a.stdout, "     Insufficient policy: %s\n", routing)
 		}
 		if policy := strings.TrimSpace(phase.BudgetExhaustedPolicy); policy != "" {
-			fmt.Fprintf(a.stdout, "     Budget exhausted policy: %s\n", humanizeDisplayCode(policy))
+			_, _ = fmt.Fprintf(a.stdout, "     Budget exhausted policy: %s\n", humanizeDisplayCode(policy))
 		}
 		if phase.AutoContinue {
-			fmt.Fprintf(a.stdout, "     Auto-continue: %s\n", missionPhaseAutoContinueText(missionPhaseAutoContinueSummary{
+			_, _ = fmt.Fprintf(a.stdout, "     Auto-continue: %s\n", missionPhaseAutoContinueText(missionPhaseAutoContinueSummary{
 				PhaseName: phase.Name,
 				Enabled:   phase.AutoContinue,
 				Limit:     phase.AutoContinueLimit,
@@ -534,61 +534,61 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 			}))
 		}
 		if phase.Evaluator != nil && strings.TrimSpace(phase.Evaluator.Summary) != "" {
-			fmt.Fprintf(a.stdout, "     Evaluator: %s\n", phase.Evaluator.Summary)
+			_, _ = fmt.Fprintf(a.stdout, "     Evaluator: %s\n", phase.Evaluator.Summary)
 		}
 		if summary := strings.TrimSpace(phase.EvaluatorActivity); summary != "" {
-			fmt.Fprintf(a.stdout, "     Evaluator activity: %s\n", summary)
+			_, _ = fmt.Fprintf(a.stdout, "     Evaluator activity: %s\n", summary)
 		}
 		if summary := summarizePhaseProviderVerdicts(phase.ProviderVerdicts); summary != "" {
-			fmt.Fprintf(a.stdout, "     Provider verdict: %s\n", summary)
+			_, _ = fmt.Fprintf(a.stdout, "     Provider verdict: %s\n", summary)
 		}
 		if summary := summarizePhaseRoutingOutcome(phase.RoutingOutcome); summary != "" {
-			fmt.Fprintf(a.stdout, "     Routing: %s\n", summary)
+			_, _ = fmt.Fprintf(a.stdout, "     Routing: %s\n", summary)
 		}
 		if phase.RuleSet != "" {
-			fmt.Fprintf(a.stdout, "     Rule set: %s\n", phase.RuleSet)
+			_, _ = fmt.Fprintf(a.stdout, "     Rule set: %s\n", phase.RuleSet)
 		}
 		if phase.RuntimeState != "" || phase.TaskState != "" {
-			fmt.Fprintf(a.stdout, "     Runtime: %s/%s\n", phase.RuntimeState, phase.TaskState)
+			_, _ = fmt.Fprintf(a.stdout, "     Runtime: %s/%s\n", phase.RuntimeState, phase.TaskState)
 		}
 		if len(phase.RunChain) > 1 {
-			fmt.Fprintln(a.stdout, "     Run chain:")
+			_, _ = fmt.Fprintln(a.stdout, "     Run chain:")
 			for _, entry := range phase.RunChain {
-				fmt.Fprintf(a.stdout, "       %s %s/%s %s/%s\n", entry.RunID, missionShowValue(entry.RuntimeState, "?"), missionShowValue(entry.TaskState, "?"), missionShowValue(entry.Provider, "?"), missionShowValue(entry.Mode, "?"))
+				_, _ = fmt.Fprintf(a.stdout, "       %s %s/%s %s/%s\n", entry.RunID, missionShowValue(entry.RuntimeState, "?"), missionShowValue(entry.TaskState, "?"), missionShowValue(entry.Provider, "?"), missionShowValue(entry.Mode, "?"))
 				if entry.ErrorCode != "" {
-					fmt.Fprintf(a.stdout, "         Error: %s\n", entry.ErrorCode)
+					_, _ = fmt.Fprintf(a.stdout, "         Error: %s\n", entry.ErrorCode)
 				}
 				if summary := strings.TrimSpace(entry.Summary); summary != "" {
-					fmt.Fprintf(a.stdout, "         Summary: %s\n", summarizeInline(summaryForDisplay(summary), 160))
+					_, _ = fmt.Fprintf(a.stdout, "         Summary: %s\n", summarizeInline(summaryForDisplay(summary), 160))
 				}
 				if entry.Effort != "" {
-					fmt.Fprintf(a.stdout, "         Effort: %s\n", entry.Effort)
+					_, _ = fmt.Fprintf(a.stdout, "         Effort: %s\n", entry.Effort)
 				}
 				if paths := missionShowRunPaths(entry); len(paths) > 0 {
-					fmt.Fprintf(a.stdout, "         Changed: %s\n", missionShowPathSummary(paths))
+					_, _ = fmt.Fprintf(a.stdout, "         Changed: %s\n", missionShowPathSummary(paths))
 				}
 			}
 		}
 		if len(phase.Inputs) > 0 {
-			fmt.Fprintln(a.stdout, "     Inputs:")
+			_, _ = fmt.Fprintln(a.stdout, "     Inputs:")
 			for _, input := range phase.Inputs {
-				fmt.Fprintf(a.stdout, "       %s <- %s\n", input.Name, missionShowInputSummary(input))
+				_, _ = fmt.Fprintf(a.stdout, "       %s <- %s\n", input.Name, missionShowInputSummary(input))
 			}
 		}
 		if len(phase.Outputs) > 0 {
-			fmt.Fprintln(a.stdout, "     Outputs:")
+			_, _ = fmt.Fprintln(a.stdout, "     Outputs:")
 			for _, output := range phase.Outputs {
-				fmt.Fprintf(a.stdout, "       %s -> %s\n", output.Name, missionShowOutputSummary(output))
+				_, _ = fmt.Fprintf(a.stdout, "       %s -> %s\n", output.Name, missionShowOutputSummary(output))
 			}
 		}
 		if strings.TrimSpace(phase.Summary) != "" {
 			writeLabeledBlock(a.stdout, s, "summary:", summaryForDisplay(phase.Summary))
 		}
 		if usageLine := renderTokenUsageLine(phase.InputTokens, phase.OutputTokens, phase.TotalTokens, phase.TokenUsageReliable); usageLine != "" {
-			fmt.Fprintf(a.stdout, "     Tokens: %s\n", usageLine)
+			_, _ = fmt.Fprintf(a.stdout, "     Tokens: %s\n", usageLine)
 		}
 		if budgetLine := renderTokenBudgetLine(phase.TokenBudgetTotal, phase.TokenBudgetRemaining, phase.TokenBudgetStatus, phase.TokenBudgetReason); budgetLine != "" {
-			fmt.Fprintf(a.stdout, "     Token budget: %s\n", budgetLine)
+			_, _ = fmt.Fprintf(a.stdout, "     Token budget: %s\n", budgetLine)
 		}
 		if phase.Verification != nil {
 			status := missionShowValue(phase.Verification.EffectiveStatus, phase.Verification.RawStatus)
@@ -597,50 +597,50 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 				summary = strings.TrimSpace(phase.VerificationSummary)
 			}
 			if summary != "" {
-				fmt.Fprintf(a.stdout, "     Verification: %s - %s\n", status, summarizeInline(summaryForDisplay(summary), 160))
+				_, _ = fmt.Fprintf(a.stdout, "     Verification: %s - %s\n", status, summarizeInline(summaryForDisplay(summary), 160))
 			} else if status != "" {
-				fmt.Fprintf(a.stdout, "     Verification: %s\n", status)
+				_, _ = fmt.Fprintf(a.stdout, "     Verification: %s\n", status)
 			}
 		}
 		if phase.ErrorCode != "" || phase.ErrorMessage != "" {
 			if phase.ErrorCode != "" {
-				fmt.Fprintf(a.stdout, "     Error code: %s\n", phase.ErrorCode)
+				_, _ = fmt.Fprintf(a.stdout, "     Error code: %s\n", phase.ErrorCode)
 			}
 			if phase.ErrorMessage != "" {
 				writeLabeledBlock(a.stdout, s, "error:", phase.ErrorMessage)
 			}
 		}
 		for _, warning := range phase.Warnings {
-			fmt.Fprintf(a.stdout, "     %s %s\n", s.Warning("⚠"), warning)
+			_, _ = fmt.Fprintf(a.stdout, "     %s %s\n", s.Warning("⚠"), warning)
 		}
 		if len(phase.Artifacts) > 0 {
-			fmt.Fprintln(a.stdout, "     Artifacts:")
+			_, _ = fmt.Fprintln(a.stdout, "     Artifacts:")
 			for _, artifact := range phase.Artifacts {
-				fmt.Fprintf(a.stdout, "       %s - %s\n", artifact.Name, displayPath(artifact.Path))
+				_, _ = fmt.Fprintf(a.stdout, "       %s - %s\n", artifact.Name, displayPath(artifact.Path))
 			}
 		}
 	}
 
 	if len(report.Artifacts) > 0 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Artifacts"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Artifacts"))
 		for _, artifact := range report.Artifacts {
-			fmt.Fprintf(a.stdout, "  %s\t%s\t%s\n", artifact.Name, artifact.PhaseName, displayPath(artifact.Path))
+			_, _ = fmt.Fprintf(a.stdout, "  %s\t%s\t%s\n", artifact.Name, artifact.PhaseName, displayPath(artifact.Path))
 		}
 	}
 	if len(report.Savepoints) > 0 || report.ReportRun.PendingSavepoint != nil {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Savepoints"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Savepoints"))
 		for _, savepoint := range report.Savepoints {
-			fmt.Fprintf(a.stdout, "  #%d %s\n", savepoint.Seq, missionShowSavepointSummary(&savepoint))
+			_, _ = fmt.Fprintf(a.stdout, "  #%d %s\n", savepoint.Seq, missionShowSavepointSummary(&savepoint))
 		}
 		if report.ReportRun.PendingSavepoint != nil {
-			fmt.Fprintf(a.stdout, "  pending %s\n", missionShowPendingSavepointSummary(report.ReportRun.PendingSavepoint))
+			_, _ = fmt.Fprintf(a.stdout, "  pending %s\n", missionShowPendingSavepointSummary(report.ReportRun.PendingSavepoint))
 		}
 	}
 	if len(report.Checkpoints) > 0 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Checkpoints"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Checkpoints"))
 		for _, checkpoint := range report.Checkpoints {
 			reason, includesTurnCount := missionShowCheckpointReason(checkpoint.Reason)
 			line := fmt.Sprintf("  #%d %s", checkpoint.Seq, reason)
@@ -650,13 +650,13 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 			if checkpoint.UserResponse != "" {
 				line += " -> " + checkpoint.UserResponse
 			}
-			fmt.Fprintln(a.stdout, line)
+			_, _ = fmt.Fprintln(a.stdout, line)
 			renderMissionShowCheckpointDetails(a.stdout, &checkpoint, "     ")
 		}
 	}
 	if len(report.Drifts) > 0 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Drift"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Drift"))
 		for _, drift := range report.Drifts {
 			line := fmt.Sprintf("  #%d %s", drift.Seq, drift.ActionTaken)
 			if drift.Result != nil {
@@ -668,12 +668,12 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 			if drift.EvaluatorProvider != "" {
 				line += fmt.Sprintf(" via %s", drift.EvaluatorProvider)
 			}
-			fmt.Fprintln(a.stdout, line)
+			_, _ = fmt.Fprintln(a.stdout, line)
 			renderMissionShowDriftDetails(a.stdout, &drift, "     ")
 		}
 	}
 	if len(report.ReportRun.VerificationResults) > 0 {
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 		renderMissionVerificationSection(a.stdout, s, report.ReportRun.VerificationSummary, report.ReportRun.VerificationResults, report.Verification)
 	}
 	return nil
@@ -1207,7 +1207,7 @@ func renderMissionShowCheckpointDetails(w io.Writer, checkpoint *CheckpointRecor
 	if checkpoint == nil {
 		return
 	}
-	fmt.Fprintf(w, "%sreason: %s\n", indent, missionShowCheckpointReasonOnly(checkpoint.Reason))
+	_, _ = fmt.Fprintf(w, "%sreason: %s\n", indent, missionShowCheckpointReasonOnly(checkpoint.Reason))
 	writeIndentedList(w, indent, "changed paths:", checkpoint.ChangedPaths)
 	writeIndentedBlock(w, indent, "summary:", checkpoint.SummaryMD)
 	writeIndentedBlock(w, indent, "feedback:", checkpoint.UserFeedback)
@@ -1270,22 +1270,22 @@ func renderMissionShowDriftDetails(w io.Writer, drift *DriftRecord, indent strin
 		return
 	}
 	if drift.EvaluatorRunID != "" {
-		fmt.Fprintf(w, "%sevaluator_run: %s\n", indent, drift.EvaluatorRunID)
+		_, _ = fmt.Fprintf(w, "%sevaluator_run: %s\n", indent, drift.EvaluatorRunID)
 	}
 	if drift.EvaluatorModel != "" {
-		fmt.Fprintf(w, "%sevaluator_model: %s\n", indent, drift.EvaluatorModel)
+		_, _ = fmt.Fprintf(w, "%sevaluator_model: %s\n", indent, drift.EvaluatorModel)
 	}
 	if drift.LatencyMS > 0 {
-		fmt.Fprintf(w, "%slatency_ms: %d\n", indent, drift.LatencyMS)
+		_, _ = fmt.Fprintf(w, "%slatency_ms: %d\n", indent, drift.LatencyMS)
 	}
 	if drift.InputTokens > 0 || drift.OutputTokens > 0 {
-		fmt.Fprintf(w, "%stokens: in=%d out=%d\n", indent, drift.InputTokens, drift.OutputTokens)
+		_, _ = fmt.Fprintf(w, "%stokens: in=%d out=%d\n", indent, drift.InputTokens, drift.OutputTokens)
 	}
 	if drift.Result != nil {
 		writeIndentedBlock(w, indent, "explanation:", drift.Result.Explanation)
 		writeIndentedList(w, indent, "concerns:", drift.Result.SpecificConcerns)
 		if action := strings.TrimSpace(drift.Result.RecommendedAction); action != "" {
-			fmt.Fprintf(w, "%srecommended_action: %s\n", indent, action)
+			_, _ = fmt.Fprintf(w, "%srecommended_action: %s\n", indent, action)
 		}
 		writeIndentedBlock(w, indent, "steering suggestion:", drift.Result.SteeringSuggestion)
 	}
@@ -1296,9 +1296,9 @@ func writeIndentedBlock(w io.Writer, indent, label, text string) {
 	if strings.TrimSpace(text) == "" {
 		return
 	}
-	fmt.Fprintf(w, "%s%s\n", indent, label)
+	_, _ = fmt.Fprintf(w, "%s%s\n", indent, label)
 	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
-		fmt.Fprintf(w, "%s  %s\n", indent, strings.TrimRight(line, " \t"))
+		_, _ = fmt.Fprintf(w, "%s  %s\n", indent, strings.TrimRight(line, " \t"))
 	}
 }
 
@@ -1314,9 +1314,9 @@ func writeIndentedList(w io.Writer, indent, label string, values []string) {
 	if len(items) == 0 {
 		return
 	}
-	fmt.Fprintf(w, "%s%s\n", indent, label)
+	_, _ = fmt.Fprintf(w, "%s%s\n", indent, label)
 	for _, value := range items {
-		fmt.Fprintf(w, "%s  - %s\n", indent, value)
+		_, _ = fmt.Fprintf(w, "%s  - %s\n", indent, value)
 	}
 }
 
@@ -1324,7 +1324,7 @@ func writeIndentedGateResults(w io.Writer, indent string, results []schema.Drift
 	if len(results) == 0 {
 		return
 	}
-	fmt.Fprintf(w, "%sgate results:\n", indent)
+	_, _ = fmt.Fprintf(w, "%sgate results:\n", indent)
 	for _, result := range results {
 		status := "passed"
 		if !result.Passed {
@@ -1334,12 +1334,12 @@ func writeIndentedGateResults(w io.Writer, indent string, results []schema.Drift
 		if result.Value != 0 {
 			line += fmt.Sprintf(" (value=%d)", result.Value)
 		}
-		fmt.Fprintln(w, line)
+		_, _ = fmt.Fprintln(w, line)
 		if message := strings.TrimSpace(result.Message); message != "" {
-			fmt.Fprintf(w, "%s    message: %s\n", indent, message)
+			_, _ = fmt.Fprintf(w, "%s    message: %s\n", indent, message)
 		}
 		if output := strings.TrimSpace(result.Output); output != "" {
-			fmt.Fprintf(w, "%s    output: %s\n", indent, summarizeInline(output, 160))
+			_, _ = fmt.Fprintf(w, "%s    output: %s\n", indent, summarizeInline(output, 160))
 		}
 	}
 }

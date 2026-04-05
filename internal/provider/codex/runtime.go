@@ -169,40 +169,40 @@ func (r *Runtime) StartWithArgs(ctx context.Context, spec providerapi.RunSpec, a
 	}
 	stderrFile, err := os.OpenFile(spec.StderrPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
-		rawFile.Close()
+		_ = rawFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stderr log", err)
 	}
 
 	cmd := r.deps.ExecCommandContext(ctx, r.Cfg.Providers.Codex.Command, args...)
 	cmd.Env, err = providerapi.FilteredEnvForRun(os.Environ(), filepath.Dir(spec.ResultPath))
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "prepare provider tool environment", err)
 	}
 	cmd.Dir = spec.WorkspaceRoot
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stdout pipe", err)
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stderr pipe", err)
 	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "open provider stdin pipe", err)
 	}
 	if err := cmd.Start(); err != nil {
-		rawFile.Close()
-		stderrFile.Close()
+		_ = rawFile.Close()
+		_ = stderrFile.Close()
 		return nil, errs.Wrap(errs.CodeInternal, "start codex process", err)
 	}
 
@@ -264,8 +264,8 @@ func (h *CodexHandle) Wait() schema.ExitStatus {
 	h.Wg.Wait()
 	status := providerapi.WaitProviderProcess(h.Cmd, wait)
 	h.ensureResultFromRawEvents()
-	h.RawFile.Close()
-	h.StderrFile.Close()
+	_ = h.RawFile.Close()
+	_ = h.StderrFile.Close()
 	h.ExitMu.Lock()
 	defer h.ExitMu.Unlock()
 	defer close(h.Done)

@@ -179,12 +179,12 @@ func TestProviderHandleBranchCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CreateTemp(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.CreateTemp(t.TempDir(), "stderr-*")
 		if err != nil {
 			t.Fatalf("CreateTemp(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 
 		codex := &codexHandle{
 			Cmd:        exec.Command("sh", "-c", "exit 0"),
@@ -200,12 +200,12 @@ func TestProviderHandleBranchCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CreateTemp(raw2): %v", err)
 		}
-		defer rawFile2.Close()
+		defer func() { _ = rawFile2.Close() }()
 		stderrFile2, err := os.CreateTemp(t.TempDir(), "stderr-*")
 		if err != nil {
 			t.Fatalf("CreateTemp(stderr2): %v", err)
 		}
-		defer stderrFile2.Close()
+		defer func() { _ = stderrFile2.Close() }()
 
 		claude := &claudeHandle{
 			Cmd:        exec.Command("sh", "-c", "exit 0"),
@@ -234,12 +234,12 @@ func TestProviderHandleBranchCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CreateTemp(codex raw): %v", err)
 		}
-		defer codexRaw.Close()
+		defer func() { _ = codexRaw.Close() }()
 		codexStderr, err := os.CreateTemp(t.TempDir(), "codex-stderr-*")
 		if err != nil {
 			t.Fatalf("CreateTemp(codex stderr): %v", err)
 		}
-		defer codexStderr.Close()
+		defer func() { _ = codexStderr.Close() }()
 
 		codex := &codexHandle{RawFile: codexRaw, StderrFile: codexStderr}
 		codex.Wg.Add(1)
@@ -257,12 +257,12 @@ func TestProviderHandleBranchCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CreateTemp(claude raw): %v", err)
 		}
-		defer claudeRaw.Close()
+		defer func() { _ = claudeRaw.Close() }()
 		claudeStderr, err := os.CreateTemp(t.TempDir(), "claude-stderr-*")
 		if err != nil {
 			t.Fatalf("CreateTemp(claude stderr): %v", err)
 		}
-		defer claudeStderr.Close()
+		defer func() { _ = claudeStderr.Close() }()
 		blocker := filepath.Join(t.TempDir(), "result-blocker")
 		if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
 			t.Fatalf("WriteFile(blocker): %v", err)

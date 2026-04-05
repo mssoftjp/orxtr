@@ -57,7 +57,7 @@ func TestContinueWorkspaceInfoFallbackBranches(t *testing.T) {
 
 func TestPrepareRunDependencyAndErrorBranches(t *testing.T) {
 	store := openTestStore(t, time.Unix(0, 0).UTC())
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -123,7 +123,7 @@ func TestPrepareRunDependencyAndErrorBranches(t *testing.T) {
 
 func TestExecuteRunChainAdditionalBranches(t *testing.T) {
 	store := openTestStore(t, time.Unix(0, 0).UTC())
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{RunID: "run_chain_missing", WorkspaceID: "ws"}
 
@@ -190,7 +190,7 @@ func TestPrepareAutoContinueErrorBranches(t *testing.T) {
 		}
 	}
 	store := openTestStore(t, time.Unix(0, 0).UTC())
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	baseDeps := PrepareAutoContinueDeps{
 		LoadConfig: func(*schema.RunRecord) (schema.Config, error) { return schema.Config{ContextMode: "full"}, nil },
@@ -239,7 +239,7 @@ func TestFinishPreparedRunBranches(t *testing.T) {
 
 	t.Run("detach supervisor failure", func(t *testing.T) {
 		store := openTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &schema.RunRecord{RunID: "run_finish_detach", WorkspaceID: "ws"}
 		_, err := finishPreparedRun(ctx, store, run, true, OrchestrationDeps{
 			SpawnDetachedSupervisor: func(string) error { return errors.New("detach failed") },
@@ -251,7 +251,7 @@ func TestFinishPreparedRunBranches(t *testing.T) {
 
 	t.Run("detach refresh failure", func(t *testing.T) {
 		store := openTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &schema.RunRecord{RunID: "run_finish_missing", WorkspaceID: "ws"}
 		_, err := finishPreparedRun(ctx, store, run, true, OrchestrationDeps{
 			SpawnDetachedSupervisor: func(string) error { return nil },
@@ -263,7 +263,7 @@ func TestFinishPreparedRunBranches(t *testing.T) {
 
 	t.Run("execute run chain failure", func(t *testing.T) {
 		store := openTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &schema.RunRecord{RunID: "run_finish_chain", WorkspaceID: "ws"}
 		_, err := finishPreparedRun(ctx, store, run, false, OrchestrationDeps{
 			ExecuteRunChain: func(context.Context, *storepkg.Store, *schema.RunRecord) (*schema.RunRecord, error) {
@@ -277,7 +277,7 @@ func TestFinishPreparedRunBranches(t *testing.T) {
 
 	t.Run("final refresh failure", func(t *testing.T) {
 		store := openTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &schema.RunRecord{RunID: "run_finish_final", WorkspaceID: "ws"}
 		_, err := finishPreparedRun(ctx, store, run, false, OrchestrationDeps{
 			ExecuteRunChain: func(context.Context, *storepkg.Store, *schema.RunRecord) (*schema.RunRecord, error) {

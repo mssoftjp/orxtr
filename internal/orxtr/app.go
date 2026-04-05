@@ -114,7 +114,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 	case "internal":
 		return a.runInternal(ctx, args[1:])
 	default:
-		fmt.Fprintf(a.stderr, "unknown command: %s\n", args[0])
+		_, _ = fmt.Fprintf(a.stderr, "unknown command: %s\n", args[0])
 		a.printUsage()
 		return 40
 	}

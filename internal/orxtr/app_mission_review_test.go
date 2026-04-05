@@ -38,7 +38,7 @@ inputs = ["review.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	if err := os.WriteFile(filepath.Join(workspaceRoot, "README.md"), []byte("seed\n"), 0o600); err != nil {
 		t.Fatalf("WriteFile(README): %v", err)
@@ -186,7 +186,7 @@ inputs = ["review.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -323,7 +323,7 @@ outputs = ["final.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	now := time.Date(2026, 3, 27, 0, 0, 0, 0, time.UTC)
 	workspaceID := ids.WorkspaceID(workspaceRoot)

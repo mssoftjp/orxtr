@@ -24,7 +24,7 @@ func persistRunForOrchestrationTest(t *testing.T, store *storepkg.Store, workspa
 func TestPrepareAsk(t *testing.T) {
 	now := time.Date(2026, 3, 19, 1, 2, 3, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_ask",
@@ -42,8 +42,8 @@ func TestPrepareAsk(t *testing.T) {
 		ContextMode:     "auto",
 		MaxAutoContinue: 2,
 	}, OrchestrationDeps{
-		OsGetwd:               func() (string, error) { return workspace.InvocationCWD, nil },
-		ResolveInitWorkspace:  func(string) (schema.WorkspaceInfo, error) { return workspace, nil },
+		OsGetwd:              func() (string, error) { return workspace.InvocationCWD, nil },
+		ResolveInitWorkspace: func(string) (schema.WorkspaceInfo, error) { return workspace, nil },
 		LoadConfig: func(_ string, overrides configx.Overrides) (schema.Config, error) {
 			cfg := configx.Default()
 			cfg.DefaultProvider = schema.ProviderCodex
@@ -119,11 +119,11 @@ func TestPrepareAskRequiresMode(t *testing.T) {
 	_, err := PrepareAsk(context.Background(), AskOptions{
 		Prompt: "ship it",
 	}, OrchestrationDeps{
-		OsGetwd:               func() (string, error) { return "", nil },
-		LoadConfig:            func(string, configx.Overrides) (schema.Config, error) { return configx.Default(), nil },
-		ResolveInitWorkspace:  func(string) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
-		ResolveWorkspace:      func(string, bool) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
-		OpenStore:             func() (*storepkg.Store, error) { return nil, nil },
+		OsGetwd:              func() (string, error) { return "", nil },
+		LoadConfig:           func(string, configx.Overrides) (schema.Config, error) { return configx.Default(), nil },
+		ResolveInitWorkspace: func(string) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
+		ResolveWorkspace:     func(string, bool) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
+		OpenStore:            func() (*storepkg.Store, error) { return nil, nil },
 		PrepareRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, PrepareInput) (*schema.RunRecord, []string, error) {
 			return nil, nil, nil
 		},
@@ -141,11 +141,11 @@ func TestPreviewAskRequiresMode(t *testing.T) {
 	_, err := PreviewAsk(context.Background(), AskOptions{
 		Prompt: "ship it",
 	}, OrchestrationDeps{
-		OsGetwd:               func() (string, error) { return "", nil },
-		LoadConfig:            func(string, configx.Overrides) (schema.Config, error) { return configx.Default(), nil },
-		ResolveInitWorkspace:  func(string) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
-		ResolveWorkspace:      func(string, bool) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
-		OpenStore:             func() (*storepkg.Store, error) { return nil, nil },
+		OsGetwd:              func() (string, error) { return "", nil },
+		LoadConfig:           func(string, configx.Overrides) (schema.Config, error) { return configx.Default(), nil },
+		ResolveInitWorkspace: func(string) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
+		ResolveWorkspace:     func(string, bool) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
+		OpenStore:            func() (*storepkg.Store, error) { return nil, nil },
 		PreviewRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, PrepareInput) (*PreparePreview, error) {
 			return nil, nil
 		},
@@ -158,7 +158,7 @@ func TestPreviewAskRequiresMode(t *testing.T) {
 func TestPrepareAskDetach(t *testing.T) {
 	now := time.Date(2026, 3, 19, 2, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_detach",
@@ -172,10 +172,10 @@ func TestPrepareAskDetach(t *testing.T) {
 		Mode:   schema.ModeInspect,
 		Detach: true,
 	}, OrchestrationDeps{
-		OsGetwd:               func() (string, error) { return workspace.InvocationCWD, nil },
-		LoadConfig:            func(string, configx.Overrides) (schema.Config, error) { return configx.Default(), nil },
-		ResolveInitWorkspace:  func(string) (schema.WorkspaceInfo, error) { return workspace, nil },
-		ResolveWorkspace:      func(string, bool) (schema.WorkspaceInfo, error) { return workspace, nil },
+		OsGetwd:              func() (string, error) { return workspace.InvocationCWD, nil },
+		LoadConfig:           func(string, configx.Overrides) (schema.Config, error) { return configx.Default(), nil },
+		ResolveInitWorkspace: func(string) (schema.WorkspaceInfo, error) { return workspace, nil },
+		ResolveWorkspace:     func(string, bool) (schema.WorkspaceInfo, error) { return workspace, nil },
 		ResolveCurrentWorkspaceForLookup: func() (schema.WorkspaceInfo, error) {
 			return schema.WorkspaceInfo{}, nil
 		},
@@ -222,7 +222,7 @@ func TestPrepareAskDetach(t *testing.T) {
 func TestPrepareContinueRunNotResumable(t *testing.T) {
 	now := time.Date(2026, 3, 19, 3, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_continue",
 		WorkspaceRoot: "/tmp/ws_continue",

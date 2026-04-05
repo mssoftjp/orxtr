@@ -46,7 +46,7 @@ func executionChainDepsWithHook(a *App, progress func(supervision.ProgressUpdate
 			return appendDecisionForRun(store, run, d)
 		},
 		Warn: func(line string) {
-			fmt.Fprintln(a.stderr, line)
+			_, _ = fmt.Fprintln(a.stderr, line)
 		},
 	}
 }
@@ -252,7 +252,7 @@ func supervisionSpawnDeps() supervision.SpawnDeps {
 			if err != nil {
 				return nil, err
 			}
-			defer store.Close()
+			defer func() { _ = store.Close() }()
 			return store.GetRun(ctx, runID)
 		},
 		Sleep: timeSleep,

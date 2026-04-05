@@ -102,7 +102,7 @@ func TestPreviewAskRequiresDeps(t *testing.T) {
 func TestPreviewAskSuccess(t *testing.T) {
 	now := time.Date(2026, 3, 19, 3, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_preview",
@@ -182,7 +182,7 @@ func TestPreviewAskSuccess(t *testing.T) {
 
 func TestPrepareAskLoadsBootstrapExecutionPolicyBeforeWorkspaceResolution(t *testing.T) {
 	store := openTestStore(t, time.Date(2026, 3, 19, 12, 0, 0, 0, time.UTC))
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	bootstrap := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_bootstrap",
@@ -277,7 +277,7 @@ func TestPrepareContinueRequiresDeps(t *testing.T) {
 func TestPrepareContinueSuccess(t *testing.T) {
 	now := time.Date(2026, 3, 19, 8, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_continue_ok",
@@ -402,7 +402,7 @@ func TestPrepareContinueLatestLookupWarningsAndChainFailure(t *testing.T) {
 
 	t.Run("latest run lookup emits warnings", func(t *testing.T) {
 		store := openTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_continue_latest",
@@ -536,7 +536,7 @@ func TestPrepareContinueLatestLookupWarningsAndChainFailure(t *testing.T) {
 			return s
 		}
 		seedStore := openStoreAtRoot()
-		defer seedStore.Close()
+		defer func() { _ = seedStore.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_continue_chain_fail",
@@ -609,7 +609,7 @@ func TestPrepareContinueLatestLookupWarningsAndChainFailure(t *testing.T) {
 		}
 
 		verifyStore := openStoreAtRoot()
-		defer verifyStore.Close()
+		defer func() { _ = verifyStore.Close() }()
 		continued, getErr := verifyStore.GetRun(context.Background(), nextRunID)
 		if getErr != nil {
 			t.Fatalf("GetRun(continuation): %v", getErr)
@@ -623,7 +623,7 @@ func TestPrepareContinueLatestLookupWarningsAndChainFailure(t *testing.T) {
 func TestPrepareRunAndAutoContinueBranches(t *testing.T) {
 	t.Run("prepare run requires deps", func(t *testing.T) {
 		store := openTestStore(t, time.Unix(0, 0).UTC())
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace := schema.WorkspaceInfo{WorkspaceRoot: "/tmp/ws", WorkspaceID: "ws"}
 		deps := PrepareDeps{
 			CollectContext: func(schema.Config, schema.WorkspaceInfo, string, string, string) (map[string]any, []string, *schema.GitSnapshot, error) {
@@ -688,7 +688,7 @@ func TestPrepareRunAndAutoContinueBranches(t *testing.T) {
 
 func TestExecuteRunChainRequiresDeps(t *testing.T) {
 	store := openTestStore(t, time.Unix(0, 0).UTC())
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	run := &schema.RunRecord{RunID: "run"}
 	if _, err := ExecuteRunChain(context.Background(), store, run, ChainDeps{}); errs.Code(err) != errs.CodeInternal {
 		t.Fatalf("ExecuteRunChain(missing deps) code = %q, want %q", errs.Code(err), errs.CodeInternal)

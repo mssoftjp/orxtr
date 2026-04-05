@@ -115,72 +115,72 @@ func (a *App) renderEnvelope(envelope RunEnvelope, jsonOut bool) {
 		return
 	}
 	s := a.style
-	fmt.Fprintln(a.stdout, s.SectionHeader("Run"))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("id:"), s.Info(envelope.RunID))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("status:"), a.coloredStatus(SummaryStatus(&RunRecord{RuntimeState: envelope.RuntimeState, TaskState: envelope.TaskState})))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("provider:"), envelope.Provider)
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("model:"), runSettingDisplay(envelope.Provider, envelope.Model, envelope.ModelSource))
+	_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Run"))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("id:"), s.Info(envelope.RunID))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("status:"), a.coloredStatus(SummaryStatus(&RunRecord{RuntimeState: envelope.RuntimeState, TaskState: envelope.TaskState})))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("provider:"), envelope.Provider)
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("model:"), runSettingDisplay(envelope.Provider, envelope.Model, envelope.ModelSource))
 	if envelope.RequestedModel != "" && envelope.ModelSource == "observed" && envelope.RequestedModel != envelope.Model {
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("requested model:"), envelope.RequestedModel)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("requested model:"), envelope.RequestedModel)
 	}
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("effort:"), runSettingDisplay(envelope.Provider, envelope.Effort, envelope.EffortSource))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("effort:"), runSettingDisplay(envelope.Provider, envelope.Effort, envelope.EffortSource))
 	if envelope.RequestedEffort != "" && envelope.EffortSource == "observed" && envelope.RequestedEffort != envelope.Effort {
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("requested effort:"), envelope.RequestedEffort)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("requested effort:"), envelope.RequestedEffort)
 	}
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("mode:"), envelope.Mode)
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("runtime:"), envelope.RuntimeState)
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("task:"), envelope.TaskState)
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("mode:"), envelope.Mode)
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("runtime:"), envelope.RuntimeState)
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("task:"), envelope.TaskState)
 	if envelope.RunTimeoutSeconds > 0 {
 		timeoutText := fmt.Sprintf("%ds", envelope.RunTimeoutSeconds)
 		if envelope.DeadlineAt != "" {
 			timeoutText = fmt.Sprintf("%s (deadline %s)", timeoutText, envelope.DeadlineAt)
 		}
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("timeout:"), timeoutText)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("timeout:"), timeoutText)
 	}
 	if envelope.AutoContinue {
 		text := "enabled"
 		if envelope.AutoContinueLimit > 0 {
 			text = fmt.Sprintf("enabled (%d/%d)", envelope.AutoContinueAttempt, envelope.AutoContinueLimit)
 		}
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("auto-continue:"), text)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("auto-continue:"), text)
 	}
 	if usageLine := renderTokenUsageLine(envelope.InputTokens, envelope.OutputTokens, envelope.TotalTokens, envelope.TokenUsageReliable); usageLine != "" {
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("tokens:"), usageLine)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("tokens:"), usageLine)
 	}
 	if budgetLine := renderTokenBudgetLine(envelope.TokenBudgetTotal, envelope.TokenBudgetRemaining, envelope.TokenBudgetStatus, envelope.TokenBudgetReason); budgetLine != "" {
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("token budget:"), budgetLine)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("token budget:"), budgetLine)
 	}
 	if envelope.ContinueOfRunID != "" {
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("continue of:"), s.Dim(envelope.ContinueOfRunID))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("continue of:"), s.Dim(envelope.ContinueOfRunID))
 	}
 	if envelope.MissionPath != "" {
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("mission:"), s.Dim(displayPath(envelope.MissionPath)))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("mission:"), s.Dim(displayPath(envelope.MissionPath)))
 	}
 	if envelope.ContinuedByRunID != "" {
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("continued by:"), s.Dim(envelope.ContinuedByRunID))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("continued by:"), s.Dim(envelope.ContinuedByRunID))
 	}
 	if envelope.ErrorCode != "" || envelope.ErrorMessage != "" {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Error"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Error"))
 		if envelope.ErrorCode != "" {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("code:"), envelope.ErrorCode)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("code:"), envelope.ErrorCode)
 		}
 		if envelope.ErrorMessage != "" {
-			fmt.Fprintln(a.stdout, envelope.ErrorMessage)
+			_, _ = fmt.Fprintln(a.stdout, envelope.ErrorMessage)
 		}
 	}
 	if envelope.Result != nil {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Result"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Result"))
 		if envelope.Result.SummaryMD != "" {
-			fmt.Fprintln(a.stdout, summaryForDisplay(envelope.Result.SummaryMD))
+			_, _ = fmt.Fprintln(a.stdout, summaryForDisplay(envelope.Result.SummaryMD))
 		}
 		if len(envelope.Result.Warnings) > 0 {
 			for _, warning := range envelope.Result.Warnings {
-				fmt.Fprintf(a.stdout, "  %s %s\n", s.Warning("⚠"), warning)
+				_, _ = fmt.Fprintf(a.stdout, "  %s %s\n", s.Warning("⚠"), warning)
 			}
 		}
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("next action:"), envelope.Result.NextAction)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("next action:"), envelope.Result.NextAction)
 	}
 }
 
@@ -191,121 +191,121 @@ func (a *App) renderShowWithDetails(envelope RunEnvelope, lineage []*RunRecord, 
 	}
 	if presented, err := a.presentScreenPage(buildRunShowScreenPage(envelope, lineage, missionRun, m, decisions, stderrTail)); presented {
 		if err != nil {
-			fmt.Fprintln(a.stderr, a.errStyle.Error(err.Error()))
+			_, _ = fmt.Fprintln(a.stderr, a.errStyle.Error(err.Error()))
 		}
 		return
 	}
 	a.renderEnvelope(envelope, false)
 	s := a.style
 	if len(lineage) > 0 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Chain"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Chain"))
 		if len(lineage) == 1 {
-			fmt.Fprintln(a.stdout, "  1 run (standalone)")
+			_, _ = fmt.Fprintln(a.stdout, "  1 run (standalone)")
 		} else {
-			fmt.Fprintf(a.stdout, "  %d runs\n", len(lineage))
+			_, _ = fmt.Fprintf(a.stdout, "  %d runs\n", len(lineage))
 		}
 		for i, run := range lineage {
-			fmt.Fprintf(a.stdout, "  %d. %s %s %s %s\n", i+1, run.RunID, runSummaryStatusDisplay(SummaryStatus(run)), run.RuntimeState, run.TaskState)
+			_, _ = fmt.Fprintf(a.stdout, "  %d. %s %s %s %s\n", i+1, run.RunID, runSummaryStatusDisplay(SummaryStatus(run)), run.RuntimeState, run.TaskState)
 		}
 	}
 	if m != nil {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Mission"))
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("goal:"), summarizeInline(m.Goal, 120))
-		fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("tasks:"), len(m.Tasks))
-		fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("done criteria:"), len(m.DoneCriteria))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Mission"))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("goal:"), summarizeInline(m.Goal, 120))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("tasks:"), len(m.Tasks))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("done criteria:"), len(m.DoneCriteria))
 		if len(m.VerificationGates) > 0 {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("gates:"), summarizeGates(m.VerificationGates))
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("gates:"), summarizeGates(m.VerificationGates))
 		}
 		if len(m.EscalationTriggers) > 0 {
-			fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("escalation triggers:"), len(m.EscalationTriggers))
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("escalation triggers:"), len(m.EscalationTriggers))
 		}
 	}
 	if shouldRenderMissionVerificationForRun(envelope, missionRun) {
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 		renderMissionVerificationSection(a.stdout, s, missionRun.VerificationSummary, missionRun.VerificationResults, buildMissionVerificationView(missionRun.VerificationSummary, missionRun.VerificationResults, decisions))
 	} else if verification := summarizeVerification(m, decisions); verification != nil {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Verification"))
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("status:"), verification.Status)
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("gates:"), summarizeGates(verification.Gates))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Verification"))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("status:"), verification.Status)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("gates:"), summarizeGates(verification.Gates))
 		for _, gate := range verification.Gates {
 			state := verification.States[gate.Name]
 			if state == "" {
 				state = "pending"
 			}
-			fmt.Fprintf(a.stdout, "  %s  %s [%s]\n", s.Bold(gate.Name+":"), state, gate.FailureAction)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s [%s]\n", s.Bold(gate.Name+":"), state, gate.FailureAction)
 		}
 		if verification.Latest != nil {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_response:"), verification.Latest.Response)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_response:"), verification.Latest.Response)
 			writeLabeledBlock(a.stdout, s, "latest_summary:", verification.Latest.Justification)
 		}
 	}
 	if len(decisions) > 0 {
 		latest := decisions[len(decisions)-1]
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Supervision"))
-		fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("decisions:"), len(decisions))
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("responses:"), summarizeResponses(decisions))
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_response:"), latest.Response)
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Supervision"))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("decisions:"), len(decisions))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("responses:"), summarizeResponses(decisions))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_response:"), latest.Response)
 		if latest.PolicyRef != "" {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_policy:"), latest.PolicyRef)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_policy:"), latest.PolicyRef)
 		}
 		writeLabeledBlock(a.stdout, s, "latest_question:", latest.AgentQuestion)
 		writeLabeledBlock(a.stdout, s, "latest_justification:", latest.Justification)
 	}
 	if latestEval := latestEvaluatorDecision(decisions); latestEval != nil {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Evaluator"))
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_type:"), summarizeInline(evaluatorDecisionType(*latestEval), 64))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Evaluator"))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("latest_type:"), summarizeInline(evaluatorDecisionType(*latestEval), 64))
 		if latestEval.PolicyRef != "" {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("policy:"), latestEval.PolicyRef)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("policy:"), latestEval.PolicyRef)
 		}
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("response:"), latestEval.Response)
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("response:"), latestEval.Response)
 		if latestEval.EvaluatorRunID != "" {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("run_id:"), latestEval.EvaluatorRunID)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("run_id:"), latestEval.EvaluatorRunID)
 		}
 		if latestEval.EvaluatorModel != "" {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("model:"), latestEval.EvaluatorModel)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("model:"), latestEval.EvaluatorModel)
 		}
 		if latestEval.Confidence > 0 {
-			fmt.Fprintf(a.stdout, "  %s  %.2f\n", s.Bold("confidence:"), latestEval.Confidence)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %.2f\n", s.Bold("confidence:"), latestEval.Confidence)
 		}
 		if latestEval.LatencyMS > 0 {
-			fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("latency_ms:"), latestEval.LatencyMS)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %d\n", s.Bold("latency_ms:"), latestEval.LatencyMS)
 		}
 		if latestEval.InputTokens > 0 || latestEval.OutputTokens > 0 {
-			fmt.Fprintf(a.stdout, "  %s  in=%d out=%d\n", s.Bold("tokens:"), latestEval.InputTokens, latestEval.OutputTokens)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  in=%d out=%d\n", s.Bold("tokens:"), latestEval.InputTokens, latestEval.OutputTokens)
 		}
 		if latestEval.FallbackUsed {
-			fmt.Fprintf(a.stdout, "  %s  %t\n", s.Bold("fallback_used:"), latestEval.FallbackUsed)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %t\n", s.Bold("fallback_used:"), latestEval.FallbackUsed)
 			writeLabeledBlock(a.stdout, s, "fallback_reason:", latestEval.FallbackReason)
 		}
 		writeLabeledBlock(a.stdout, s, "detail:", latestEval.Detail)
 		writeLabeledBlock(a.stdout, s, "assessment:", formatDecisionAssessment(latestEval.Assessment))
 	}
 	if stderrTail != "" {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Stderr Tail"))
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Stderr Tail"))
 		writeLabeledBlock(a.stdout, s, "stderr:", stderrTail)
 	}
 	if action := summarizeActionRequired(envelope, decisions); action != nil {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, s.SectionHeader("Action Required"))
-		fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("reason:"), action.Reason)
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Action Required"))
+		_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("reason:"), action.Reason)
 		writeLabeledBlock(a.stdout, s, "question:", action.Question)
 		if action.NextStep != "" {
-			fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("next_step:"), action.NextStep)
+			_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("next_step:"), action.NextStep)
 		}
 	}
-	fmt.Fprintln(a.stdout)
-	fmt.Fprintln(a.stdout, s.SectionHeader("Artifacts"))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("run_dir:"), s.Dim(displayPath(envelope.Paths.RunDir)))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("raw_events:"), s.Dim(displayPath(envelope.Paths.RawEvents)))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("events:"), s.Dim(displayPath(envelope.Paths.NormalizedEvent)))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("stderr_log:"), s.Dim(displayPath(envelope.Paths.StderrLog)))
-	fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("result_json:"), s.Dim(displayPath(envelope.Paths.ResultJSON)))
+	_, _ = fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Artifacts"))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("run_dir:"), s.Dim(displayPath(envelope.Paths.RunDir)))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("raw_events:"), s.Dim(displayPath(envelope.Paths.RawEvents)))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("events:"), s.Dim(displayPath(envelope.Paths.NormalizedEvent)))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("stderr_log:"), s.Dim(displayPath(envelope.Paths.StderrLog)))
+	_, _ = fmt.Fprintf(a.stdout, "  %s  %s\n", s.Bold("result_json:"), s.Dim(displayPath(envelope.Paths.ResultJSON)))
 }
 
 func runSettingDisplay(provider, value, source string) string {
@@ -532,10 +532,10 @@ func (a *App) renderError(err error) int {
 		return 0
 	}
 	s := a.errStyle
-	fmt.Fprintln(a.stderr, s.Error(renderErrorMessage(err)))
+	_, _ = fmt.Fprintln(a.stderr, s.Error(renderErrorMessage(err)))
 	code := ErrorCode(err)
 	if hint := renderHint(err); hint != "" {
-		fmt.Fprintf(a.stderr, "  %s %s\n", s.Dim("hint:"), hint)
+		_, _ = fmt.Fprintf(a.stderr, "  %s %s\n", s.Dim("hint:"), hint)
 	}
 	switch code {
 	case CodeResultInvalid, CodeProviderRuntime, CodeRunTimeout:
@@ -581,14 +581,14 @@ func (a *App) printUsageTo(w io.Writer) {
 	if w == a.stderr {
 		s = a.errStyle
 	}
-	fmt.Fprintf(w, "%s\n\n", s.Bold("usage: orxtr <command> [flags]"))
+	_, _ = fmt.Fprintf(w, "%s\n\n", s.Bold("usage: orxtr <command> [flags]"))
 
 	printCmd := func(name, desc string) {
 		padded := fmt.Sprintf("%-14s", name)
-		fmt.Fprintf(w, "  %s %s\n", s.Info(padded), desc)
+		_, _ = fmt.Fprintf(w, "  %s %s\n", s.Info(padded), desc)
 	}
 
-	fmt.Fprintln(w, s.Bold("Commands:"))
+	_, _ = fmt.Fprintln(w, s.Bold("Commands:"))
 	printCmd("mission", "Manage missions (create, run, and monitor AI tasks)")
 	printCmd("config", "View and edit settings")
 	printCmd("init", "Set up workspace (.orxtr/ directory)")
@@ -599,13 +599,13 @@ func (a *App) printUsageTo(w io.Writer) {
 	printCmd("completion", "Generate shell completions")
 	printCmd("reference", "Show the embedded operational reference")
 	printCmd("version", "Show version")
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, s.Bold("Deprecated:"))
+	_, _ = fmt.Fprintln(w)
+	_, _ = fmt.Fprintln(w, s.Bold("Deprecated:"))
 	printCmd("cancel", "Cancel a legacy run (use `mission abort` for missions)")
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "%s\n", s.Dim("On a TTY, bare `orxtr`, `orxtr mission`, and `orxtr config` open interactive hubs. Use `--non-interactive` before or after the subcommand to suppress prompts."))
-	fmt.Fprintf(w, "%s\n", s.Dim("Run 'orxtr <command> --help' for command-specific flags and examples."))
-	fmt.Fprintf(w, "%s\n", s.Dim(referenceHelpHint))
+	_, _ = fmt.Fprintln(w)
+	_, _ = fmt.Fprintf(w, "%s\n", s.Dim("On a TTY, bare `orxtr`, `orxtr mission`, and `orxtr config` open interactive hubs. Use `--non-interactive` before or after the subcommand to suppress prompts."))
+	_, _ = fmt.Fprintf(w, "%s\n", s.Dim("Run 'orxtr <command> --help' for command-specific flags and examples."))
+	_, _ = fmt.Fprintf(w, "%s\n", s.Dim(referenceHelpHint))
 }
 
 func renderHint(err error) string {
@@ -657,25 +657,25 @@ func (a *App) renderRuns(envelopes []RunEnvelope, allWorkspaces bool, jsonOut bo
 	}
 	view := buildRunListTextView(envelopes, allWorkspaces)
 	if view.Empty {
-		fmt.Fprintln(a.stdout, "no runs found")
+		_, _ = fmt.Fprintln(a.stdout, "no runs found")
 		return
 	}
 	if presented, err := a.presentScreenPage(buildRunListScreenPage(view)); presented {
 		if err != nil {
-			fmt.Fprintln(a.stderr, a.errStyle.Error(err.Error()))
+			_, _ = fmt.Fprintln(a.stderr, a.errStyle.Error(err.Error()))
 		}
 		return
 	}
 	s := a.style
-	fmt.Fprintln(a.stdout, s.SectionHeader("Runs"))
-	fmt.Fprintf(a.stdout, "  %-7s  %-8s  %-15s  %-21s  %-14s  %-12s\n", "AGE", "RUN", "STATUS", "STATE", "PROVIDER", "MODE")
+	_, _ = fmt.Fprintln(a.stdout, s.SectionHeader("Runs"))
+	_, _ = fmt.Fprintf(a.stdout, "  %-7s  %-8s  %-15s  %-21s  %-14s  %-12s\n", "AGE", "RUN", "STATUS", "STATE", "PROVIDER", "MODE")
 	for i, row := range view.Rows {
 		if i > 0 && row.Group != view.Rows[i-1].Group {
-			fmt.Fprintln(a.stdout)
+			_, _ = fmt.Fprintln(a.stdout)
 		}
-		fmt.Fprintf(a.stdout, "  %-7s  %-8s  %-15s  %-21s  %-14s  %-12s\n", row.Age, row.ID, row.Status, summarizeInline(row.State, 21), summarizeInline(row.Provider, 14), summarizeInline(row.Mode, 12))
+		_, _ = fmt.Fprintf(a.stdout, "  %-7s  %-8s  %-15s  %-21s  %-14s  %-12s\n", row.Age, row.ID, row.Status, summarizeInline(row.State, 21), summarizeInline(row.Provider, 14), summarizeInline(row.Mode, 12))
 		if len(row.Meta) > 0 {
-			fmt.Fprintf(a.stdout, "  %s\n", s.Dim("         "+strings.Join(row.Meta, "   ")))
+			_, _ = fmt.Fprintf(a.stdout, "  %s\n", s.Dim("         "+strings.Join(row.Meta, "   ")))
 		}
 	}
 }
@@ -885,137 +885,137 @@ func renderMissionRunText(w io.Writer, store *Store, payload missionRunRenderPay
 	if missionRun == nil {
 		return
 	}
-	fmt.Fprintf(w, "%s: %s\n", s.Bold("Mission"), displayPath(missionRun.MissionPath))
-	fmt.Fprintf(w, "%s: %s\n", s.Bold("Status"), missionRunStatusSummary(missionRun))
+	_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Mission"), displayPath(missionRun.MissionPath))
+	_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Status"), missionRunStatusSummary(missionRun))
 	if payload.ReadRecoveryApplied {
-		fmt.Fprintf(w, "%s: repaired mission state during this read\n", s.Bold("Read recovery"))
+		_, _ = fmt.Fprintf(w, "%s: repaired mission state during this read\n", s.Bold("Read recovery"))
 	}
-	fmt.Fprintf(w, "%s: %s\n", s.Bold("Mission run"), missionRun.MissionRunID)
+	_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Mission run"), missionRun.MissionRunID)
 	if missionRun.RepoID != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Repository"), missionRun.RepoID)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Repository"), missionRun.RepoID)
 	}
 	if missionRun.IsolationMode != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Isolation"), missionRun.IsolationMode)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Isolation"), missionRun.IsolationMode)
 	}
 	if missionRun.SourceWorkspaceRoot != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Source workspace"), displayPath(missionRun.SourceWorkspaceRoot))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Source workspace"), displayPath(missionRun.SourceWorkspaceRoot))
 	}
 	if missionRun.ExecutionWorkspaceRoot != "" && missionRun.ExecutionWorkspaceRoot != missionRun.SourceWorkspaceRoot {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Execution workspace"), displayPath(missionRun.ExecutionWorkspaceRoot))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Execution workspace"), displayPath(missionRun.ExecutionWorkspaceRoot))
 	}
 	if missionRun.TargetBranch != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Target branch"), missionRun.TargetBranch)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Target branch"), missionRun.TargetBranch)
 	}
 	if missionRun.CandidateBranch != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Candidate branch"), missionRun.CandidateBranch)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Candidate branch"), missionRun.CandidateBranch)
 	}
 	if missionRun.PromotionStatus != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Promotion"), missionPromotionSummary(missionRun))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Promotion"), missionPromotionSummary(missionRun))
 	}
 	for _, warning := range missionRun.Warnings {
 		warning = strings.TrimSpace(warning)
 		if warning == "" {
 			continue
 		}
-		fmt.Fprintf(w, "%s %s\n", s.Warning("Warning:"), warning)
+		_, _ = fmt.Fprintf(w, "%s %s\n", s.Warning("Warning:"), warning)
 	}
 	if reason := strings.TrimSpace(missionRun.RecoveryReason); reason != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Recovery"), missionRecoveryReasonSummary(reason))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Recovery"), missionRecoveryReasonSummary(reason))
 	}
 	if state := strings.TrimSpace(missionRun.TransitionState); state != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Transition"), missionTransitionStateSummary(state, missionRun.TransitionUpdatedAt))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Transition"), missionTransitionStateSummary(state, missionRun.TransitionUpdatedAt))
 	}
 	if payload.LatestPromotionAttempt != nil {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Promotion attempt"), promotionAttemptSummary(payload.LatestPromotionAttempt))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Promotion attempt"), promotionAttemptSummary(payload.LatestPromotionAttempt))
 		for _, detail := range promotionAttemptDetailLines(payload.LatestPromotionAttempt) {
-			fmt.Fprintf(w, "  %s\n", detail)
+			_, _ = fmt.Fprintf(w, "  %s\n", detail)
 		}
 	}
 	renderRepoViewSection(w, s, payload.RepoView, missionRun.MissionRunID)
 	if missionRun.Detached {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Detached"), missionRunDetachedSummary(missionRun))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Detached"), missionRunDetachedSummary(missionRun))
 	}
 	if payload.ReconciliationSummary != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Reconciliation"), payload.ReconciliationSummary)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Reconciliation"), payload.ReconciliationSummary)
 	}
 	if payload.ActionHint != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Action"), payload.ActionHint)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Action"), payload.ActionHint)
 	}
 	if payload.MissionAutoContinueConfigured {
-		fmt.Fprintf(w, "%s: %d provider continuation attempts by default", s.Bold("Auto-continue"), payload.MissionAutoContinue)
+		_, _ = fmt.Fprintf(w, "%s: %d provider continuation attempts by default", s.Bold("Auto-continue"), payload.MissionAutoContinue)
 		if strings.TrimSpace(payload.MissionAutoContinueSource) != "" {
-			fmt.Fprintf(w, " (%s)", payload.MissionAutoContinueSource)
+			_, _ = fmt.Fprintf(w, " (%s)", payload.MissionAutoContinueSource)
 		}
-		fmt.Fprintln(w)
+		_, _ = fmt.Fprintln(w)
 	}
 	if payload.MissionTokenBudgetConfigured {
-		fmt.Fprintf(w, "%s: limit=%d", s.Bold("Mission budget"), payload.MissionTokenBudgetTotal)
+		_, _ = fmt.Fprintf(w, "%s: limit=%d", s.Bold("Mission budget"), payload.MissionTokenBudgetTotal)
 		if strings.TrimSpace(payload.MissionTokenBudgetSource) != "" {
-			fmt.Fprintf(w, " (%s)", payload.MissionTokenBudgetSource)
+			_, _ = fmt.Fprintf(w, " (%s)", payload.MissionTokenBudgetSource)
 		}
-		fmt.Fprintln(w)
+		_, _ = fmt.Fprintln(w)
 	}
 	if summary := renderAutoIterationSummary(missionRun.AutoIteration); summary != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Auto-iteration"), summary)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Auto-iteration"), summary)
 	}
 	if usage := renderAutoIterationTokens(missionRun.AutoIteration); usage != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Auto-iteration tokens"), usage)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Auto-iteration tokens"), usage)
 	}
 	if usageLine := renderTokenUsageLine(missionRun.InputTokens, missionRun.OutputTokens, missionRun.TotalTokens, missionRun.TokenUsageReliable); usageLine != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Tokens"), usageLine)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Tokens"), usageLine)
 	}
 	if budgetLine := renderTokenBudgetLine(missionRun.TokenBudgetTotal, missionRun.TokenBudgetRemaining, missionRun.TokenBudgetStatus, missionRun.TokenBudgetReason); budgetLine != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Token budget"), budgetLine)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Token budget"), budgetLine)
 	}
 	if quotaLine := renderMissionQuotaLine(missionRun); quotaLine != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Quota"), quotaLine)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Quota"), quotaLine)
 	}
 	if healthLine := renderEvaluatorHealthLine(missionRun.EvaluatorHealth); healthLine != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Evaluator health"), healthLine)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Evaluator health"), healthLine)
 	}
 	if store != nil {
 		checkpoints, err := mission.ReadCheckpoints(rundir.CheckpointsJSONLPath(store.MissionRunDir(missionRun.WorkspaceID, missionRun.MissionRunID)))
 		if err == nil && len(checkpoints) > 0 {
 			latest := checkpoints[len(checkpoints)-1]
 			reason, includesTurnCount := missionShowCheckpointReason(latest.Reason)
-			fmt.Fprintf(w, "%s: #%d %s", s.Bold("Checkpoint"), latest.Seq, reason)
+			_, _ = fmt.Fprintf(w, "%s: #%d %s", s.Bold("Checkpoint"), latest.Seq, reason)
 			if latest.TurnCount > 0 && !includesTurnCount {
-				fmt.Fprintf(w, " (turns=%d)", latest.TurnCount)
+				_, _ = fmt.Fprintf(w, " (turns=%d)", latest.TurnCount)
 			}
-			fmt.Fprintln(w)
+			_, _ = fmt.Fprintln(w)
 		}
 		drifts, err := mission.ReadDriftRecords(rundir.DriftJSONLPath(store.MissionRunDir(missionRun.WorkspaceID, missionRun.MissionRunID)))
 		if err == nil && len(drifts) > 0 {
 			latest := drifts[len(drifts)-1]
-			fmt.Fprintf(w, "%s: #%d %s", s.Bold("Drift"), latest.Seq, latest.ActionTaken)
+			_, _ = fmt.Fprintf(w, "%s: #%d %s", s.Bold("Drift"), latest.Seq, latest.ActionTaken)
 			if latest.Result != nil {
-				fmt.Fprintf(w, " [%s %d/5]", latest.Result.Classification, latest.Result.DriftScore)
+				_, _ = fmt.Fprintf(w, " [%s %d/5]", latest.Result.Classification, latest.Result.DriftScore)
 			}
 			if latest.TurnCount > 0 {
-				fmt.Fprintf(w, " (turns=%d)", latest.TurnCount)
+				_, _ = fmt.Fprintf(w, " (turns=%d)", latest.TurnCount)
 			}
 			if latest.EvaluatorProvider != "" {
-				fmt.Fprintf(w, " via %s", latest.EvaluatorProvider)
+				_, _ = fmt.Fprintf(w, " via %s", latest.EvaluatorProvider)
 			}
-			fmt.Fprintln(w)
+			_, _ = fmt.Fprintln(w)
 		}
 		savepointPath := rundir.SavepointsJSONLPath(store.MissionRunDir(missionRun.WorkspaceID, missionRun.MissionRunID))
 		if latest, err := mission.LatestSavepoint(savepointPath); err == nil && latest != nil {
-			fmt.Fprintf(w, "%s: %s\n", s.Bold("Savepoint"), missionShowSavepointSummary(latest))
+			_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Savepoint"), missionShowSavepointSummary(latest))
 		}
 	}
 	if missionRun.PendingAction != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Pending action"), missionRun.PendingAction)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Pending action"), missionRun.PendingAction)
 	}
 	if missionRun.PendingSavepoint != nil {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Pending savepoint"), missionShowPendingSavepointSummary(missionRun.PendingSavepoint))
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Pending savepoint"), missionShowPendingSavepointSummary(missionRun.PendingSavepoint))
 	}
 	if current := currentMissionPhase(missionRun); current != nil && current.RunID != "" {
-		fmt.Fprintf(w, "%s: %s\n", s.Bold("Phase run"), current.RunID)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Phase run"), current.RunID)
 	}
 	if payload.CurrentErrorCode != "" || payload.CurrentErrorMessage != "" || payload.CurrentStderrTail != "" {
 		if payload.CurrentErrorCode != "" {
-			fmt.Fprintf(w, "%s: %s\n", s.Bold("Current error code"), payload.CurrentErrorCode)
+			_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Current error code"), payload.CurrentErrorCode)
 		}
 		if payload.CurrentErrorMessage != "" {
 			writeLabeledBlock(w, s, "current_error:", payload.CurrentErrorMessage)
@@ -1026,30 +1026,30 @@ func renderMissionRunText(w io.Writer, store *Store, payload missionRunRenderPay
 	}
 
 	if len(missionRun.Phases) > 0 {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, s.SectionHeader("Phases"))
+		_, _ = fmt.Fprintln(w)
+		_, _ = fmt.Fprintln(w, s.SectionHeader("Phases"))
 		for i, phase := range missionRun.Phases {
 			line := fmt.Sprintf("  %d. %s [%s]", i+1, phase.Name, phaseStatusDisplay(phase.Status))
 			if phase.RunID != "" {
 				line += " run=" + phase.RunID
 			}
-			fmt.Fprintln(w, line)
+			_, _ = fmt.Fprintln(w, line)
 			if i < len(payload.PhaseEvaluators) {
 				if configured := strings.TrimSpace(payload.PhaseEvaluators[i].ConfiguredSummary); configured != "" {
-					fmt.Fprintf(w, "     Evaluator config: %s\n", configured)
+					_, _ = fmt.Fprintf(w, "     Evaluator config: %s\n", configured)
 				}
 				if summary := strings.TrimSpace(payload.PhaseEvaluators[i].Summary); summary != "" {
-					fmt.Fprintf(w, "     Evaluator: %s\n", summary)
+					_, _ = fmt.Fprintf(w, "     Evaluator: %s\n", summary)
 				}
 			}
 			if i < len(payload.PhaseAutoContinue) && payload.PhaseAutoContinue[i].Enabled {
-				fmt.Fprintf(w, "     Auto-continue: %s\n", missionPhaseAutoContinueText(payload.PhaseAutoContinue[i]))
+				_, _ = fmt.Fprintf(w, "     Auto-continue: %s\n", missionPhaseAutoContinueText(payload.PhaseAutoContinue[i]))
 			}
 			if summary := summarizePhaseProviderVerdicts(phase.ProviderVerdicts); summary != "" {
-				fmt.Fprintf(w, "     Provider verdict: %s\n", summary)
+				_, _ = fmt.Fprintf(w, "     Provider verdict: %s\n", summary)
 			}
 			if summary := summarizePhaseRoutingOutcome(phase.RoutingOutcome); summary != "" {
-				fmt.Fprintf(w, "     Routing: %s\n", summary)
+				_, _ = fmt.Fprintf(w, "     Routing: %s\n", summary)
 			}
 			if verification := missionVerificationViewForPhase(context.Background(), store, phase); verification != nil {
 				status := missionShowValue(verification.EffectiveStatus, verification.RawStatus)
@@ -1058,9 +1058,9 @@ func renderMissionRunText(w io.Writer, store *Store, payload missionRunRenderPay
 					summary = strings.TrimSpace(phase.VerificationSummary)
 				}
 				if summary != "" {
-					fmt.Fprintf(w, "     Verification: %s - %s\n", status, summarizeInline(summaryForDisplay(summary), 160))
+					_, _ = fmt.Fprintf(w, "     Verification: %s - %s\n", status, summarizeInline(summaryForDisplay(summary), 160))
 				} else if status != "" {
-					fmt.Fprintf(w, "     Verification: %s\n", status)
+					_, _ = fmt.Fprintf(w, "     Verification: %s\n", status)
 				}
 			}
 		}
@@ -1069,15 +1069,15 @@ func renderMissionRunText(w io.Writer, store *Store, payload missionRunRenderPay
 	if store != nil {
 		artifactLines := missionArtifactLines(store, missionRun)
 		if len(artifactLines) > 0 {
-			fmt.Fprintln(w)
-			fmt.Fprintln(w, s.SectionHeader("Artifacts"))
+			_, _ = fmt.Fprintln(w)
+			_, _ = fmt.Fprintln(w, s.SectionHeader("Artifacts"))
 			for _, line := range artifactLines {
-				fmt.Fprintf(w, "  %s\n", line)
+				_, _ = fmt.Fprintf(w, "  %s\n", line)
 			}
 		}
 	}
 	if len(missionRun.VerificationResults) > 0 {
-		fmt.Fprintln(w)
+		_, _ = fmt.Fprintln(w)
 		renderMissionVerificationSection(w, s, missionRun.VerificationSummary, missionRun.VerificationResults, payload.Verification)
 	}
 }
@@ -1642,14 +1642,14 @@ func (a *App) renderMissionRuns(items []missionRunListItem, jsonOut bool) {
 	}
 	view := buildMissionRunListTextView(items)
 	if view.Empty {
-		fmt.Fprintln(a.stdout, "no mission runs found")
+		_, _ = fmt.Fprintln(a.stdout, "no mission runs found")
 		return
 	}
-	fmt.Fprintf(a.stdout, "  %-8s  %-24s  %-24s  %s\n", "UPDATED", "STATUS", "PHASE", "MISSION")
+	_, _ = fmt.Fprintf(a.stdout, "  %-8s  %-24s  %-24s  %s\n", "UPDATED", "STATUS", "PHASE", "MISSION")
 	for _, row := range view.Rows {
-		fmt.Fprintf(a.stdout, "  %-8s  %-24s  %-24s  %s\n", row.Updated, row.Status, row.Phase, row.Mission)
+		_, _ = fmt.Fprintf(a.stdout, "  %-8s  %-24s  %-24s  %s\n", row.Updated, row.Status, row.Phase, row.Mission)
 		if len(row.Meta) > 0 {
-			fmt.Fprintf(a.stdout, "  %s\n", a.style.Dim("         "+strings.Join(row.Meta, "   ")))
+			_, _ = fmt.Fprintf(a.stdout, "  %s\n", a.style.Dim("         "+strings.Join(row.Meta, "   ")))
 		}
 	}
 }
@@ -1792,14 +1792,14 @@ func renderRepoViewSection(w io.Writer, s boldStyler, repoView *missionrun.RepoV
 	if repoView == nil || len(repoView.TargetBranches) == 0 {
 		return
 	}
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Related Missions")
+	_, _ = fmt.Fprintln(w)
+	_, _ = fmt.Fprintln(w, "Related Missions")
 	for _, group := range repoView.TargetBranches {
 		target := strings.TrimSpace(group.TargetBranch)
 		if target == "" {
 			target = "(no target branch)"
 		}
-		fmt.Fprintf(w, "  %s  %s\n", s.Bold("target:"), target)
+		_, _ = fmt.Fprintf(w, "  %s  %s\n", s.Bold("target:"), target)
 		for _, run := range group.Runs {
 			line := "  - " + run.MissionRunID + " " + missionRunStatusDisplay(run.Status)
 			if run.MissionRunID == strings.TrimSpace(currentMissionRunID) {
@@ -1811,7 +1811,7 @@ func renderRepoViewSection(w io.Writer, s boldStyler, repoView *missionrun.RepoV
 			if run.ExecutionWorktreeState != "" {
 				line += " worktree=" + run.ExecutionWorktreeState
 			}
-			fmt.Fprintln(w, line)
+			_, _ = fmt.Fprintln(w, line)
 			meta := make([]string, 0, 3)
 			if run.CandidateBranch != "" {
 				meta = append(meta, "candidate="+run.CandidateBranch)
@@ -1828,7 +1828,7 @@ func renderRepoViewSection(w io.Writer, s boldStyler, repoView *missionrun.RepoV
 				}
 			}
 			if len(meta) > 0 {
-				fmt.Fprintf(w, "    %s\n", strings.Join(meta, "   "))
+				_, _ = fmt.Fprintf(w, "    %s\n", strings.Join(meta, "   "))
 			}
 		}
 	}
@@ -2117,18 +2117,18 @@ func renderMissionVerificationSection(w io.Writer, s boldStyler, summary string,
 	if len(results) == 0 {
 		return
 	}
-	fmt.Fprintln(w, "Verification")
+	_, _ = fmt.Fprintln(w, "Verification")
 	rawStatus := missionVerificationStatus(results)
-	fmt.Fprintf(w, "  %s  %s\n", s.Bold("status:"), rawStatus)
+	_, _ = fmt.Fprintf(w, "  %s  %s\n", s.Bold("status:"), rawStatus)
 	showEffective := false
 	if view != nil {
 		showEffective = strings.TrimSpace(view.EffectiveStatus) != "" && strings.TrimSpace(view.EffectiveStatus) != rawStatus
 		if showEffective {
-			fmt.Fprintf(w, "  %s  %s\n", s.Bold("effective_status:"), view.EffectiveStatus)
+			_, _ = fmt.Fprintf(w, "  %s  %s\n", s.Bold("effective_status:"), view.EffectiveStatus)
 		}
 		if showEffective || len(view.Triage) > 0 {
 			if strings.TrimSpace(view.LatestResponse) != "" {
-				fmt.Fprintf(w, "  %s  %s\n", s.Bold("latest_response:"), view.LatestResponse)
+				_, _ = fmt.Fprintf(w, "  %s  %s\n", s.Bold("latest_response:"), view.LatestResponse)
 			}
 			if strings.TrimSpace(view.EffectiveSummary) != "" {
 				writeLabeledBlock(w, s, "effective_summary:", view.EffectiveSummary)
@@ -2144,7 +2144,7 @@ func renderMissionVerificationSection(w io.Writer, s boldStyler, summary string,
 				if triage.Confidence > 0 {
 					line += fmt.Sprintf(" confidence=%.2f", triage.Confidence)
 				}
-				fmt.Fprintln(w, line)
+				_, _ = fmt.Fprintln(w, line)
 				if triage.Diagnosis != "" {
 					writeLabeledBlock(w, s, "diagnosis:", triage.Diagnosis)
 				}
@@ -2178,7 +2178,7 @@ func renderMissionVerificationSection(w io.Writer, s boldStyler, summary string,
 		if strings.TrimSpace(result.Precondition) != "" {
 			line += " precondition=" + strings.TrimSpace(result.Precondition)
 		}
-		fmt.Fprintln(w, line)
+		_, _ = fmt.Fprintln(w, line)
 		if strings.TrimSpace(result.SkipReason) != "" {
 			writeLabeledBlock(w, s, "skip_reason:", result.SkipReason)
 		}
@@ -2644,8 +2644,8 @@ func writeLabeledBlock(w io.Writer, s boldStyler, label string, text string) {
 	if strings.TrimSpace(text) == "" {
 		return
 	}
-	fmt.Fprintf(w, "  %s\n", s.Bold(label))
+	_, _ = fmt.Fprintf(w, "  %s\n", s.Bold(label))
 	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
-		fmt.Fprintf(w, "    %s\n", strings.TrimRight(line, " \t"))
+		_, _ = fmt.Fprintf(w, "    %s\n", strings.TrimRight(line, " \t"))
 	}
 }

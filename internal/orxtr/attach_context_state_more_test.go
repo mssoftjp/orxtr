@@ -114,7 +114,7 @@ func TestAttachContextStateAndProviderMoreCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		if err := os.MkdirAll(filepath.Join(workspaceRoot, ".orxtr", "rules", "base.md"), 0o700); err != nil {
 			t.Fatalf("MkdirAll(blocked rule): %v", err)
 		}

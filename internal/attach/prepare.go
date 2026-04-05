@@ -115,7 +115,7 @@ func Prepare(ctx context.Context, options Options, deps PrepareDeps, factory App
 	if err != nil {
 		return nil, nil, err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	_ = store.GC(ctx, cfg.RetentionDays)
 
 	autoContinueEnabled, autoContinueLimit, err := execution.ResolveAskAutoContinue(options.AutoContinue, options.MaxAutoContinue)

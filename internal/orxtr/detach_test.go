@@ -73,7 +73,7 @@ max_git_paths = 10
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	deadline := time.Now().Add(10 * time.Second)
 	var last *RunRecord

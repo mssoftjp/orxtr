@@ -76,7 +76,7 @@ func TestApplyPhaseCompletionAssessmentPausesOnLowConfidenceNegativeResult(t *te
 
 func TestAppendFailureTriageDecisionPreservesEvaluatorMetadataOnFallback(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{RunID: "run_failure_fallback_meta"}
 	var decisions []schema.SupervisoryDecision

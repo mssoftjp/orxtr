@@ -253,16 +253,16 @@ func (a *App) presentScreenPage(page screenInteractivePage) (bool, error) {
 
 func (a *App) renderInteractiveSummary(title string, lines []string) {
 	if strings.TrimSpace(title) != "" {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, title)
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, title)
 	}
 	for _, line := range lines {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		fmt.Fprintf(a.stdout, "  - %s\n", line)
+		_, _ = fmt.Fprintf(a.stdout, "  - %s\n", line)
 	}
-	fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout)
 }
 
 // runInteractiveHubCommand executes action within the interactive hub context.

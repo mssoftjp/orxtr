@@ -533,7 +533,7 @@ func TestMissionStatusAndShowDisplayTokenBudget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionPath := filepath.Join(workspaceRoot, "mission.toml")
 	missionRun := &MissionRun{
@@ -650,7 +650,7 @@ func TestMissionStatusAndShowDisplayQuota(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &MissionRun{
 		MissionRunID:          "mr_quota_render",
@@ -736,7 +736,7 @@ func TestMissionStatusAndShowDisplayAutoContinueDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionPath := filepath.Join(workspaceRoot, "mission.toml")
 	missionRun := &MissionRun{
@@ -856,7 +856,7 @@ func TestMissionStatusAndShowDisplayPendingAndPhaseTokenBudget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionPath := filepath.Join(workspaceRoot, "mission.toml")
 	missionRun := &MissionRun{
@@ -945,7 +945,7 @@ token_budget_total = 500000
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionPath := filepath.Join(workspaceRoot, "mission.toml")
 	missionRun := &MissionRun{
@@ -1050,7 +1050,7 @@ func TestMissionStatusAndShowDisplayExplicitZeroMissionOverridesFromSnapshot(t *
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionPath := filepath.Join(workspaceRoot, "mission.toml")
 	missionRun := &MissionRun{
@@ -1162,7 +1162,7 @@ prompt = "Plan"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &MissionRun{
 		MissionRunID:  "mr_missing_snapshot",
@@ -2475,7 +2475,7 @@ outputs = ["review.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	loaded, err := store.GetMissionRun(context.Background(), started.MissionRunID)
 	if err != nil {
@@ -2835,7 +2835,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
 		t.Fatalf("EnsureWorkspace(): %v", err)
 	}
@@ -3242,7 +3242,7 @@ failure_action = "retry"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -3418,7 +3418,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -3805,7 +3805,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	planRun, err := store.GetRun(context.Background(), started.Phases[0].RunID)
 	if err != nil {
@@ -3911,7 +3911,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, started.Phases[1].RunID)
 	if !strings.Contains(prompt, "Use provider artifacts.") {
@@ -4067,7 +4067,7 @@ inputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, resumed.Phases[0].RunID)
 	if !strings.Contains(prompt, "Retry conditional gate") {
@@ -4103,7 +4103,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -4254,7 +4254,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun, err := store.GetMissionRun(context.Background(), payload["mission_run_id"])
 	if err != nil {
@@ -4375,7 +4375,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, approved.Phases[1].RunID)
 	if !strings.Contains(prompt, "approved plan") {
@@ -4443,7 +4443,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := currentWorkspaceForLookupForTest()
 	if err != nil {
@@ -4517,7 +4517,7 @@ gate = "human_approval"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := currentWorkspaceForLookupForTest()
 	if err != nil {
@@ -4605,7 +4605,7 @@ gate = "human_approval"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, rejected.Phases[0].RunID)
 	if !strings.Contains(prompt, "Simplify the data layer") {
@@ -4690,7 +4690,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, resumed.Phases[0].RunID)
 	if !strings.Contains(prompt, "Finish the missing notes") {
@@ -5021,7 +5021,7 @@ action = "review"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, resumed.Phases[0].RunID)
 	if !strings.Contains(prompt, "Checkpoint Steering") || !strings.Contains(prompt, "Use the shared validator") {
@@ -5092,7 +5092,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	reportPath := rundir.CheckpointsJSONLPath(store.MissionRunDir(started.WorkspaceID, started.MissionRunID))
 	checkpoints, err := missionpkg.ReadCheckpoints(reportPath)
@@ -5193,7 +5193,7 @@ notify_command = %q
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	reportPath := rundir.CheckpointsJSONLPath(store.MissionRunDir(completed.WorkspaceID, completed.MissionRunID))
 	checkpoints, err := missionpkg.ReadCheckpoints(reportPath)
@@ -5303,7 +5303,7 @@ action = "review"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	checkpoints, err := missionpkg.ReadCheckpoints(rundir.CheckpointsJSONLPath(store.MissionRunDir(aborted.WorkspaceID, aborted.MissionRunID)))
 	if err != nil {
@@ -5448,7 +5448,7 @@ message = "Too many files changed"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, resumed.Phases[0].RunID)
 	if !strings.Contains(prompt, "Drift Correction") || !strings.Contains(prompt, "Too many files changed") || !strings.Contains(prompt, "Focus on the requested endpoint only") {
@@ -5554,7 +5554,7 @@ notify_command = %q
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	reportPath := rundir.DriftJSONLPath(store.MissionRunDir(completed.WorkspaceID, completed.MissionRunID))
 	drifts, err := missionpkg.ReadDriftRecords(reportPath)
@@ -5671,7 +5671,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	drifts, err := missionpkg.ReadDriftRecords(rundir.DriftJSONLPath(store.MissionRunDir(started.WorkspaceID, started.MissionRunID)))
 	if err != nil {
@@ -5806,7 +5806,7 @@ max_drift_score = 4
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, resumed.Phases[0].RunID)
 	if !strings.Contains(prompt, "Suggested correction") || !strings.Contains(prompt, suggestion) {
@@ -5939,7 +5939,7 @@ max_drift_score = 4
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	prompt := loadMissionRunPrompt(t, store, resumed.Phases[0].RunID)
 	if strings.Contains(prompt, "Suggested correction") || strings.Contains(prompt, suggestion) {
@@ -6124,7 +6124,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -6202,7 +6202,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -6258,7 +6258,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -6374,7 +6374,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -6496,7 +6496,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -6599,7 +6599,7 @@ outputs = ["notes.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -6730,7 +6730,7 @@ sandbox_mutate = "workspace-write"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -6842,7 +6842,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7047,7 +7047,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7107,7 +7107,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7199,7 +7199,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7291,7 +7291,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7383,7 +7383,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7477,7 +7477,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7569,7 +7569,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7674,7 +7674,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7765,7 +7765,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7851,7 +7851,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -7947,7 +7947,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -8020,7 +8020,7 @@ gate = "human_approval"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -8098,7 +8098,7 @@ gate = "human_approval"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -8177,7 +8177,7 @@ gate = "human_approval"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -8309,7 +8309,7 @@ func TestMissionStatusAndListUseRepoLookupForWorktreeMissions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -8534,7 +8534,7 @@ func TestMissionStatusAndListInferRepoForLegacyWorktreeMissionRuns(t *testing.T)
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -8631,7 +8631,7 @@ func TestResolveMissionStartExecutionPlanIgnoresLocalConfigWhenPreparingWorktree
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -8709,7 +8709,7 @@ func TestRunMissionDiscardRemovesExecutionWorktree(t *testing.T) {
 			if err != nil {
 				t.Fatalf("openStore(): %v", err)
 			}
-			defer store.Close()
+			defer func() { _ = store.Close() }()
 
 			sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 			if err != nil {
@@ -8834,7 +8834,7 @@ func TestRunMissionDiscardAllowsCleanupAfterAutoDiscard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -8916,7 +8916,7 @@ func TestRunMissionStartRefusesWhenRepoExecutionWorktreeLimitIsExceeded(t *testi
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -9004,7 +9004,7 @@ func TestRunMissionStartCleansCleanupEligibleExecutionWorktrees(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sourceWorkspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -9160,7 +9160,7 @@ mode = "inspect"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
@@ -9464,7 +9464,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	items := missionRunListItemsWithExecutionSummary(context.Background(), store, nil, []*MissionRun{{
 		MissionRunID: "mr_missing_run",
@@ -9508,7 +9508,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &MissionRun{
 		MissionRunID:  "mr_execution_source",
@@ -9566,7 +9566,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &MissionRun{
 		MissionRunID:  "mr_list_source",
@@ -9630,7 +9630,7 @@ mode = "mutate"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := WorkspaceInfo{
 		WorkspaceRoot: workspaceRoot,

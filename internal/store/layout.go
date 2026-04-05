@@ -109,7 +109,7 @@ func (l Layout) WithMissionRunLock(workspaceID, missionRunID string, fn func() e
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	return fn()
 }
 
@@ -119,7 +119,7 @@ func (l Layout) WorkspaceLock(workspaceID string) (Lock, error) {
 		return nil, err
 	}
 	if err := lock.WritePID(l.pid()); err != nil {
-		lock.Close()
+		_ = lock.Close()
 		return nil, err
 	}
 	return lock, nil
@@ -130,7 +130,7 @@ func (l Layout) WithRunLock(workspaceID, runID string, fn func() error) error {
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	return fn()
 }
 
@@ -188,7 +188,7 @@ func (l Layout) ReadMissionRunJSON(workspaceID, missionRunID string, out *schema
 
 func (l Layout) AppendNormalizedEvent(run *schema.RunRecord, event schema.ProviderEvent) error {
 	writer := l.openEventWriter(rundir.EventsNormPath(l.RunDir(run.WorkspaceID, run.RunID)), 0o600)
-	defer writer.Close()
+	defer func() { _ = writer.Close() }()
 	return writer.Write(context.Background(), event)
 }
 

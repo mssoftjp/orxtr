@@ -150,7 +150,7 @@ func TestGitContextHookAndNativeCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 		if err := os.MkdirAll(filepath.Join(workspaceRoot, ".orxtr", "rules"), 0o700); err != nil {
 			t.Fatalf("MkdirAll(.orxtr/rules): %v", err)

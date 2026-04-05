@@ -3406,7 +3406,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {

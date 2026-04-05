@@ -70,8 +70,8 @@ func AdvancePhaseRun(ctx context.Context, store *storepkg.Store, target *schema.
 	if nextRunID == "" {
 		return nil
 	}
-	switch {
-	case currentRunID == "", currentRunID == targetRunID, currentRunID == nextRunID:
+	switch currentRunID {
+	case "", targetRunID, nextRunID:
 	default:
 		return nil
 	}

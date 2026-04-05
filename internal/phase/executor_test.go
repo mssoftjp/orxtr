@@ -25,7 +25,7 @@ import (
 
 func TestExecuteMissionCompletesSequentialPhases(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -200,7 +200,7 @@ func TestExecuteMissionCompletesSequentialPhases(t *testing.T) {
 
 func TestExecuteMissionFailsBeforeProviderLaunchWhenMissionRuntimeStateDirCannotBeCreated(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -250,7 +250,7 @@ func TestExecuteMissionFailsBeforeProviderLaunchWhenMissionRuntimeStateDirCannot
 
 func TestPrepareMissionRunUsesExecutionWorkspaceRootForIsolatedMission(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	sourceRoot := t.TempDir()
@@ -304,7 +304,7 @@ func TestPrepareMissionRunUsesExecutionWorkspaceRootForIsolatedMission(t *testin
 
 func TestPrepareMissionRunPausesWhenMissionStartQuotaThresholdReached(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -370,7 +370,7 @@ func TestPrepareMissionRunPausesWhenMissionStartQuotaThresholdReached(t *testing
 
 func TestExecuteMissionPausesAtQuotaBoundaryBeforeNextPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -507,7 +507,7 @@ func TestExecuteMissionPausesAtQuotaBoundaryBeforeNextPhase(t *testing.T) {
 
 func TestRefreshQuotaBoundaryClearsStateForNonCodexPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -575,7 +575,7 @@ func TestRefreshQuotaBoundaryClearsStateForNonCodexPhase(t *testing.T) {
 
 func TestExecuteMissionCompletesWhenRunTokenBudgetBoundaryIsAlreadyDone(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -663,7 +663,7 @@ func TestExecuteMissionCompletesWhenRunTokenBudgetBoundaryIsAlreadyDone(t *testi
 
 func TestExecuteMissionPreservesAccountedTokenUsageAcrossPhaseCompletionPersists(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -800,7 +800,7 @@ func TestExecuteMissionPreservesAccountedTokenUsageAcrossPhaseCompletionPersists
 
 func TestMaybePauseForTokenBudgetPausesWhenPhaseBudgetIsExhausted(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -885,7 +885,7 @@ func TestMaybePauseForTokenBudgetPausesWhenPhaseBudgetIsExhausted(t *testing.T) 
 
 func TestExecuteMissionKeepsTransitionHeartbeatDuringNextPhaseSetup(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -995,7 +995,7 @@ func TestExecuteMissionKeepsTransitionHeartbeatDuringNextPhaseSetup(t *testing.T
 
 func TestMaybePauseForTokenBudgetDiscardPolicyFailsMission(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -1090,7 +1090,7 @@ func TestMaybePauseForTokenBudgetDiscardPolicyFailsMission(t *testing.T) {
 
 func TestMaybePauseForTokenBudgetAllowsAdvanceWhenPhaseBudgetBoundaryIsAlreadyComplete(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1176,7 +1176,7 @@ func TestMaybePauseForTokenBudgetAllowsAdvanceWhenPhaseBudgetBoundaryIsAlreadyCo
 
 func TestMaybePauseForTokenBudgetAllowsAdvanceForFinalPhaseMissionBudgetBoundary(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1253,7 +1253,7 @@ func TestMaybePauseForTokenBudgetAllowsAdvanceForFinalPhaseMissionBudgetBoundary
 
 func TestMaybePauseForTokenBudgetStillPausesForMidMissionBudgetBoundary(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1343,7 +1343,7 @@ func TestMaybePauseForTokenBudgetStillPausesForMidMissionBudgetBoundary(t *testi
 
 func TestMaybePauseForTokenBudgetPausesWhenEvaluatorHealthIsDegraded(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1443,7 +1443,7 @@ func TestMaybePauseForTokenBudgetPausesWhenEvaluatorHealthIsDegraded(t *testing.
 
 func TestExecuteMissionCreatesAutoGateSavepoint(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1562,7 +1562,7 @@ func TestExecuteMissionCreatesAutoGateSavepoint(t *testing.T) {
 
 func TestExecuteMissionPausesWhenSavepointAutoAcceptIsExplicitlyDisabled(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1740,7 +1740,7 @@ func TestExecuteMissionPausesWhenSavepointAutoAcceptIsExplicitlyDisabled(t *test
 
 func TestExecuteMissionSuppressesSavepointForReviewFindingsAutoAdvance(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1879,7 +1879,7 @@ func TestExecuteMissionSuppressesSavepointForReviewFindingsAutoAdvance(t *testin
 
 func TestResumeMissionCreatesSavepointForApprovedReviewBoundary(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2023,7 +2023,7 @@ func TestResumeMissionCreatesSavepointForApprovedReviewBoundary(t *testing.T) {
 
 func TestResumeMissionContinuesPausedSavepointWithoutRerunningAcceptedPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2185,7 +2185,7 @@ func TestResumeMissionContinuesPausedSavepointWithoutRerunningAcceptedPhase(t *t
 
 func TestExecuteMissionCreatesFinalSavepointAfterVerificationPasses(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2307,7 +2307,7 @@ func TestExecuteMissionCreatesFinalSavepointAfterVerificationPasses(t *testing.T
 
 func TestExecuteMissionDoesNotCreateFinalSavepointWhenVerificationFails(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2419,7 +2419,7 @@ func TestExecuteMissionDoesNotCreateFinalSavepointWhenVerificationFails(t *testi
 
 func TestResumeMissionFinalReviewDefersSavepointUntilVerificationPasses(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2555,7 +2555,7 @@ func TestResumeMissionFinalReviewDefersSavepointUntilVerificationPasses(t *testi
 
 func TestResumeMissionFinalPausedSavepointCompletesWithoutRerunningVerification(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2715,7 +2715,7 @@ func TestShouldCreateAcceptedBoundarySavepointForConditionalGate(t *testing.T) {
 
 func TestResolveMissionArtifactsProjectsInputsAndIgnoresOlderMissionRuntime(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2772,7 +2772,7 @@ func TestResolveMissionArtifactsProjectsInputsAndIgnoresOlderMissionRuntime(t *t
 
 func TestExecuteMissionAutoRetriesVerificationGateWithEvaluatorTriage(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -2989,7 +2989,7 @@ func TestExecuteMissionAutoRetriesVerificationGateWithEvaluatorTriage(t *testing
 
 func TestExecuteMissionUsesMissionAutoContinueDefaultWithPhaseOverride(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -3086,7 +3086,7 @@ func TestExecuteMissionUsesMissionAutoContinueDefaultWithPhaseOverride(t *testin
 
 func TestExecuteMissionPausesForReviewGate(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -3182,7 +3182,7 @@ func TestExecuteMissionPausesForReviewGate(t *testing.T) {
 
 func TestExecuteMissionPausesAtCheckpoint(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -3289,7 +3289,7 @@ func TestExecuteMissionPausesAtCheckpoint(t *testing.T) {
 
 func TestExecuteMissionPausesAtDriftBeforeCheckpoint(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -3419,7 +3419,7 @@ func TestExecuteMissionPausesAtDriftBeforeCheckpoint(t *testing.T) {
 
 func TestExecuteMissionPausesAtEvaluatorDrift(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -3586,7 +3586,7 @@ func TestExecuteMissionPausesAtEvaluatorDrift(t *testing.T) {
 
 func TestExecuteMissionSkipsArtifactWarningsWhenPhaseRunFails(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -3677,7 +3677,7 @@ func TestExecuteMissionSkipsArtifactWarningsWhenPhaseRunFails(t *testing.T) {
 
 func TestExecuteMissionPausesForConditionalGateReview(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -3807,7 +3807,7 @@ func missionRunIDForTest(command string, workspaceRoot string, t *testing.T) str
 
 func TestExecuteMissionPausesForConditionalGateEscalate(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -3908,7 +3908,7 @@ func TestExecuteMissionPausesForConditionalGateEscalate(t *testing.T) {
 
 func TestExecuteMissionIgnoresFlakyConditionalGateFailure(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -4042,7 +4042,7 @@ func TestExecuteMissionIgnoresFlakyConditionalGateFailure(t *testing.T) {
 
 func TestExecuteMissionRetriesFixableConditionalGateFailure(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -4198,7 +4198,7 @@ func TestExecuteMissionRetriesFixableConditionalGateFailure(t *testing.T) {
 
 func TestExecuteMissionPhaseReviewAdvancesHighConfidencePhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -4295,7 +4295,7 @@ func TestExecuteMissionPhaseReviewAdvancesHighConfidencePhase(t *testing.T) {
 
 func TestExecuteMissionPhaseReviewPausesLowConfidencePhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -4384,7 +4384,7 @@ func TestExecuteMissionPhaseReviewPausesLowConfidencePhase(t *testing.T) {
 
 func TestExecuteMissionPhaseReviewAutoRecoversIntoFixPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -4562,7 +4562,7 @@ func TestExecuteMissionPhaseReviewAutoRecoversIntoFixPhase(t *testing.T) {
 
 func TestShouldCreateAcceptedBoundarySavepointSkipsAIAutoRecover(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -4621,7 +4621,7 @@ func TestShouldCreateAcceptedBoundarySavepointSkipsAIAutoRecover(t *testing.T) {
 
 func TestMaybeAutoReworkCompletedPhaseRerunsTargetPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -4813,7 +4813,7 @@ func TestMaybeAutoReworkCompletedPhaseRerunsTargetPhase(t *testing.T) {
 
 func TestExecuteMissionRunsBuiltInIntegratePhaseAndReworksToFix(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -4973,7 +4973,7 @@ func TestExecuteMissionRunsBuiltInIntegratePhaseAndReworksToFix(t *testing.T) {
 
 func TestExecuteMissionBuiltInIntegratePauseResumesByRerunningPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5148,7 +5148,7 @@ func TestExecuteMissionBuiltInIntegratePauseResumesByRerunningPhase(t *testing.T
 
 func TestMaybeAutoReworkCompletedPhasePausesWhenAutoRerouteLimitReached(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5259,7 +5259,7 @@ func TestMaybeAutoReworkCompletedPhasePausesWhenAutoRerouteLimitReached(t *testi
 
 func TestMaybeAutoReworkCompletedPhaseClearsCountersWhenBlockedCodeChanges(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5361,7 +5361,7 @@ func TestMaybeAutoReworkCompletedPhaseClearsCountersWhenBlockedCodeChanges(t *te
 
 func TestMaybeAutoReworkCompletedPhasePausesWhenAutoIterationBudgetIsExhausted(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5443,7 +5443,7 @@ func TestMaybeAutoReworkCompletedPhasePausesWhenAutoIterationBudgetIsExhausted(t
 
 func TestExecuteMissionBuiltInIntegrateReworkCapPersistsAcrossBlockedRuns(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5593,7 +5593,7 @@ func TestExecuteMissionBuiltInIntegrateReworkCapPersistsAcrossBlockedRuns(t *tes
 
 func TestExecuteMissionBuiltInIntegrateSuccessClearsAutoRerouteCounters(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5709,7 +5709,7 @@ func TestExecuteMissionBuiltInIntegrateSuccessClearsAutoRerouteCounters(t *testi
 
 func TestMaybeAutoReworkCompletedPhaseAcceptWithWarningPreservesRoutingOutcome(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5794,7 +5794,7 @@ func TestMaybeAutoReworkCompletedPhaseAcceptWithWarningPreservesRoutingOutcome(t
 
 func TestMaybeAutoReworkCompletedPhaseStopFailsMission(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5882,7 +5882,7 @@ func TestMaybeAutoReworkCompletedPhaseStopFailsMission(t *testing.T) {
 
 func TestMaybeAutoReworkCompletedPhaseDiscardFailsMission(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -5975,7 +5975,7 @@ func TestMaybeAutoReworkCompletedPhaseDiscardFailsMission(t *testing.T) {
 
 func TestReviewPhaseAIBoundaryPausesWhenEvaluatorHealthIsDegraded(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6070,7 +6070,7 @@ func TestReviewPhaseAIBoundaryPausesWhenEvaluatorHealthIsDegraded(t *testing.T) 
 
 func TestQualityGateBoundaryPausesWhenAutoIterationBudgetIsExhausted(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6186,7 +6186,7 @@ func TestQualityGateBoundaryPausesWhenAutoIterationBudgetIsExhausted(t *testing.
 
 func TestExecuteMissionConditionalGateUsesRuntimeProjectionWithoutSyncingLegacyMirror(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -6286,7 +6286,7 @@ func TestExecuteMissionConditionalGateUsesRuntimeProjectionWithoutSyncingLegacyM
 
 func TestMissionArtifactSourcesUsesLatestProducerWithinResumeWindow(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6350,7 +6350,7 @@ func TestMissionArtifactSourcesLegacyRunUsesLatestPhaseProducer(t *testing.T) {
 
 func TestMissionArtifactSourcesPrefersWorkspaceLocalManifest(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6400,7 +6400,7 @@ func TestMissionArtifactSourcesPrefersWorkspaceLocalManifest(t *testing.T) {
 
 func TestExecuteMissionCapturesInspectArtifactsFromProviderResultArtifacts(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6494,7 +6494,7 @@ func TestExecuteMissionCapturesInspectArtifactsFromProviderResultArtifacts(t *te
 
 func TestCapturePhaseArtifactsRecoversFromPersistedResultFile(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6572,7 +6572,7 @@ func TestCapturePhaseArtifactsRecoversFromPersistedResultFile(t *testing.T) {
 
 func TestExecuteMissionRecoversInspectArtifactFromSummaryFallback(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6697,7 +6697,7 @@ func TestCapturePhaseArtifactsRecoversMutateArtifactsFromProviderResult(t *testi
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			store := openPhaseTestStore(t)
-			defer store.Close()
+			defer func() { _ = store.Close() }()
 
 			ctx := context.Background()
 			workspaceRoot := t.TempDir()
@@ -6771,7 +6771,7 @@ func TestCapturePhaseArtifactsRecoversMutateArtifactsFromProviderResult(t *testi
 
 func TestCapturePhaseArtifactsPrefersProviderResultBeforeInspectRuntimeArtifact(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6853,7 +6853,7 @@ func TestCapturePhaseArtifactsPrefersProviderResultBeforeInspectRuntimeArtifact(
 
 func TestCapturePhaseArtifactsAcceptsInspectRuntimeArtifactWrittenDuringRunWithoutObservedPaths(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6928,7 +6928,7 @@ func TestCapturePhaseArtifactsAcceptsInspectRuntimeArtifactWrittenDuringRunWitho
 
 func TestCapturePhaseArtifactsRecoversInspectArtifactsFromSummaryDelimiters(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -6990,7 +6990,7 @@ func TestCapturePhaseArtifactsRecoversInspectArtifactsFromSummaryDelimiters(t *t
 
 func TestCapturePhaseArtifactsRecoversMutateArtifactsFromProviderArtifactPath(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7119,7 +7119,7 @@ func TestCapturePhaseArtifactsContinuesWhenStateRootMirrorFails(t *testing.T) {
 	if err != nil {
 		t.Fatalf("store.Open(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7197,7 +7197,7 @@ func TestCapturePhaseArtifactsContinuesWhenStateRootMirrorFails(t *testing.T) {
 
 func TestResolveMissionArtifactsPrefersCurrentWorkspaceRuntimeArtifact(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7232,7 +7232,7 @@ func TestResolveMissionArtifactsPrefersCurrentWorkspaceRuntimeArtifact(t *testin
 
 func TestCapturePhaseArtifactsRejectsMutateArtifactPathOutsideWorkspace(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7306,7 +7306,7 @@ func TestCapturePhaseArtifactsRejectsMutateArtifactPathOutsideWorkspace(t *testi
 
 func TestCapturePhaseArtifactsRejectsMutateArtifactPathSymlinkEscape(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7384,7 +7384,7 @@ func TestCapturePhaseArtifactsRejectsMutateArtifactPathSymlinkEscape(t *testing.
 
 func TestExecuteMissionWorktreeIsolationMarksPromotionReady(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	sourceRoot := t.TempDir()
@@ -7499,7 +7499,7 @@ func TestExecuteMissionWorktreeIsolationMarksPromotionReady(t *testing.T) {
 
 func TestContinueMissionRunAdvancesPastCompletedCurrentPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7630,7 +7630,7 @@ func TestContinueMissionRunAdvancesPastCompletedCurrentPhase(t *testing.T) {
 
 func TestResumeMissionAdvancesAfterReviewGateWithFeedback(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7746,7 +7746,7 @@ func TestResumeMissionAdvancesAfterReviewGateWithFeedback(t *testing.T) {
 
 func TestResumeMissionRetriesCurrentPhase(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -7892,7 +7892,7 @@ func TestResumeMissionRetriesCurrentPhase(t *testing.T) {
 
 func TestResumeMissionContinuesPausedCheckpoint(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -8066,7 +8066,7 @@ func TestResumeMissionContinuesPausedCheckpoint(t *testing.T) {
 
 func TestResumeMissionAdvancesCompletedCheckpointWithoutFeedback(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -8261,7 +8261,7 @@ func TestResumeMissionAdvancesCompletedCheckpointWithoutFeedback(t *testing.T) {
 
 func TestResumeMissionCompletedCheckpointProcessesAcceptedBoundaryBeforeAdvance(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -8471,7 +8471,7 @@ func TestResumeMissionCompletedCheckpointProcessesAcceptedBoundaryBeforeAdvance(
 
 func TestResumeMissionLeavesCheckpointUnansweredWhenResumeFails(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -8582,7 +8582,7 @@ func TestResumeMissionLeavesCheckpointUnansweredWhenResumeFails(t *testing.T) {
 
 func TestResumeMissionContinuesPausedDrift(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -8762,7 +8762,7 @@ func TestResumeMissionContinuesPausedDrift(t *testing.T) {
 
 func TestResumeMissionDriftProcessesAcceptedBoundaryBeforeAdvance(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9032,7 +9032,7 @@ func TestResumeMissionDriftProcessesAcceptedBoundaryBeforeAdvance(t *testing.T) 
 
 func TestSkipMissionAdvancesAfterFailure(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9120,7 +9120,7 @@ func TestSkipMissionAdvancesAfterFailure(t *testing.T) {
 
 func TestAbortMissionMarksMissionFailed(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	missionRun := &schema.MissionRun{
@@ -9166,7 +9166,7 @@ func TestAbortMissionAllowsCheckpointAndDriftPauses(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := openPhaseTestStore(t)
-			defer store.Close()
+			defer func() { _ = store.Close() }()
 
 			ctx := context.Background()
 			missionRun := &schema.MissionRun{
@@ -9201,7 +9201,7 @@ func TestAbortMissionAllowsCheckpointAndDriftPauses(t *testing.T) {
 
 func TestAbortMissionClearsTransientStateAndPendingSavepoint(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9279,7 +9279,7 @@ func TestAbortMissionClearsTransientStateAndPendingSavepoint(t *testing.T) {
 
 func TestAbortMissionClearsPersistedPendingSavepointWithoutInMemoryState(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9346,7 +9346,7 @@ func TestAbortMissionClearsPersistedPendingSavepointWithoutInMemoryState(t *test
 
 func TestCompleteMissionRunWithFinalPhasePersistsCompletedSnapshot(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9402,7 +9402,7 @@ func TestCompleteMissionRunWithFinalPhasePersistsCompletedSnapshot(t *testing.T)
 
 func TestExecuteMissionResolvesArtifactsAcrossEarlierPhases(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9484,7 +9484,7 @@ func TestExecuteMissionResolvesArtifactsAcrossEarlierPhases(t *testing.T) {
 
 func TestExecuteMissionConditionalGateResolvesInputAndOutputArtifacts(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9592,7 +9592,7 @@ func TestExecuteMissionConditionalGateResolvesInputAndOutputArtifacts(t *testing
 
 func TestExecuteMissionPausesForPhaseFailure(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -9666,7 +9666,7 @@ func TestExecuteMissionPausesForPhaseFailure(t *testing.T) {
 
 func TestExecuteMissionAutoRetriesPhaseFailureFromFailureTriage(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9844,7 +9844,7 @@ func TestExecuteMissionAutoRetriesPhaseFailureFromFailureTriage(t *testing.T) {
 
 func TestReviewMissionVerificationUsesMissionDefaultEvaluator(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -9958,7 +9958,7 @@ func TestReviewMissionVerificationUsesMissionDefaultEvaluator(t *testing.T) {
 func TestReviewMissionVerificationResolvesArtifactPathAtGateExecution(t *testing.T) {
 	ctx := context.Background()
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -10044,7 +10044,7 @@ func TestReviewMissionVerificationResolvesArtifactPathAtGateExecution(t *testing
 func TestReviewMissionVerificationResolvesArtifactPathForSparseHistoricalPhaseArtifacts(t *testing.T) {
 	ctx := context.Background()
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -10129,7 +10129,7 @@ func TestReviewMissionVerificationResolvesArtifactPathForSparseHistoricalPhaseAr
 func TestReviewMissionVerificationUsesCurrentPhaseBoundaryArtifacts(t *testing.T) {
 	ctx := context.Background()
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{

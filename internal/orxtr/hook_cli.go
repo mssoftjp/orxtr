@@ -30,7 +30,7 @@ func (a *App) runHook(ctx context.Context, args []string) int {
 		if err != nil {
 			return a.renderError(err)
 		}
-		fmt.Fprintln(a.stdout, result.Path)
+		_, _ = fmt.Fprintln(a.stdout, result.Path)
 		a.writeHookCLIStatus(result)
 		return 0
 	default:
@@ -41,7 +41,7 @@ func (a *App) runHook(ctx context.Context, args []string) int {
 		if err != nil {
 			return a.renderError(err)
 		}
-		fmt.Fprintln(a.stdout, result.Path)
+		_, _ = fmt.Fprintln(a.stdout, result.Path)
 		a.writeHookCLIStatus(result)
 		return 0
 	}
@@ -55,12 +55,12 @@ func (a *App) writeHookCLIStatus(result hookpkg.HookChangeResult) {
 	if strings.TrimSpace(title) == "" {
 		return
 	}
-	fmt.Fprintln(a.stderr, title)
+	_, _ = fmt.Fprintln(a.stderr, title)
 	for _, line := range lines {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		fmt.Fprintf(a.stderr, "- %s\n", line)
+		_, _ = fmt.Fprintf(a.stderr, "- %s\n", line)
 	}
 }
 

@@ -38,7 +38,7 @@ func ResolveSession(
 		info.Warnings = append(info.Warnings, sessionLookupFallbackWarning(providerName))
 		return info, nil
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	thread, err := client.ReadThread(ctx, sessionID)
 	if err != nil {

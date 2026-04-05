@@ -37,7 +37,7 @@ func TestPrepareRequiresDeps(t *testing.T) {
 func TestPrepareSuccess(t *testing.T) {
 	now := time.Date(2026, 3, 19, 7, 0, 0, 0, time.UTC)
 	store := openAttachTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	bootstrap := schema.WorkspaceInfo{
 		WorkspaceRoot: filepath.Join(t.TempDir(), "bootstrap"),
@@ -161,7 +161,7 @@ func TestPrepareBranches(t *testing.T) {
 	t.Run("finalize failure preserves warnings", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 7, 30, 0, 0, time.UTC)
 		store := openAttachTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		bootstrap := schema.WorkspaceInfo{
 			WorkspaceRoot: filepath.Join(t.TempDir(), "bootstrap"),

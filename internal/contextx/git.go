@@ -130,8 +130,8 @@ func (c *Collector) GitStatusLists(root string) ([]string, []string, []string, e
 		if path == "" {
 			continue
 		}
-		switch {
-		case status == "??":
+		switch status {
+		case "??":
 			untracked = append(untracked, path)
 		default:
 			if status[0] != ' ' {

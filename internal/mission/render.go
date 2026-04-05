@@ -51,7 +51,7 @@ func promptSection(m *schema.Mission, includeSupervisorPolicy bool, finalPhase b
 				b.WriteString(cmd)
 				b.WriteString("`")
 			}
-			b.WriteString(fmt.Sprintf(" (on failure: %s)\n", action))
+			_, _ = fmt.Fprintf(&b, " (on failure: %s)\n", action)
 		}
 	}
 	if includeSupervisorPolicy {

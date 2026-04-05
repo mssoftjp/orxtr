@@ -38,6 +38,9 @@ func CurrentForLookupWith(getwdFn func() (string, error), resolveFn func(string,
 			return schema.WorkspaceInfo{}, errs.Wrap(errs.CodeInternal, "resolve current directory", err)
 		}
 	}
+	if _, statErr := os.Stat(cwd); statErr != nil {
+		return schema.WorkspaceInfo{}, errs.Wrap(errs.CodeInternal, "resolve current directory", statErr)
+	}
 	workspace, err := resolveFn(cwd, true)
 	if err != nil {
 		if shouldSurfaceGitResolutionError(err) {

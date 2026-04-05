@@ -64,30 +64,30 @@ func (s *lineInteractiveSession) Select(view interactiveSelectPromptView) (strin
 	return runInteractiveSelectLine(s.reader, view,
 		func() {
 			if !printed {
-				fmt.Fprintln(s.app.stdout, view.Label)
+				_, _ = fmt.Fprintln(s.app.stdout, view.Label)
 				for _, line := range buildScreenSelectBody(view) {
-					fmt.Fprintln(s.app.stdout, "  "+line)
+					_, _ = fmt.Fprintln(s.app.stdout, "  "+line)
 				}
 				if len(view.DetailLines) > 0 {
-					fmt.Fprintln(s.app.stdout)
+					_, _ = fmt.Fprintln(s.app.stdout)
 					title := strings.TrimSpace(view.DetailTitle)
 					if title == "" {
 						title = "Details"
 					}
-					fmt.Fprintf(s.app.stdout, "[%s]\n", title)
+					_, _ = fmt.Fprintf(s.app.stdout, "[%s]\n", title)
 					for _, line := range view.DetailLines {
-						fmt.Fprintln(s.app.stdout, "  "+line)
+						_, _ = fmt.Fprintln(s.app.stdout, "  "+line)
 					}
 				}
 				printed = true
 			}
 			if view.AllowBack {
-				fmt.Fprintln(s.app.stdout, "  back. Return to the previous step")
+				_, _ = fmt.Fprintln(s.app.stdout, "  back. Return to the previous step")
 			}
-			fmt.Fprint(s.app.stdout, "> ")
+			_, _ = fmt.Fprint(s.app.stdout, "> ")
 		},
 		func() {},
-		func() { fmt.Fprintln(s.app.stdout, "enter a number from the list") },
+		func() { _, _ = fmt.Fprintln(s.app.stdout, "enter a number from the list") },
 	)
 }
 
@@ -102,10 +102,10 @@ func (s *lineInteractiveSession) Text(view interactiveTextPromptView) (string, b
 				prompt += fmt.Sprintf(" [%s]", view.Default)
 			}
 			prompt += ": "
-			fmt.Fprint(s.app.stdout, prompt)
+			_, _ = fmt.Fprint(s.app.stdout, prompt)
 		},
 		func() {},
-		func() { fmt.Fprintln(s.app.stdout, "input is required") },
+		func() { _, _ = fmt.Fprintln(s.app.stdout, "input is required") },
 	)
 }
 
@@ -118,9 +118,9 @@ func (s *lineInteractiveSession) Confirm(view interactiveConfirmPromptView) (boo
 		suffix = "[Y/n]"
 	}
 	return runInteractiveConfirmLine(s.reader, view,
-		func() { fmt.Fprintf(s.app.stdout, "%s %s ", view.Label, suffix) },
+		func() { _, _ = fmt.Fprintf(s.app.stdout, "%s %s ", view.Label, suffix) },
 		func() {},
-		func() { fmt.Fprintln(s.app.stdout, "enter y or n") },
+		func() { _, _ = fmt.Fprintln(s.app.stdout, "enter y or n") },
 	)
 }
 
@@ -157,7 +157,7 @@ func (s *lineInteractiveSession) PresentPage(page screenInteractivePage) (bool, 
 		if status := screenPageStatusLine(offset, len(lines), len(viewport), false); strings.TrimSpace(status) != "" {
 			writeInteractiveLine(s.app.stdout, status)
 		}
-		fmt.Fprint(s.app.stdout, "> ")
+		_, _ = fmt.Fprint(s.app.stdout, "> ")
 		key, err := readCompactPageKey(s.reader)
 		if err != nil {
 			return true, Wrap(CodeInternal, "read line page navigation", err)
@@ -176,9 +176,9 @@ func (s *lineInteractiveSession) RenderPage(page screenInteractivePage) {
 	}
 	width, _ := screenInteractiveDimensions(s.app)
 	for _, line := range buildScreenInteractivePage(compactInteractivePage(page), width) {
-		fmt.Fprintln(s.app.stdout, line)
+		_, _ = fmt.Fprintln(s.app.stdout, line)
 	}
-	fmt.Fprintln(s.app.stdout)
+	_, _ = fmt.Fprintln(s.app.stdout)
 }
 
 func (s *compactInteractiveSession) Select(view interactiveSelectPromptView) (string, bool, error) {
@@ -188,7 +188,7 @@ func (s *compactInteractiveSession) Select(view interactiveSelectPromptView) (st
 	return runInteractiveSelectLine(s.reader, view,
 		func() {
 			s.renderSelectView(view, "")
-			fmt.Fprint(s.app.stdout, "> ")
+			_, _ = fmt.Fprint(s.app.stdout, "> ")
 		},
 		s.clearPendingSummary,
 		func() {
@@ -258,7 +258,7 @@ func (s *compactInteractiveSession) PresentPage(page screenInteractivePage) (boo
 		if status := screenPageStatusLine(offset, len(lines), len(viewport), false); strings.TrimSpace(status) != "" {
 			writeInteractiveLine(s.app.stdout, status)
 		}
-		fmt.Fprint(s.app.stdout, "> ")
+		_, _ = fmt.Fprint(s.app.stdout, "> ")
 		key, err := readCompactPageKey(s.reader)
 		if err != nil {
 			return true, Wrap(CodeInternal, "read compact page navigation", err)
@@ -391,7 +391,7 @@ func (s *screenInteractiveSession) Text(view interactiveTextPromptView) (string,
 				prompt += fmt.Sprintf(" [%s]", view.Default)
 			}
 			prompt += ": "
-			fmt.Fprint(s.app.stdout, prompt)
+			_, _ = fmt.Fprint(s.app.stdout, prompt)
 		},
 		s.clearPendingSummary,
 		func() {
@@ -468,7 +468,7 @@ func (s *screenInteractiveSession) Confirm(view interactiveConfirmPromptView) (b
 	return runInteractiveConfirmLine(s.reader, view,
 		func() {
 			s.render(view.Label, "", nil, screenConfirmFooter(suffix, false))
-			fmt.Fprintf(s.app.stdout, "%s %s ", view.Label, suffix)
+			_, _ = fmt.Fprintf(s.app.stdout, "%s %s ", view.Label, suffix)
 		},
 		s.clearPendingSummary,
 		func() {
@@ -628,11 +628,11 @@ func (s *screenInteractiveSession) activateRawScreen() (*interactiveRawScreen, e
 }
 
 func installInteractiveRawScreenCleanup(inputFile *os.File, output io.Writer, state *interactiveRawState) (func(), <-chan struct{}) {
-	fmt.Fprint(output, "\033[?1049h\033[H")
+	_, _ = fmt.Fprint(output, "\033[?1049h\033[H")
 	var restoreOnce sync.Once
 	restore := func() {
 		restoreOnce.Do(func() {
-			fmt.Fprint(output, "\033[?1049l")
+			_, _ = fmt.Fprint(output, "\033[?1049l")
 			_ = restoreInteractiveRaw(inputFile, state)
 		})
 	}
@@ -972,7 +972,7 @@ func (s *compactInteractiveSession) render(pageTitle, bodyTitle string, bodyLine
 	}, width)
 	interactiveClearPage(s.app.stdout)
 	writeInteractiveLines(s.app.stdout, page)
-	fmt.Fprint(s.app.stdout, "> ")
+	_, _ = fmt.Fprint(s.app.stdout, "> ")
 }
 
 func (s *compactInteractiveSession) renderSelectView(view interactiveSelectPromptView, query string) {
@@ -1176,7 +1176,7 @@ func interactiveTextPageTitle(view interactiveTextPromptView) string {
 }
 
 func interactiveClearPage(w io.Writer) {
-	fmt.Fprint(w, "\033[H\033[J")
+	_, _ = fmt.Fprint(w, "\033[H\033[J")
 }
 
 func writeInteractiveLines(w io.Writer, lines []string) {
@@ -1186,5 +1186,5 @@ func writeInteractiveLines(w io.Writer, lines []string) {
 }
 
 func writeInteractiveLine(w io.Writer, line string) {
-	fmt.Fprintln(w, line)
+	_, _ = fmt.Fprintln(w, line)
 }

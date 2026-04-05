@@ -145,7 +145,7 @@ func waitForTerminalRun(ctx context.Context, store *storepkg.Store, observed *sc
 	runJSONPath := rundir.RunJSONPath(store.RunDir(observed.WorkspaceID, observed.RunID))
 	watcher, watchErr := filewatch.New(runJSONPath, runJSONPath+".tmp")
 	if watchErr == nil {
-		defer watcher.Close()
+		defer func() { _ = watcher.Close() }()
 	}
 	lastObservedUpdate := observed.UpdatedAt + "|" + observed.RuntimeState + "|" + observed.TaskState
 	lastObservedEvent := observed.LastEventAt + "|" + fmt.Sprintf("%d", observed.LastEventSeq)

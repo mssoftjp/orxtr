@@ -18,7 +18,7 @@ func TestLoadMissionSnapshotForMissionRunPrefersWorkspaceRuntimeSnapshot(t *test
 	if err != nil {
 		t.Fatalf("store.Open(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -83,7 +83,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := WorkspaceInfo{

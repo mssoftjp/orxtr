@@ -69,7 +69,7 @@ func (a *App) runMissionForegroundReview(ctx context.Context, store *Store, miss
 				return nil, err
 			}
 			if !ok {
-				fmt.Fprintln(a.stdout, "review rejection canceled")
+				_, _ = fmt.Fprintln(a.stdout, "review rejection canceled")
 				continue
 			}
 			next, err := phasepkg.ResumeMission(ctx, store, phasepkg.ResumeInput{
@@ -91,7 +91,7 @@ func (a *App) runMissionForegroundReview(ctx context.Context, store *Store, miss
 		case action == "quit":
 			return missionRun, nil
 		default:
-			fmt.Fprintln(a.stdout, missionReviewInvalidChoice(missionRun))
+			_, _ = fmt.Fprintln(a.stdout, missionReviewInvalidChoice(missionRun))
 		}
 	}
 
@@ -113,7 +113,7 @@ func (a *App) renderMissionReviewGate(ctx context.Context, store *Store, mission
 		run = loaded
 	}
 
-	fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout)
 	line := fmt.Sprintf("%s Phase %d/%d %q completed", a.style.Success("✓"), missionRun.CurrentPhase+1, len(missionRun.Phases), current.Name)
 	if run != nil {
 		parts := make([]string, 0, 2)
@@ -128,38 +128,38 @@ func (a *App) renderMissionReviewGate(ctx context.Context, store *Store, mission
 			line += " (" + meta + ")"
 		}
 	}
-	fmt.Fprintln(a.stdout, line)
+	_, _ = fmt.Fprintln(a.stdout, line)
 
 	artifacts := currentMissionArtifactRefs(store, missionRun)
 	if len(artifacts) > 0 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, "  Artifacts produced:")
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, "  Artifacts produced:")
 		for _, artifact := range artifacts {
-			fmt.Fprintf(a.stdout, "    %s", artifact.Name)
+			_, _ = fmt.Fprintf(a.stdout, "    %s", artifact.Name)
 			if size := missionArtifactSize(artifact.Path); size != "" {
-				fmt.Fprintf(a.stdout, " (%s)", size)
+				_, _ = fmt.Fprintf(a.stdout, " (%s)", size)
 			}
-			fmt.Fprintln(a.stdout)
+			_, _ = fmt.Fprintln(a.stdout)
 		}
 	}
 
 	if run != nil && run.Result != nil && strings.TrimSpace(run.Result.SummaryMD) != "" {
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 		writeLabeledBlock(a.stdout, a.style, "summary:", run.Result.SummaryMD)
 	}
 
 	prompt := missionReviewPrompt(missionRun)
 
-	fmt.Fprintln(a.stdout)
-	fmt.Fprintln(a.stdout, "  "+prompt.Message)
-	fmt.Fprintln(a.stdout)
-	fmt.Fprintln(a.stdout, "  "+prompt.Choices)
-	fmt.Fprint(a.stdout, "> ")
+	_, _ = fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout, "  "+prompt.Message)
+	_, _ = fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout, "  "+prompt.Choices)
+	_, _ = fmt.Fprint(a.stdout, "> ")
 	return nil
 }
 
 func (a *App) promptMissionReviewFeedback(reader *bufio.Reader) (string, bool, error) {
-	fmt.Fprint(a.stdout, "feedback> ")
+	_, _ = fmt.Fprint(a.stdout, "feedback> ")
 	for {
 		line, eof, err := readMissionReviewLine(reader)
 		if err != nil {
@@ -172,27 +172,27 @@ func (a *App) promptMissionReviewFeedback(reader *bufio.Reader) (string, bool, e
 		if eof {
 			return "", false, nil
 		}
-		fmt.Fprintln(a.stdout, "feedback is required")
-		fmt.Fprint(a.stdout, "feedback> ")
+		_, _ = fmt.Fprintln(a.stdout, "feedback is required")
+		_, _ = fmt.Fprint(a.stdout, "feedback> ")
 	}
 }
 
 func (a *App) showMissionReviewArtifact(store *Store, missionRun *MissionRun, reader *bufio.Reader) error {
 	artifacts := currentMissionArtifactRefs(store, missionRun)
 	if len(artifacts) == 0 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, "  no artifacts recorded for this phase")
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, "  no artifacts recorded for this phase")
 		return nil
 	}
 
 	artifact := artifacts[0]
 	if len(artifacts) > 1 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, "  Available artifacts:")
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, "  Available artifacts:")
 		for _, candidate := range artifacts {
-			fmt.Fprintf(a.stdout, "    %s\n", candidate.Name)
+			_, _ = fmt.Fprintf(a.stdout, "    %s\n", candidate.Name)
 		}
-		fmt.Fprint(a.stdout, "artifact> ")
+		_, _ = fmt.Fprint(a.stdout, "artifact> ")
 		name, eof, err := readMissionReviewLine(reader)
 		if err != nil {
 			return Wrap(CodeInternal, "read mission artifact selection", err)
@@ -202,7 +202,7 @@ func (a *App) showMissionReviewArtifact(store *Store, missionRun *MissionRun, re
 			return nil
 		}
 		if name == "" {
-			fmt.Fprintln(a.stdout, "artifact selection canceled")
+			_, _ = fmt.Fprintln(a.stdout, "artifact selection canceled")
 			return nil
 		}
 		found := false
@@ -214,7 +214,7 @@ func (a *App) showMissionReviewArtifact(store *Store, missionRun *MissionRun, re
 			}
 		}
 		if !found {
-			fmt.Fprintf(a.stdout, "unknown artifact: %s\n", name)
+			_, _ = fmt.Fprintf(a.stdout, "unknown artifact: %s\n", name)
 			return nil
 		}
 	}
@@ -224,14 +224,14 @@ func (a *App) showMissionReviewArtifact(store *Store, missionRun *MissionRun, re
 		return Wrap(CodeInternal, "read artifact file", err)
 	}
 
-	fmt.Fprintln(a.stdout)
-	fmt.Fprintf(a.stdout, "  Artifact: %s\n", artifact.Name)
-	fmt.Fprintf(a.stdout, "  Path: %s\n\n", displayPath(artifact.Path))
+	_, _ = fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintf(a.stdout, "  Artifact: %s\n", artifact.Name)
+	_, _ = fmt.Fprintf(a.stdout, "  Path: %s\n\n", displayPath(artifact.Path))
 	if _, err := a.stdout.Write(data); err != nil {
 		return Wrap(CodeInternal, "write artifact content", err)
 	}
 	if len(data) == 0 || data[len(data)-1] != '\n' {
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 	}
 	return nil
 }

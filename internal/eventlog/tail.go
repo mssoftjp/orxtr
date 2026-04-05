@@ -31,7 +31,7 @@ func TailFile(ctx context.Context, path string, dst io.Writer, options TailOptio
 	}
 	watcher, watchErr := filewatch.New(watchPaths...)
 	if watchErr == nil {
-		defer watcher.Close()
+		defer func() { _ = watcher.Close() }()
 	}
 	offset := int64(0)
 	for {

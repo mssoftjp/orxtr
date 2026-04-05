@@ -232,7 +232,7 @@ func TestResolveSavepointIdentityRequiresEmail(t *testing.T) {
 
 func TestMaybeCreatePhaseSavepointPersistsCommitRecord(t *testing.T) {
 	store := openMissionTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	repo := initSavepointRepo(t, true)
 	if err := os.WriteFile(filepath.Join(repo, "main.go"), []byte("package main\nconst X = 2\n"), 0o600); err != nil {
@@ -293,7 +293,7 @@ func TestMaybeCreatePhaseSavepointPersistsCommitRecord(t *testing.T) {
 
 func TestMaybeCreatePhaseSavepointPersistsNoOpHeadRecord(t *testing.T) {
 	store := openMissionTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	repo := initSavepointRepo(t, true)
 	head := gitOutputSavepoint(t, repo, "rev-parse", "HEAD")
@@ -335,7 +335,7 @@ func TestMaybeCreatePhaseSavepointPersistsNoOpHeadRecord(t *testing.T) {
 
 func TestMaybeCreatePhaseSavepointPersistsWorkspaceRuntimeStateWhenStateRootMirrorFails(t *testing.T) {
 	store := openMissionTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	repo := initSavepointRepo(t, true)
 	if err := os.WriteFile(filepath.Join(repo, "main.go"), []byte("package main\nconst X = 2\n"), 0o600); err != nil {

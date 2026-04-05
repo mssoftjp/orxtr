@@ -252,15 +252,16 @@ func ResumeMission(ctx context.Context, store *storepkg.Store, input ResumeInput
 	if err := validateMissionRun(input.MissionRun, input.Mission); err != nil {
 		return nil, err
 	}
-	if input.MissionRun.Status == schema.MissionRunPausedCheckpoint {
-	} else if input.MissionRun.Status == schema.MissionRunPausedDrift {
+	switch input.MissionRun.Status {
+	case schema.MissionRunPausedCheckpoint:
+	case schema.MissionRunPausedDrift:
 		if deps.ExecuteRunChainWithHook == nil {
 			return nil, phaseInternalError("missing drift-capable phase run executor", nil)
 		}
 		if deps.PrepareContinueRun == nil {
 			return nil, phaseInternalError("missing phase continuation preparer", nil)
 		}
-	} else {
+	default:
 		if err := validateMissionExecution(store, input.Mission, deps, false); err != nil {
 			return nil, err
 		}

@@ -137,7 +137,7 @@ func TestPrepareAutoContinueWithMission(t *testing.T) {
 func TestPrepareAutoContinueAdvancesMissionPhaseRun(t *testing.T) {
 	now := time.Date(2026, 4, 1, 12, 30, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_phase_continue", WorkspaceRoot: "/tmp/ws_phase_continue"}
@@ -257,7 +257,7 @@ func TestPrepareAutoContinueAdvancesMissionPhaseRun(t *testing.T) {
 func TestPrepareAutoContinueAdvancesMissionPhaseRunForInterruptedRetryableRun(t *testing.T) {
 	now := time.Date(2026, 4, 1, 12, 45, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_phase_interrupted", WorkspaceRoot: "/tmp/ws_phase_interrupted"}
@@ -947,7 +947,7 @@ func TestPrepareAutoContinueEscalatesNeedsInputWithoutQuestions(t *testing.T) {
 
 func TestPrepareAutoContinueBlocksWhenMissionBudgetIsExhausted(t *testing.T) {
 	store := openTestStore(t, time.Date(2026, 3, 24, 0, 0, 0, 0, time.UTC))
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &schema.MissionRun{
 		MissionRunID:      "mr_budget",
@@ -1003,7 +1003,7 @@ func TestPrepareAutoContinueBlocksWhenMissionBudgetIsExhausted(t *testing.T) {
 
 func TestPrepareAutoContinueBlocksWhenPhaseBudgetIsExhausted(t *testing.T) {
 	store := openTestStore(t, time.Date(2026, 3, 24, 0, 0, 0, 0, time.UTC))
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &schema.MissionRun{
 		MissionRunID: "mr_phase_budget",
@@ -1063,7 +1063,7 @@ func TestPrepareAutoContinueBlocksWhenPhaseBudgetIsExhausted(t *testing.T) {
 
 func TestPrepareAutoContinueBlocksWhenAutoIterationBudgetIsExhausted(t *testing.T) {
 	store := openTestStore(t, time.Date(2026, 3, 29, 0, 0, 0, 0, time.UTC))
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun := &schema.MissionRun{
 		MissionRunID: "mr_auto_iteration_budget",
@@ -1548,7 +1548,7 @@ func (f fakePostRunAssessor) PostRunAssessment(context.Context, evaluator.PostRu
 func TestExecuteRunChainWithGates(t *testing.T) {
 	now := time.Date(2026, 4, 1, 14, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_gate", WorkspaceRoot: "/tmp/ws_gate"}
@@ -1631,7 +1631,7 @@ func TestExecuteRunChainWithGates(t *testing.T) {
 func TestExecuteRunChainPassesMissionRunArtifactsToVerificationGates(t *testing.T) {
 	now := time.Date(2026, 4, 1, 14, 45, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_gate_artifacts", WorkspaceRoot: t.TempDir()}
@@ -1725,7 +1725,7 @@ func TestExecuteRunChainPassesMissionRunArtifactsToVerificationGates(t *testing.
 func TestExecuteRunChainProvidesGatePreconditionEvaluator(t *testing.T) {
 	now := time.Date(2026, 4, 1, 14, 45, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_gate_precondition", WorkspaceRoot: t.TempDir()}
@@ -1809,7 +1809,7 @@ func TestExecuteRunChainProvidesGatePreconditionEvaluator(t *testing.T) {
 func TestRecordMissionAutoIterationEventPersistsWorkspaceRuntimeStateWhenStateRootMirrorFails(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1863,7 +1863,7 @@ func TestRecordMissionAutoIterationEventPersistsWorkspaceRuntimeStateWhenStateRo
 func TestAutomaticIterationBudgetDecisionPersistsWorkspaceRuntimeStateWhenStateRootMirrorFails(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 30, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1932,7 +1932,7 @@ func executionWarningsContain(warnings []string, want string) bool {
 func TestExecuteRunChainRecordsMixedPassAndSkipAsPreconditionsUnmet(t *testing.T) {
 	now := time.Date(2026, 4, 1, 14, 45, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_gate_partial", WorkspaceRoot: t.TempDir()}
@@ -2021,7 +2021,7 @@ func TestExecuteRunChainRecordsMixedPassAndSkipAsPreconditionsUnmet(t *testing.T
 func TestExecuteRunChainSkipsGatesWhenRequested(t *testing.T) {
 	now := time.Date(2026, 4, 1, 14, 30, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_skip_gate", WorkspaceRoot: "/tmp/ws_skip_gate"}
@@ -2083,7 +2083,7 @@ func TestExecuteRunChainSkipsGatesWhenRequested(t *testing.T) {
 func TestExecuteRunChainGateFailureEscalate(t *testing.T) {
 	now := time.Date(2026, 4, 1, 15, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_esc", WorkspaceRoot: "/tmp/ws_esc"}
@@ -2160,7 +2160,7 @@ func TestExecuteRunChainGateFailureEscalate(t *testing.T) {
 func TestExecuteRunChainGateFailureRetry(t *testing.T) {
 	now := time.Date(2026, 4, 1, 16, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_retry", WorkspaceRoot: "/tmp/ws_retry"}
@@ -2277,7 +2277,7 @@ func TestExecuteRunChainGateFailureRetry(t *testing.T) {
 func TestExecuteRunChainGateFailureIgnore(t *testing.T) {
 	now := time.Date(2026, 4, 1, 16, 30, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_ignore", WorkspaceRoot: "/tmp/ws_ignore"}
@@ -2354,7 +2354,7 @@ func TestExecuteRunChainGateFailureIgnore(t *testing.T) {
 func TestExecuteRunChainPausesOnRunCompletedCallback(t *testing.T) {
 	now := time.Date(2026, 4, 1, 16, 45, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_checkpoint_hook", WorkspaceRoot: "/tmp/ws_checkpoint_hook"}
@@ -2413,7 +2413,7 @@ func TestExecuteRunChainPausesOnRunCompletedCallback(t *testing.T) {
 func TestExecuteRunChainGateExecutionErrorBlocksRun(t *testing.T) {
 	now := time.Date(2026, 4, 1, 17, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_gate_error", WorkspaceRoot: "/tmp/ws_gate_error"}

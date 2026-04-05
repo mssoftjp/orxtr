@@ -186,7 +186,7 @@ func TestAcquireLockWith(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AcquireLock(): %v", err)
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	if _, err := AcquireLockWith(lockPath, syscall.LOCK_EX|syscall.LOCK_NB, EnsureDir, func(name string, flag int, perm os.FileMode) (lockFile, error) {
 		return os.OpenFile(name, flag, perm)
 	}, syscall.Flock); err == nil {
@@ -209,7 +209,7 @@ func TestAcquireLockWith(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateTemp(): %v", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	if _, err := AcquireLockWith(lockPath, syscall.LOCK_EX, EnsureDir, func(string, int, os.FileMode) (lockFile, error) {
 		return file, nil
 	}, func(int, int) error { return errors.New("flock fail") }); err == nil {

@@ -88,7 +88,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("provider start receives run effort", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 13, 55, 0, 0, time.UTC)
 		store := newStoreWithWriter(t, now, &failOnEventTypeWriter{})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_effort_forwarding", filepath.Join(t.TempDir(), "workspace"), now)
 		run.Effort = "medium"
@@ -147,7 +147,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("starting transition append failure stops before provider start", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 14, 0, 0, 0, time.UTC)
 		store := newStoreWithWriter(t, now, &failOnEventTypeWriter{failType: "runtime.state.changed", failAfter: 1})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_start_transition_fail", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.EnsureWorkspace(context.Background(), schema.WorkspaceInfo{WorkspaceID: run.WorkspaceID, WorkspaceRoot: run.WorkspaceRoot}); err != nil {
@@ -189,7 +189,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("upsert failure before provider start surfaces", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 14, 5, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_start_upsert_fail", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.EnsureWorkspace(context.Background(), schema.WorkspaceInfo{WorkspaceID: run.WorkspaceID, WorkspaceRoot: run.WorkspaceRoot}); err != nil {
@@ -242,7 +242,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("provider transition append failure surfaces from event sink", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 14, 10, 0, 0, time.UTC)
 		store := newStoreWithWriter(t, now, &failOnEventTypeWriter{failType: "runtime.state.changed", failAfter: 2})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_provider_transition_fail", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.EnsureWorkspace(context.Background(), schema.WorkspaceInfo{WorkspaceID: run.WorkspaceID, WorkspaceRoot: run.WorkspaceRoot}); err != nil {
@@ -287,7 +287,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("upsert after provider start failure surfaces", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 14, 15, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_post_start_upsert_fail", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.EnsureWorkspace(context.Background(), schema.WorkspaceInfo{WorkspaceID: run.WorkspaceID, WorkspaceRoot: run.WorkspaceRoot}); err != nil {
@@ -341,7 +341,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("heartbeat can mark run stalled and recover before completion", func(t *testing.T) {
 		now := time.Now()
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_heartbeat_transitions", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.CreatePreparedRun(context.Background(), run, schema.CompileResult{
@@ -418,7 +418,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("heartbeat triggers stall recovery assessment and interrupt", func(t *testing.T) {
 		now := time.Now()
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_stall_recovery_live", filepath.Join(t.TempDir(), "workspace"), now)
 		run.ProviderSessionID = "stall-session"
@@ -528,7 +528,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("heartbeat leaves quiet run alone when stall recovery evaluator is disabled", func(t *testing.T) {
 		now := time.Now()
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_stall_disabled_wait", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.CreatePreparedRun(context.Background(), run, schema.CompileResult{
@@ -622,7 +622,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("final task transition append failure surfaces", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 14, 25, 0, 0, time.UTC)
 		store := newStoreWithWriter(t, now, &failOnEventTypeWriter{failType: "task.state.changed", failAfter: 1})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_finalize_transition_fail", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.CreatePreparedRun(context.Background(), run, schema.CompileResult{
@@ -675,7 +675,7 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 	t.Run("run completed append failure surfaces", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 14, 30, 0, 0, time.UTC)
 		store := newStoreWithWriter(t, now, &failOnEventTypeWriter{failType: "run.completed", failAfter: 1})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := newRun("run_completed_append_fail", filepath.Join(t.TempDir(), "workspace"), now)
 		if err := store.CreatePreparedRun(context.Background(), run, schema.CompileResult{

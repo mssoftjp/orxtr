@@ -15,7 +15,7 @@ func writeRunMissionSnapshotFromPath(t *testing.T, run *RunRecord, missionPath s
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	snapshot, err := missionpkg.Load(missionPath)
 	if err != nil {
 		t.Fatalf("Load(mission): %v", err)
@@ -389,7 +389,7 @@ done_criteria = ["done"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	enabled := true
 	codexProvider := ProviderCodex
 	claudeProvider := ProviderClaude

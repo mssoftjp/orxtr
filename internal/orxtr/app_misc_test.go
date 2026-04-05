@@ -176,7 +176,7 @@ func TestRunContinueResumesLatestTerminalRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:             "run_continue_target",
@@ -258,7 +258,7 @@ func TestSuperviseRunExecutesPreparedRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	cfg := DefaultConfig()
 	cfg.ExecutionPolicy.AllowOutsideGit = true
@@ -368,7 +368,7 @@ func TestStoreLatestRunAndPidAliveNullable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := mustWorkspaceID(t, workspaceRoot)
 	now := time.Now()

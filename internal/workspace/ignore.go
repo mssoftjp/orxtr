@@ -35,7 +35,7 @@ func EnsureIgnored(workspaceRoot, path string) error {
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "open ignore file", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	if _, err := file.WriteString(path + "\n"); err != nil {
 		return errs.Wrap(errs.CodeInternal, "append ignore file", err)
 	}

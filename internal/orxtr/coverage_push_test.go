@@ -249,7 +249,7 @@ func TestFileLockAndStoreHelperBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	if err := new(Store).Close(); err != nil {
 		t.Fatalf("zero Store.Close(): %v", err)
 	}
@@ -316,7 +316,7 @@ func TestRecoverRunForReadAndContinueLookupBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)

@@ -140,11 +140,11 @@ func WriteFileAtomicWith(path string, data []byte, perm os.FileMode, ensureDir f
 	tmpName := tmp.Name()
 	defer func() { _ = remove(tmpName) }()
 	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return err
 	}
 	if err := tmp.Chmod(perm); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return err
 	}
 	if err := tmp.Close(); err != nil {
@@ -268,12 +268,12 @@ func AcquireLockWith(path string, how int, ensureDir func(string, os.FileMode) e
 		return nil, &LockError{Stage: LockStageOpenFile, Err: err}
 	}
 	if err := flock(int(file.Fd()), how); err != nil {
-		file.Close()
+		_ = file.Close()
 		return nil, &LockError{Stage: LockStageFlock, Err: err}
 	}
 	lock, err := NewFileLock(file)
 	if err != nil {
-		file.Close()
+		_ = file.Close()
 		return nil, &LockError{Stage: LockStageCreate, Err: err}
 	}
 	return lock, nil
@@ -301,7 +301,7 @@ func (l *FileLock) Close() error {
 	}
 	defer func() { l.file = nil }()
 	if err := syscall.Flock(int(l.file.Fd()), syscall.LOCK_UN); err != nil {
-		l.file.Close()
+		_ = l.file.Close()
 		return err
 	}
 	return l.file.Close()

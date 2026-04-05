@@ -664,7 +664,7 @@ func (a *App) runConfigWhere(args []string) int {
 
 func (a *App) renderConfigPaths(paths []string) {
 	for _, path := range paths {
-		fmt.Fprintln(a.stdout, path)
+		_, _ = fmt.Fprintln(a.stdout, path)
 	}
 }
 
@@ -820,13 +820,13 @@ func (a *App) runConfigEdit(ctx context.Context, args []string) int {
 			}
 			if !ok {
 				if !stepBackConfigEditReview(scope, &providerName, &opts) {
-					fmt.Fprintln(a.stdout, "config edit canceled")
+					_, _ = fmt.Fprintln(a.stdout, "config edit canceled")
 					return 0
 				}
 				continue
 			}
 			if !confirmed {
-				fmt.Fprintln(a.stdout, "config edit canceled")
+				_, _ = fmt.Fprintln(a.stdout, "config edit canceled")
 				return 0
 			}
 
@@ -837,9 +837,9 @@ func (a *App) runConfigEdit(ctx context.Context, args []string) int {
 				return a.renderError(Wrap(CodeInternal, "write config file", err))
 			}
 
-			fmt.Fprintf(a.stdout, "updated %s\n", displayPath(targetPath))
+			_, _ = fmt.Fprintf(a.stdout, "updated %s\n", displayPath(targetPath))
 			for _, line := range diffLines {
-				fmt.Fprintf(a.stdout, "- %s\n", line)
+				_, _ = fmt.Fprintf(a.stdout, "- %s\n", line)
 			}
 			return 0
 		}
@@ -911,7 +911,7 @@ func (a *App) runConfigEdit(ctx context.Context, args []string) int {
 			return a.renderError(err)
 		}
 		if !ok || !confirmed {
-			fmt.Fprintln(a.stdout, "config edit canceled")
+			_, _ = fmt.Fprintln(a.stdout, "config edit canceled")
 			return 0
 		}
 	}
@@ -923,9 +923,9 @@ func (a *App) runConfigEdit(ctx context.Context, args []string) int {
 		return a.renderError(Wrap(CodeInternal, "write config file", err))
 	}
 
-	fmt.Fprintf(a.stdout, "updated %s\n", displayPath(targetPath))
+	_, _ = fmt.Fprintf(a.stdout, "updated %s\n", displayPath(targetPath))
 	for _, line := range diffLines {
-		fmt.Fprintf(a.stdout, "- %s\n", line)
+		_, _ = fmt.Fprintf(a.stdout, "- %s\n", line)
 	}
 	return 0
 }
@@ -2185,14 +2185,14 @@ type resolvedConfigEntry struct {
 
 func (a *App) renderResolvedConfig(resolved ResolvedConfig) {
 	view := buildResolvedConfigTextView(resolved)
-	fmt.Fprintln(a.stdout, "Sources")
+	_, _ = fmt.Fprintln(a.stdout, "Sources")
 	for _, layer := range view.Locations.Layers {
-		fmt.Fprintf(a.stdout, "  %s %s\n", layer.Name, configSourceDisplay(layer))
+		_, _ = fmt.Fprintf(a.stdout, "  %s %s\n", layer.Name, configSourceDisplay(layer))
 	}
-	fmt.Fprintln(a.stdout)
-	fmt.Fprintln(a.stdout, "Effective Config")
+	_, _ = fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout, "Effective Config")
 	for _, item := range view.Entries {
-		fmt.Fprintf(a.stdout, "  %s = %s (%s)\n", item.Key, item.Value, item.Source)
+		_, _ = fmt.Fprintf(a.stdout, "  %s = %s (%s)\n", item.Key, item.Value, item.Source)
 	}
 }
 
@@ -2271,39 +2271,39 @@ func (a *App) renderAskPreview(preview *AskPreview, jsonOut bool) {
 		_ = a.writeJSON(preview)
 		return
 	}
-	fmt.Fprintf(a.stdout, "provider: %s\n", preview.Provider)
-	fmt.Fprintf(a.stdout, "mode: %s\n", preview.Mode)
-	fmt.Fprintf(a.stdout, "rule set: %s\n", preview.RuleSet)
-	fmt.Fprintf(a.stdout, "context mode: %s\n", preview.ContextMode)
+	_, _ = fmt.Fprintf(a.stdout, "provider: %s\n", preview.Provider)
+	_, _ = fmt.Fprintf(a.stdout, "mode: %s\n", preview.Mode)
+	_, _ = fmt.Fprintf(a.stdout, "rule set: %s\n", preview.RuleSet)
+	_, _ = fmt.Fprintf(a.stdout, "context mode: %s\n", preview.ContextMode)
 	if preview.Model != "" {
-		fmt.Fprintf(a.stdout, "model: %s\n", preview.Model)
+		_, _ = fmt.Fprintf(a.stdout, "model: %s\n", preview.Model)
 	}
 	if preview.Effort != "" {
-		fmt.Fprintf(a.stdout, "effort: %s\n", preview.Effort)
+		_, _ = fmt.Fprintf(a.stdout, "effort: %s\n", preview.Effort)
 	}
-	fmt.Fprintf(a.stdout, "workspace root: %s\n", preview.WorkspaceRoot)
-	fmt.Fprintf(a.stdout, "allow outside git: %t\n", preview.AllowOutsideGit)
-	fmt.Fprintf(a.stdout, "auto-continue: %t\n", preview.AutoContinue)
-	fmt.Fprintf(a.stdout, "auto-continue limit: %d\n", preview.AutoContinueLimit)
-	fmt.Fprintf(a.stdout, "run timeout seconds: %d\n", preview.RunTimeoutSeconds)
-	fmt.Fprintf(a.stdout, "prompt bytes: %d\n", preview.PromptBytes)
-	fmt.Fprintf(a.stdout, "rules bytes: %d\n", preview.RulesBytes)
-	fmt.Fprintf(a.stdout, "context bytes: %d\n", preview.ContextBytes)
-	fmt.Fprintf(a.stdout, "compiled bytes: %d\n", preview.CompiledBytes)
-	fmt.Fprintf(a.stdout, "prompt hash: %s\n", preview.PromptHash)
+	_, _ = fmt.Fprintf(a.stdout, "workspace root: %s\n", preview.WorkspaceRoot)
+	_, _ = fmt.Fprintf(a.stdout, "allow outside git: %t\n", preview.AllowOutsideGit)
+	_, _ = fmt.Fprintf(a.stdout, "auto-continue: %t\n", preview.AutoContinue)
+	_, _ = fmt.Fprintf(a.stdout, "auto-continue limit: %d\n", preview.AutoContinueLimit)
+	_, _ = fmt.Fprintf(a.stdout, "run timeout seconds: %d\n", preview.RunTimeoutSeconds)
+	_, _ = fmt.Fprintf(a.stdout, "prompt bytes: %d\n", preview.PromptBytes)
+	_, _ = fmt.Fprintf(a.stdout, "rules bytes: %d\n", preview.RulesBytes)
+	_, _ = fmt.Fprintf(a.stdout, "context bytes: %d\n", preview.ContextBytes)
+	_, _ = fmt.Fprintf(a.stdout, "compiled bytes: %d\n", preview.CompiledBytes)
+	_, _ = fmt.Fprintf(a.stdout, "prompt hash: %s\n", preview.PromptHash)
 	if len(preview.NativeInstructions) > 0 {
-		fmt.Fprintf(a.stdout, "native instruction paths: %s\n", strings.Join(preview.NativeInstructions, ", "))
+		_, _ = fmt.Fprintf(a.stdout, "native instruction paths: %s\n", strings.Join(preview.NativeInstructions, ", "))
 	}
 	if len(preview.Warnings) > 0 {
-		fmt.Fprintln(a.stdout)
-		fmt.Fprintln(a.stdout, "warnings:")
+		_, _ = fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout, "warnings:")
 		for _, warning := range preview.Warnings {
-			fmt.Fprintf(a.stdout, "- %s\n", warning)
+			_, _ = fmt.Fprintf(a.stdout, "- %s\n", warning)
 		}
 	}
-	fmt.Fprintln(a.stdout)
-	fmt.Fprintln(a.stdout, "compiled prompt:")
-	fmt.Fprintln(a.stdout, preview.CompiledPrompt)
+	_, _ = fmt.Fprintln(a.stdout)
+	_, _ = fmt.Fprintln(a.stdout, "compiled prompt:")
+	_, _ = fmt.Fprintln(a.stdout, preview.CompiledPrompt)
 }
 
 func resolvedConfigEntries(resolved ResolvedConfig) []resolvedConfigEntry {

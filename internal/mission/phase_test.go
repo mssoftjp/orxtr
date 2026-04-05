@@ -51,7 +51,7 @@ func TestValidatePhases(t *testing.T) {
 				{
 					Name:              "review",
 					Prompt:            "Review the changes",
-					Mode:     schema.ModeInspect,
+					Mode:              schema.ModeInspect,
 					Inputs:            []string{"notes.md", "seed.md"},
 					Outputs:           []string{"review.md"},
 					Gate:              schema.PhaseGateConditional,
@@ -71,7 +71,7 @@ func TestValidatePhases(t *testing.T) {
 			Phases: []schema.Phase{{
 				Name:   "plan",
 				Prompt: "Write a plan",
-				Mode:     schema.ModeInspect,
+				Mode:   schema.ModeInspect,
 				Gate:   schema.PhaseGateQualityGate,
 			}},
 		}
@@ -93,7 +93,7 @@ func TestValidatePhases(t *testing.T) {
 			Phases: []schema.Phase{{
 				Name:   "plan",
 				Prompt: "Write a plan",
-				Mode:     schema.ModeInspect,
+				Mode:   schema.ModeInspect,
 				Gate:   schema.PhaseGateHumanApproval,
 			}},
 		}
@@ -121,7 +121,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:                "plan",
 					Prompt:              "a",
-					Mode:     schema.ModeInspect,
+					Mode:                schema.ModeInspect,
 					SavepointAutoAccept: boolPtr(false),
 				}},
 			},
@@ -134,7 +134,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:             "plan",
 					Prompt:           "a",
-					Mode:     schema.ModeInspect,
+					Mode:             schema.ModeInspect,
 					SavepointMessage: "checkpoint",
 				}},
 			},
@@ -147,7 +147,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:             "plan",
 					Prompt:           "a",
-					Mode:     schema.ModeInspect,
+					Mode:             schema.ModeInspect,
 					Savepoint:        true,
 					SavepointMessage: "   ",
 				}},
@@ -161,7 +161,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:                "plan",
 					Prompt:              "a",
-					Mode:     schema.ModeInspect,
+					Mode:                schema.ModeInspect,
 					Savepoint:           true,
 					SavepointAutoAccept: boolPtr(false),
 				}},
@@ -193,7 +193,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:       "plan",
 					Prompt:     "a",
-					Mode:     schema.ModeInspect,
+					Mode:       schema.ModeInspect,
 					Checkpoint: &schema.CheckpointPolicy{OnFilePatterns: []string{"["}},
 				}},
 			},
@@ -216,7 +216,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:   "plan",
 					Prompt: "a",
-					Mode:     schema.ModeInspect,
+					Mode:   schema.ModeInspect,
 				}},
 			},
 			wantErr: "mode must be self, cross, or gate",
@@ -228,7 +228,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:   "plan",
 					Prompt: "a",
-					Mode:     schema.ModeInspect,
+					Mode:   schema.ModeInspect,
 					Drift: &schema.DriftPolicy{
 						Gates: []schema.DriftGate{{Name: "scope"}},
 					},
@@ -457,7 +457,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:        "plan",
 					Prompt:      "a",
-					Mode:     schema.ModeInspect,
+					Mode:        schema.ModeInspect,
 					Outputs:     []string{"plan.md"},
 					Gate:        schema.PhaseGateConditional,
 					GateCommand: "test -s .orxtr/artifacts/plan.md",
@@ -472,7 +472,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:        "plan",
 					Prompt:      "a",
-					Mode:     schema.ModeInspect,
+					Mode:        schema.ModeInspect,
 					Outputs:     []string{"plan.md"},
 					Gate:        schema.PhaseGateConditional,
 					GateCommand: "test -s .orxtr/runtime/missions/mr_123/artifacts/plan.md",
@@ -487,7 +487,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:        "plan",
 					Prompt:      "a",
-					Mode:     schema.ModeInspect,
+					Mode:        schema.ModeInspect,
 					Outputs:     []string{"plan.md"},
 					Gate:        schema.PhaseGateConditional,
 					GateCommand: "find .orxtr/artifacts/ -type f",
@@ -502,7 +502,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:        "plan",
 					Prompt:      "a",
-					Mode:     schema.ModeInspect,
+					Mode:        schema.ModeInspect,
 					Outputs:     []string{"plan.md"},
 					Gate:        schema.PhaseGateConditional,
 					GateCommand: "find .orxtr/runtime/missions/ -type f",
@@ -517,7 +517,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:        "plan",
 					Prompt:      "a",
-					Mode:     schema.ModeInspect,
+					Mode:        schema.ModeInspect,
 					Outputs:     []string{"plan.md"},
 					Gate:        schema.PhaseGateConditional,
 					GateCommand: "ls .orxtr/runtime/missions/${MR}/artifacts/",
@@ -532,7 +532,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:        "plan",
 					Prompt:      "a",
-					Mode:     schema.ModeInspect,
+					Mode:        schema.ModeInspect,
 					Inputs:      []string{"plan.md"},
 					Gate:        schema.PhaseGateConditional,
 					GateCommand: "grep -q {{artifact:plan.md}} summary.txt",
@@ -547,7 +547,7 @@ func TestValidatePhases(t *testing.T) {
 				Phases: []schema.Phase{{
 					Name:        "plan",
 					Prompt:      "a",
-					Mode:     schema.ModeInspect,
+					Mode:        schema.ModeInspect,
 					Outputs:     []string{"plan.md"},
 					Gate:        schema.PhaseGateConditional,
 					GateCommand: "test -s '{{artifact_path:review.md}}'",
@@ -963,7 +963,7 @@ func TestBuildPhasePromptIncludesMissionLevelTaskBoundaryMarkerInstruction(t *te
 
 func TestResolveArtifactAndWriteRunArtifact(t *testing.T) {
 	store := openMissionTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()

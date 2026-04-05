@@ -16,7 +16,7 @@ import (
 func TestPrepareRunBranches(t *testing.T) {
 	now := time.Date(2026, 3, 20, 1, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_prepare_branch",
@@ -188,7 +188,7 @@ func TestPrepareAskAndContinueBranchErrors(t *testing.T) {
 		}
 
 		store := openStore()
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		persistRunForOrchestrationTest(t, store, workspace, &schema.RunRecord{
 			RunID:         "run_existing",
 			WorkspaceID:   workspace.WorkspaceID,
@@ -226,7 +226,7 @@ func TestPrepareAskAndContinueBranchErrors(t *testing.T) {
 
 	t.Run("prepare continue exercises lookup and planner failures", func(t *testing.T) {
 		store := openTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		target := &schema.RunRecord{
 			RunID:               "run_continue_branch",
 			WorkspaceID:         workspace.WorkspaceID,
@@ -303,7 +303,7 @@ func TestPrepareAskAndContinueBranchErrors(t *testing.T) {
 func TestPrepareAutoContinueAndExecuteRunChainBranches(t *testing.T) {
 	now := time.Date(2026, 3, 20, 3, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	target := &schema.RunRecord{
 		RunID:               "run_auto_branch",

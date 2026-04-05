@@ -83,7 +83,7 @@ func TestFSAndHookMoreCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CreateTemp(lock): %v", err)
 		}
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 		closeLock, _ := fsutil.NewFileLock(&stubLockFile{fd: file.Fd(), closeErr: errors.New("close failed")})
 		if err := closeLock.Close(); err == nil {
 			t.Fatal("Close(close fail) expected error")
@@ -316,7 +316,7 @@ func TestAppAttachAndExecutionMoreCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {
 			t.Fatalf("ResolveWorkspace(): %v", err)
@@ -472,7 +472,9 @@ func TestAppAttachAndExecutionMoreCoverage(t *testing.T) {
 		if _, _, err := app.prepareAndRunContinue(context.Background(), continueOptions{RunID: run.RunID, Prompt: "resume"}); ErrorCode(err) != CodeRunNotResumable {
 			t.Fatalf("prepareAndRunContinue(no session) code = %q, want %q", ErrorCode(err), CodeRunNotResumable)
 		}
-		store.Close()
+		if err := store.Close(); err != nil {
+			t.Fatalf("store.Close(): %v", err)
+		}
 
 		_ = os.RemoveAll(stateRoot)
 		if err := os.WriteFile(stateRoot, []byte("blocked"), 0o600); err != nil {

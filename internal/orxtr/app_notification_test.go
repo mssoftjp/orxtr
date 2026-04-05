@@ -27,7 +27,7 @@ func TestDetachedNotificationPlanForEscalation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_notify_escalated",
@@ -93,7 +93,7 @@ func TestNotifyDetachedRunExecutesHookAndWritesEvent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_notify_success",
@@ -168,7 +168,7 @@ func TestNotifyDetachedRunFailureWritesEvent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_notify_failure",

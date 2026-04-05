@@ -75,7 +75,7 @@ func openTestStore(t *testing.T, now time.Time) *storepkg.Store {
 func TestPrepareRun(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -162,7 +162,7 @@ func TestPrepareRun(t *testing.T) {
 func TestPrepareRunBindsResultRecoveryPath(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 5, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -208,7 +208,7 @@ func TestPrepareRunBindsResultRecoveryPath(t *testing.T) {
 func TestPrepareRunSanitizesMissionControlPathsFromGitContext(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 10, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	missionPath := filepath.Join(workspaceRoot, "mission.toml")
@@ -228,7 +228,7 @@ func TestPrepareRunSanitizesMissionControlPathsFromGitContext(t *testing.T) {
 		Modified:  []string{"mission.toml"},
 		Untracked: []string{".orxtr/local.toml", ".orxtr/artifacts/index.html", ".orxtr/runtime/missions/mr_1/artifacts/index.html"},
 		FileHashes: map[string]string{
-			"mission.toml":              "hash-mission",
+			"mission.toml":                "hash-mission",
 			".orxtr/local.toml":           "hash-local",
 			".orxtr/artifacts/index.html": "hash-artifact",
 			".orxtr/runtime/missions/mr_1/artifacts/index.html": "hash-runtime",
@@ -307,7 +307,7 @@ func TestPrepareRunSanitizesMissionControlPathsFromGitContext(t *testing.T) {
 func TestPrepareRunWithMission(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 30, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -398,7 +398,7 @@ failure_action = "retry"
 func TestPrepareRunWithMissionAwarePrompt(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 45, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -449,7 +449,7 @@ func TestPrepareRunWithMissionAwarePrompt(t *testing.T) {
 func TestPreviewRunBuildsPreviewWithoutPersistingRun(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 47, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -506,7 +506,7 @@ func TestPreviewRunBuildsPreviewWithoutPersistingRun(t *testing.T) {
 func TestPrepareRunPersistsPromptPreparedEvent(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 50, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -558,7 +558,7 @@ func TestPrepareRunPersistsPromptPreparedEvent(t *testing.T) {
 func TestPrepareRunFailsWhenMissionSnapshotCannotBePersisted(t *testing.T) {
 	now := time.Date(2026, 3, 18, 14, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -612,7 +612,7 @@ func TestPrepareRunFailsWhenMissionSnapshotCannotBePersisted(t *testing.T) {
 func TestPrepareRunResolvesRelativeMissionPathAgainstInvocationCWD(t *testing.T) {
 	now := time.Date(2026, 3, 18, 13, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	invocationCWD := filepath.Join(workspaceRoot, "subdir")
@@ -666,7 +666,7 @@ func TestPrepareRunResolvesRelativeMissionPathAgainstInvocationCWD(t *testing.T)
 
 func TestPrepareRunEmptyPrompt(t *testing.T) {
 	store := openTestStore(t, time.Unix(0, 0).UTC())
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	_, _, err := PrepareRun(context.Background(), store, PrepareDeps{}, schema.Config{}, schema.WorkspaceInfo{}, PrepareInput{})
 	if err == nil || err.Error() == "" {
@@ -677,7 +677,7 @@ func TestPrepareRunEmptyPrompt(t *testing.T) {
 func TestPrepareRunContinuationDoesNotPersistSynthesizedPromptAsOriginal(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 1, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceRoot: "/tmp/workspace",
@@ -951,7 +951,7 @@ func TestPrepareAutoContinueUsesDeltaProfileForPhasedMission(t *testing.T) {
 func TestPrepareRunSanitizePreparedGitContextPreservesLeanInspectShape(t *testing.T) {
 	now := time.Date(2026, 3, 18, 12, 40, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	workspace := schema.WorkspaceInfo{
@@ -1016,7 +1016,7 @@ func TestPrepareRunSanitizePreparedGitContextPreservesLeanInspectShape(t *testin
 func TestExecuteRunChain(t *testing.T) {
 	now := time.Date(2026, 3, 18, 14, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_chain", WorkspaceRoot: "/tmp/ws_chain"}

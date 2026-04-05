@@ -14,7 +14,7 @@ func (a *App) superviseMissionRun(ctx context.Context, missionRunID string) erro
 	if err != nil {
 		return err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun, err := store.GetMissionRun(ctx, missionRunID)
 	if err != nil {

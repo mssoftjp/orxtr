@@ -106,12 +106,12 @@ func TestCodexHandleWaitFallbackAndSinkError(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.OpenFile(filepath.Join(t.TempDir(), "stderr.log"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 
 		handle := &CodexHandle{RawFile: rawFile, StderrFile: stderrFile, Done: make(chan struct{})}
 		handle.Wg.Add(1)
@@ -145,7 +145,7 @@ func TestCodexHandleWaitFallbackAndSinkError(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 
 		cmd := exec.Command("/bin/sh", "-c", "sleep 30")
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -193,12 +193,12 @@ func TestCodexHandleWaitFallbackAndSinkError(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.OpenFile(filepath.Join(dir, "stderr.log"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 		resultPath := filepath.Join(dir, "result.json")
 		lines := []string{
 			"{\"type\":\"thread.started\",\"thread_id\":\"thread-1\"}",
@@ -246,12 +246,12 @@ func TestCodexHandleWaitFallbackAndSinkError(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.OpenFile(filepath.Join(dir, "stderr.log"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 		resultPath := filepath.Join(dir, "result.json")
 		line := "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"{\\\"task_state\\\":\\\"done\\\",\\\"summary_md\\\":\\\"partial\\\",\\\"next_action\\\":\\\"none\\\",\\\"questions\\\":[],\\\"warnings\\\":[]}\"}}\n"
 		if _, err := rawFile.WriteString(line); err != nil {

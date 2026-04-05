@@ -129,7 +129,7 @@ func TestExecutePreparedRunDependencyBranches(t *testing.T) {
 func TestExecutePreparedRunContinuationAndFlags(t *testing.T) {
 	now := time.Date(2026, 3, 19, 9, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace := schema.WorkspaceInfo{
 		WorkspaceID:   "ws_supervision_resume",
@@ -253,7 +253,7 @@ func TestExecutePreparedRunEarlyFailureBranches(t *testing.T) {
 
 	t.Run("provider factory failure", func(t *testing.T) {
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := newRun("run_provider_fail")
 		run.WorkspaceRoot = filepath.Join(t.TempDir(), "workspace-provider")
 		if err := store.EnsureWorkspace(context.Background(), schema.WorkspaceInfo{WorkspaceID: run.WorkspaceID, WorkspaceRoot: run.WorkspaceRoot}); err != nil {
@@ -282,7 +282,7 @@ func TestExecutePreparedRunEarlyFailureBranches(t *testing.T) {
 
 	t.Run("write supervisor pid failure", func(t *testing.T) {
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := newRun("run_supervisor_pid_fail")
 		run.WorkspaceRoot = filepath.Join(t.TempDir(), "workspace-write")
 		if err := store.EnsureWorkspace(context.Background(), schema.WorkspaceInfo{WorkspaceID: run.WorkspaceID, WorkspaceRoot: run.WorkspaceRoot}); err != nil {
@@ -317,7 +317,7 @@ func TestExecutePreparedRunEarlyFailureBranches(t *testing.T) {
 
 	t.Run("provider start failure finalizes run", func(t *testing.T) {
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := newRun("run_provider_start_fail")
 		run.WorkspaceRoot = filepath.Join(t.TempDir(), "workspace-start")
 		if err := store.EnsureWorkspace(context.Background(), schema.WorkspaceInfo{WorkspaceID: run.WorkspaceID, WorkspaceRoot: run.WorkspaceRoot}); err != nil {
@@ -371,7 +371,7 @@ func TestEmitStateTransitionEventsAndSuperviseErrors(t *testing.T) {
 	t.Run("emit transitions and terminal helper", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 9, 30, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:         "run_emit_events",
@@ -410,7 +410,7 @@ func TestEmitStateTransitionEventsAndSuperviseErrors(t *testing.T) {
 	t.Run("emit transitions no-op", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 9, 40, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:         "run_emit_noop",
@@ -441,7 +441,7 @@ func TestEmitStateTransitionEventsAndSuperviseErrors(t *testing.T) {
 		store := openSupervisionTestStoreWithDepsAtRoot(t, t.TempDir(), now, func(deps *storepkg.Dependencies) {
 			deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer { return failingWriter{} }
 		})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:         "run_emit_fail",
@@ -477,7 +477,7 @@ func TestEmitStateTransitionEventsAndSuperviseErrors(t *testing.T) {
 
 	t.Run("supervise run missing run", func(t *testing.T) {
 		store := openSupervisionTestStore(t, time.Date(2026, 3, 19, 9, 50, 0, 0, time.UTC))
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		if err := SuperviseRun(context.Background(), "run_missing", SuperviseDeps{
 			OpenStore: func() (*storepkg.Store, error) { return store, nil },
 			ExecuteRunChain: func(context.Context, *storepkg.Store, *schema.RunRecord) (*schema.RunRecord, error) {
@@ -491,7 +491,7 @@ func TestEmitStateTransitionEventsAndSuperviseErrors(t *testing.T) {
 	t.Run("supervise run chain failure", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 10, 0, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		run := &schema.RunRecord{
 			RunID:         "run_supervise_fail",
 			WorkspaceID:   "ws_supervise_fail",

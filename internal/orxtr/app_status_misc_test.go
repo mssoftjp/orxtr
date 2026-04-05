@@ -27,7 +27,7 @@ func TestRunCancelSucceedsWhenRunTransitionsToInterrupted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	sleepCmd := exec.Command("sleep", "30")
 	if err := sleepCmd.Start(); err != nil {
 		t.Fatalf("sleepCmd.Start(): %v", err)
@@ -93,7 +93,7 @@ func TestRunStatusUsesCurrentWorkspaceTextOutput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_status_default",
@@ -145,7 +145,7 @@ func TestRunShowReadsEventsAndStderrFromCurrentWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_default",
@@ -200,7 +200,7 @@ func TestRunShowEventsWatchTailsUntilRunBecomesTerminal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_watch",
@@ -272,7 +272,7 @@ func TestRunShowEventsWatchFollowTransitionsToContinuedRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	parent := &RunRecord{
 		RunID:         "run_watch_follow_parent",
@@ -390,7 +390,7 @@ func TestRunRunsActiveFiltersTerminalRuns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	active := &RunRecord{
 		RunID:         "run_active_only",
@@ -465,7 +465,7 @@ func TestRunRunsActiveSkipsRecoveredTerminalRowsAndStillFillsLimit(t *testing.T)
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := mustWorkspaceID(t, workspaceRoot)
 	now := time.Now().UTC()
@@ -559,7 +559,7 @@ func TestRunRunsActiveHonorsLimitAfterFiltering(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := mustWorkspaceID(t, workspaceRoot)
 	now := time.Now().UTC()
@@ -660,7 +660,7 @@ func TestRunShowDisplaysObservedAndUnreportedProviderSettings(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	codexRun := &RunRecord{
 		RunID:         "run_show_codex_defaults",
@@ -739,7 +739,7 @@ func TestRunShowEnrichesCodexObservedMetadataFromSessionLog(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:             "run_show_codex_enriched",
@@ -826,7 +826,7 @@ func TestRunShowDecisionsFollowReadsWholeChain(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := mustWorkspaceID(t, workspaceRoot)
 	parent := &RunRecord{
@@ -931,7 +931,7 @@ func TestRunShowDisplaysEvaluatorSection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_evaluator",
@@ -1029,7 +1029,7 @@ func TestRunShowDecisionsDisplaysAutoResponseResolution(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_auto_response_resolution",
@@ -1094,7 +1094,7 @@ func TestRunStatusDisplaysTokenBudget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:                "run_token_budget",
@@ -1153,7 +1153,7 @@ func TestRunStatusDisplaysPendingTokenBudget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:                "run_token_budget_pending",
@@ -1205,7 +1205,7 @@ func TestRunShowDecisionsDisplaysEvaluatorMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_decisions_evaluator",
@@ -1296,7 +1296,7 @@ failure_action = "retry"
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := mustWorkspaceID(t, workspaceRoot)
 	run := &RunRecord{
@@ -1396,7 +1396,7 @@ func TestRunRunsListsCurrentWorkspaceRuns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := mustWorkspaceID(t, workspaceRoot)
 	otherID := mustWorkspaceID(t, otherRoot)
@@ -1518,7 +1518,7 @@ func TestRunRunsAllJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := mustWorkspaceID(t, workspaceRoot)
 	otherID := mustWorkspaceID(t, otherRoot)
@@ -1600,7 +1600,7 @@ func TestRunShowFollowDisplaysStandaloneChainAndCompactArtifacts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_follow_single",
@@ -1653,7 +1653,7 @@ func TestRunShowDisplaysStderrTailForRetryableRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_retryable",
@@ -1708,7 +1708,7 @@ func TestRunCancelForcesTimeoutWhenRunRemainsActive(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	sleepCmd := exec.Command("sleep", "30")
 	if err := sleepCmd.Start(); err != nil {
@@ -1773,7 +1773,7 @@ func TestRunShowRetryableWithObservedWorkProductGuidance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &RunRecord{
 		RunID:         "run_show_partial_retryable",

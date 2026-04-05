@@ -25,7 +25,7 @@ func (a *App) enrichRunObservedProviderMetadata(ctx context.Context, store *Stor
 	if err != nil {
 		return run
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	thread, err := client.ReadThread(ctx, run.ProviderSessionID)
 	if err != nil || strings.TrimSpace(thread.Path) == "" {

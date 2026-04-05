@@ -46,12 +46,12 @@ func spawnDetachedMissionSupervisor(missionRunID string, deps missionDetachSpawn
 	if err != nil {
 		return Wrap(CodeInternal, "open /dev/null", err)
 	}
-	defer devNull.Close()
+	defer func() { _ = devNull.Close() }()
 	ackReader, ackWriter, err := deps.Pipe()
 	if err != nil {
 		return Wrap(CodeInternal, "open detached mission startup ack pipe", err)
 	}
-	defer ackReader.Close()
+	defer func() { _ = ackReader.Close() }()
 
 	cmd := deps.Command(exe, "internal", "mission-supervise", missionRunID)
 	cmd.Stdout = devNull
@@ -129,7 +129,7 @@ func missionDetachSpawnDeps() missionDetachSpawnConfig {
 			if err != nil {
 				return nil, err
 			}
-			defer store.Close()
+			defer func() { _ = store.Close() }()
 			return store.GetMissionRun(ctx, missionRunID)
 		},
 		Sleep: timeSleep,

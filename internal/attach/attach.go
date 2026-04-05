@@ -32,11 +32,11 @@ type SessionInfo struct {
 // Prompt builds a synthetic prompt describing the session import.
 func Prompt(providerName, sessionID string, thread *appserver.Thread) string {
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf(
+	_, _ = fmt.Fprintf(&b,
 		"Attach the existing %s session %q to orxtr management.\nThis is an internal synthetic prompt used only to persist an imported session.\n",
 		providerName,
 		sessionID,
-	))
+	)
 	if thread == nil {
 		return b.String()
 	}

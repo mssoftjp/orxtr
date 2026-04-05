@@ -106,12 +106,12 @@ func TestProviderReadStdoutBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.OpenFile(filepath.Join(t.TempDir(), "codex.stderr"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 		handle := &codexHandle{RawFile: rawFile, StderrFile: stderrFile}
 		handle.Wg.Add(1)
 		events := 0
@@ -132,12 +132,12 @@ func TestProviderReadStdoutBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("OpenFile(raw): %v", err)
 		}
-		defer rawFile.Close()
+		defer func() { _ = rawFile.Close() }()
 		stderrFile, err := os.OpenFile(filepath.Join(t.TempDir(), "claude.stderr"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			t.Fatalf("OpenFile(stderr): %v", err)
 		}
-		defer stderrFile.Close()
+		defer func() { _ = stderrFile.Close() }()
 		blocker := filepath.Join(t.TempDir(), "blocker")
 		if err := os.WriteFile(blocker, []byte("not-a-directory"), 0o600); err != nil {
 			t.Fatalf("WriteFile(blocker): %v", err)

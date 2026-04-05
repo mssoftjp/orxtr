@@ -37,7 +37,7 @@ func TestRunStatusUsesLatestWorkspaceRunAndPlainOutput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
 		t.Fatalf("ResolveWorkspace(): %v", err)
@@ -87,7 +87,7 @@ func TestRunShowOutputsJSONEventsAndStderr(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
 		t.Fatalf("ResolveWorkspace(): %v", err)
@@ -187,7 +187,7 @@ func TestRunCancelReturnsZeroWhenRunTransitionsInterrupted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
 		t.Fatalf("ResolveWorkspace(): %v", err)
@@ -266,7 +266,7 @@ func TestRunCancelRecoversInterruptedRunAfterSignal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	workspace, err := ResolveWorkspace(workspaceRoot, true)
 	if err != nil {
 		t.Fatalf("ResolveWorkspace(): %v", err)
@@ -339,7 +339,7 @@ func TestSpawnDetachedSupervisorExecutesPreparedRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	app := NewApp(io.Discard, io.Discard)
 	cfg := DefaultConfig()

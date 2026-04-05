@@ -45,7 +45,7 @@ func basePrepareDepsForAttachTest(store *storepkg.Store, bootstrap, workspace sc
 func TestPrepareAdditionalErrorBranches(t *testing.T) {
 	now := time.Date(2026, 3, 19, 10, 0, 0, 0, time.UTC)
 	store := openAttachTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	bootstrap := schema.WorkspaceInfo{
 		WorkspaceRoot: filepath.Join(t.TempDir(), "bootstrap"),
@@ -166,7 +166,7 @@ func TestPrepareAdditionalErrorBranches(t *testing.T) {
 func TestFinalizeWithoutStateTransitions(t *testing.T) {
 	now := time.Date(2026, 3, 19, 10, 30, 0, 0, time.UTC)
 	store := openAttachTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{
 		RunID:             "run_attach_finalize_same_state",
@@ -206,7 +206,7 @@ func TestFinalizeWithoutStateTransitions(t *testing.T) {
 func TestPrepareConfigAndWarningBranches(t *testing.T) {
 	now := time.Date(2026, 3, 19, 11, 0, 0, 0, time.UTC)
 	store := openAttachTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	bootstrap := schema.WorkspaceInfo{
 		WorkspaceRoot: filepath.Join(t.TempDir(), "bootstrap"),
@@ -337,7 +337,7 @@ func TestPrepareConfigAndWarningBranches(t *testing.T) {
 
 	t.Run("get run failure after finalize", func(t *testing.T) {
 		localStore := openAttachTestStore(t, now)
-		defer localStore.Close()
+		defer func() { _ = localStore.Close() }()
 		runID := "run_attach_getrun_failure"
 		run, warnings, err := Prepare(context.Background(), Options{
 			SessionID:       "session-11",

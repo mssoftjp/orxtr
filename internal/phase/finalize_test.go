@@ -73,7 +73,7 @@ func openFinalizeTestStore(t *testing.T, now time.Time) *storepkg.Store {
 func TestFinalizePhaseRunResolvesContinuationLeaf(t *testing.T) {
 	now := time.Date(2026, 4, 1, 16, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{WorkspaceID: "ws_finalize_leaf", WorkspaceRoot: "/tmp/ws_finalize_leaf"}
@@ -178,7 +178,7 @@ func TestIsTerminalMissionStatusIncludesPausedStates(t *testing.T) {
 func TestPersistMissionRunStateMaterializesReportForPausedMission(t *testing.T) {
 	now := time.Date(2026, 4, 3, 2, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -224,7 +224,7 @@ func TestPersistMissionRunStateMaterializesReportForPausedMission(t *testing.T) 
 func TestFinalizePhaseRunCapturesArtifactsBeforePause(t *testing.T) {
 	now := time.Date(2026, 4, 1, 17, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -347,7 +347,7 @@ func TestFinalizePhaseRunCapturesArtifactsBeforePause(t *testing.T) {
 func TestFinalizePhaseRunPausesWhenDeclaredOutputsMissing(t *testing.T) {
 	now := time.Date(2026, 4, 1, 18, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -450,7 +450,7 @@ func TestFinalizePhaseRunPausesWhenDeclaredOutputsMissing(t *testing.T) {
 func TestFinalizePhaseRunIgnoresStaleWorkspaceArtifactsFromEarlierAttempts(t *testing.T) {
 	now := time.Date(2026, 4, 1, 19, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -553,7 +553,7 @@ func TestFinalizePhaseRunIgnoresStaleWorkspaceArtifactsFromEarlierAttempts(t *te
 func TestFinalizePhaseRunIgnoresFreshLegacyWorkspaceArtifactsForManifestBackedRuns(t *testing.T) {
 	now := time.Date(2026, 4, 1, 19, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -653,7 +653,7 @@ func TestFinalizePhaseRunIgnoresFreshLegacyWorkspaceArtifactsForManifestBackedRu
 
 func TestPersistMissionArtifactManifestTracksLatestProducerWithoutRemovingOlderRunCopies(t *testing.T) {
 	store := openFinalizeTestStore(t, time.Date(2026, 4, 1, 20, 0, 0, 0, time.UTC))
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -711,7 +711,7 @@ func TestPersistMissionArtifactManifestTracksLatestProducerWithoutRemovingOlderR
 func TestFinalizePhaseRunSchedulesFailureTriageRetry(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -928,7 +928,7 @@ func TestFinalizePhaseRunSchedulesFailureTriageRetry(t *testing.T) {
 func TestFinalizePhaseRunPausesWhenFailureTriageRetryIsUnavailable(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 30, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{
@@ -1046,7 +1046,7 @@ func TestFinalizePhaseRunPausesWhenFailureTriageRetryIsUnavailable(t *testing.T)
 func TestFinalizePhaseRunPausesWhenMissionBudgetBlocksFailureTriageRetry(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 35, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := schema.WorkspaceInfo{
@@ -1166,7 +1166,7 @@ func TestFinalizePhaseRunPausesWhenMissionBudgetBlocksFailureTriageRetry(t *test
 func TestFinalizePhaseRunRetriesDeterministicTransientFailureWithoutEvaluator(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 45, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1301,7 +1301,7 @@ func TestFinalizePhaseRunRetriesDeterministicTransientFailureWithoutEvaluator(t 
 func TestFinalizePhaseRunRetriesInterruptedMissingResultWithoutEvaluator(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 50, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -1440,7 +1440,7 @@ func TestFinalizePhaseRunRetriesInterruptedMissingResultWithoutEvaluator(t *test
 func TestFinalizePhaseRunSkipsFailureTriageForDeterministicMissingOutputs(t *testing.T) {
 	now := time.Date(2026, 4, 2, 10, 0, 0, 0, time.UTC)
 	store := openFinalizeTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()

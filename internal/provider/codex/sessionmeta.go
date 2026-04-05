@@ -27,7 +27,7 @@ func ReadObservedSettingsForRun(sessionPath string, run *schema.RunRecord) (Obse
 	if err != nil {
 		return ObservedSettings{}, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	targetStart, hasStart := parseObservedSettingTime(run.StartedAt)
 	if !hasStart {

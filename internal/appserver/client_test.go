@@ -118,7 +118,11 @@ func TestCodexClientLifecycleAndFactory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewCodexClient(): %v", err)
 	}
-	defer client.Close()
+	t.Cleanup(func() {
+		if err := client.Close(); err != nil {
+			t.Errorf("client.Close(): %v", err)
+		}
+	})
 
 	thread, err := client.ReadThread(context.Background(), "thread-123")
 	if err != nil {
@@ -172,7 +176,11 @@ func TestCodexClientErrorBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewCodexClient(): %v", err)
 	}
-	defer client.Close()
+	t.Cleanup(func() {
+		if err := client.Close(); err != nil {
+			t.Errorf("client.Close(): %v", err)
+		}
+	})
 
 	if _, err := client.ReadThread(context.Background(), "missing"); errs.Code(err) != errs.CodeRunNotFound {
 		t.Fatalf("ReadThread(missing) code = %q, want %q", errs.Code(err), errs.CodeRunNotFound)

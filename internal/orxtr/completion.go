@@ -19,16 +19,16 @@ func (a *App) runCompletion(args []string) int {
 	}
 	switch args[0] {
 	case "zsh":
-		fmt.Fprint(a.stdout, zshCompletion)
+		_, _ = fmt.Fprint(a.stdout, zshCompletion)
 		return 0
 	case "bash":
-		fmt.Fprint(a.stdout, bashCompletion)
+		_, _ = fmt.Fprint(a.stdout, bashCompletion)
 		return 0
 	case "fish":
-		fmt.Fprint(a.stdout, fishCompletion)
+		_, _ = fmt.Fprint(a.stdout, fishCompletion)
 		return 0
 	default:
-		fmt.Fprintf(a.stderr, "unsupported shell: %s (use zsh, bash, or fish)\n", args[0])
+		_, _ = fmt.Fprintf(a.stderr, "unsupported shell: %s (use zsh, bash, or fish)\n", args[0])
 		return 40
 	}
 }

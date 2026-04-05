@@ -18,7 +18,7 @@ import (
 
 func TestPauseMissionDriftPersistsWorkspaceRuntimeStateWhenStateRootMirrorFails(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -70,7 +70,7 @@ func TestPauseMissionDriftPersistsWorkspaceRuntimeStateWhenStateRootMirrorFails(
 
 func TestHandleDriftAfterRunStoresStructuredAutoCorrection(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -185,7 +185,7 @@ func TestHandleDriftAfterRunStoresStructuredAutoCorrection(t *testing.T) {
 
 func TestHandleDriftAfterRunIgnoresFailedEvaluatorRun(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()
@@ -340,7 +340,7 @@ func TestHandleDriftAfterRunIgnoresFailedEvaluatorRun(t *testing.T) {
 
 func TestHandleDriftAfterRunFallsBackOnInvalidEvaluatorJSON(t *testing.T) {
 	store := openPhaseTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspaceRoot := t.TempDir()

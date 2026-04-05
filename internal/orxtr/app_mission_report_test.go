@@ -38,7 +38,7 @@ outputs = ["review.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := WorkspaceInfo{
@@ -272,7 +272,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := WorkspaceInfo{
@@ -366,7 +366,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := WorkspaceInfo{
@@ -463,7 +463,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	workspace := WorkspaceInfo{
@@ -553,7 +553,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	now := time.Date(2026, 4, 3, 1, 0, 0, 0, time.UTC)
@@ -637,7 +637,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	now := time.Date(2026, 4, 3, 1, 5, 0, 0, time.UTC)
@@ -694,7 +694,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	now := time.Date(2026, 4, 3, 1, 10, 0, 0, time.UTC)
@@ -761,7 +761,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	now := time.Date(2026, 4, 3, 1, 15, 0, 0, time.UTC)
@@ -825,7 +825,7 @@ outputs = ["plan.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	now := time.Date(2026, 4, 3, 1, 20, 0, 0, time.UTC)
@@ -882,7 +882,7 @@ outputs = ["impl.md"]
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	ctx := context.Background()
 	now := time.Date(2026, 4, 3, 1, 25, 0, 0, time.UTC)

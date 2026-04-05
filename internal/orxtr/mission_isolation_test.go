@@ -61,7 +61,7 @@ func TestSweepMissionRepoWorktreesCleansOrphanTrialWorktrees(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -102,7 +102,7 @@ func TestIsolatedManagedPathsUseWorkspaceSegmentFallback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	if got := isolatedMissionExecutionRoot(store, "", "mr_test"); got != filepath.Join(store.Root(), "worktrees", "workspace", "mr_test") {
 		t.Fatalf("isolatedMissionExecutionRoot() = %q", got)
@@ -136,7 +136,7 @@ func TestRemoveMissionTrialWorktreeUsesWorkspaceSegmentFallback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	trialRoot := filepath.Join(store.Root(), "trial-worktrees", "workspace", "mr_trial-001")
 	if err := os.MkdirAll(filepath.Dir(trialRoot), 0o700); err != nil {
@@ -194,7 +194,7 @@ func TestResolveMissionStartExecutionPlanProjectsNodeModulesIntoExecutionWorktre
 	if err != nil {
 		t.Fatalf("openStore(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {
@@ -294,7 +294,7 @@ func TestSweepMissionRepoWorktreesKeepsActiveLeasedTrialWorktrees(t *testing.T) 
 	if err != nil {
 		t.Fatalf("store.Open(): %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := ResolveWorkspace(sourceRoot, false)
 	if err != nil {

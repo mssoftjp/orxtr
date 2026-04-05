@@ -17,7 +17,7 @@ func TestRecoverRunForRead(t *testing.T) {
 	t.Run("recovers active run when config load falls back", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 9, 55, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_read_fallback",
@@ -75,7 +75,7 @@ func TestRecoverRunForRead(t *testing.T) {
 	t.Run("recovers active run and persists recovery events", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 10, 0, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_read_recover",
@@ -148,7 +148,7 @@ func TestRecoverRunForRead(t *testing.T) {
 	t.Run("marks stale run and persists transition", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 10, 5, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_read_stalled",
@@ -210,7 +210,7 @@ func TestRecoverRunForRead(t *testing.T) {
 	t.Run("leaves active run unchanged when nothing transitions", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 10, 7, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_read_unchanged",
@@ -255,7 +255,7 @@ func TestRecoverRunForRead(t *testing.T) {
 	t.Run("returns append and upsert failures for recovered and stalled runs", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 10, 10, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_read_errors",
@@ -380,7 +380,7 @@ func TestFollowRunChain(t *testing.T) {
 	t.Run("returns leaf run after recovering descendants", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 11, 0, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_follow_chain",
@@ -454,7 +454,7 @@ func TestFollowRunChain(t *testing.T) {
 	t.Run("rejects continuation cycles", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 11, 5, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_follow_cycle",
@@ -510,7 +510,7 @@ func TestFollowRunChain(t *testing.T) {
 	t.Run("returns missing child error", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 11, 10, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_follow_missing",
@@ -551,7 +551,7 @@ func TestFollowRunChain(t *testing.T) {
 	t.Run("returns recovery error from descendant run", func(t *testing.T) {
 		now := time.Date(2026, 3, 19, 11, 15, 0, 0, time.UTC)
 		store := openSupervisionTestStore(t, now)
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{
 			WorkspaceID:   "ws_follow_recover_error",

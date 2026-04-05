@@ -116,7 +116,7 @@ func createAttachedPreparedRun(t *testing.T, s *storepkg.Store, run *schema.RunR
 func TestFinalizeSuccess(t *testing.T) {
 	now := time.Date(2026, 3, 19, 6, 0, 0, 0, time.UTC)
 	store := openAttachTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{
 		RunID:             "run_attach_finalize",
@@ -186,7 +186,7 @@ func TestFinalizeSuccess(t *testing.T) {
 func TestFinalizeFailures(t *testing.T) {
 	now := time.Date(2026, 3, 19, 6, 30, 0, 0, time.UTC)
 	store := openAttachTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{
 		RunID:             "run_attach_finalize_fail",
@@ -232,7 +232,7 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 	t.Run("run attached event failure", func(t *testing.T) {
 		root := t.TempDir()
 		baseStore := openAttachTestStoreWithDepsAtRoot(t, root, now, nil)
-		defer baseStore.Close()
+		defer func() { _ = baseStore.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:             "run_attach_finalize_event_fail",
@@ -271,7 +271,7 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 	t.Run("state transition event failure", func(t *testing.T) {
 		root := t.TempDir()
 		baseStore := openAttachTestStoreWithDepsAtRoot(t, root, now, nil)
-		defer baseStore.Close()
+		defer func() { _ = baseStore.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:             "run_attach_finalize_transition_fail",
@@ -310,7 +310,7 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 	t.Run("result written event failure", func(t *testing.T) {
 		root := t.TempDir()
 		baseStore := openAttachTestStoreWithDepsAtRoot(t, root, now, nil)
-		defer baseStore.Close()
+		defer func() { _ = baseStore.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:             "run_attach_finalize_result_written_fail",
@@ -349,7 +349,7 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 	t.Run("run completed event failure", func(t *testing.T) {
 		root := t.TempDir()
 		baseStore := openAttachTestStoreWithDepsAtRoot(t, root, now, nil)
-		defer baseStore.Close()
+		defer func() { _ = baseStore.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:             "run_attach_finalize_completed_fail",

@@ -22,7 +22,6 @@ import (
 	"github.com/mssoftjp/orxtr/internal/rundir"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
 	supervision "github.com/mssoftjp/orxtr/internal/supervision"
-	supervisionpkg "github.com/mssoftjp/orxtr/internal/supervision"
 	workspacepkg "github.com/mssoftjp/orxtr/internal/workspace"
 )
 
@@ -404,7 +403,7 @@ func (a *App) runMission(ctx context.Context, args []string) int {
 	case "artifact":
 		return a.runMissionArtifact(ctx, args[1:])
 	default:
-		fmt.Fprintf(a.stderr, "unknown mission subcommand: %s\n", args[0])
+		_, _ = fmt.Fprintf(a.stderr, "unknown mission subcommand: %s\n", args[0])
 		a.printCommandHelp("mission", fs)
 		return 40
 	}
@@ -518,7 +517,7 @@ func (a *App) runMissionValidate(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	phaseBudgets, err = estimateMissionPromptBudgets(ctx, store, resolvedCfg, resolvedWorkspace, m)
 	if err != nil {
 		return a.renderError(err)
@@ -559,69 +558,69 @@ func (a *App) runMissionValidate(ctx context.Context, args []string) int {
 		return 0
 	}
 
-	fmt.Fprintln(a.stdout, "mission valid")
-	fmt.Fprintf(a.stdout, "path: %s\n", displayPath(report.MissionPath))
+	_, _ = fmt.Fprintln(a.stdout, "mission valid")
+	_, _ = fmt.Fprintf(a.stdout, "path: %s\n", displayPath(report.MissionPath))
 	if report.WorkspaceRoot != "" {
-		fmt.Fprintf(a.stdout, "workspace: %s\n", displayPath(report.WorkspaceRoot))
+		_, _ = fmt.Fprintf(a.stdout, "workspace: %s\n", displayPath(report.WorkspaceRoot))
 	}
-	fmt.Fprintf(a.stdout, "goal: %s\n", summarizeInline(report.Goal, 120))
-	fmt.Fprintf(a.stdout, "phases: %d\n", report.Phases)
-	fmt.Fprintf(a.stdout, "verification gates: %d\n", report.VerificationGates)
+	_, _ = fmt.Fprintf(a.stdout, "goal: %s\n", summarizeInline(report.Goal, 120))
+	_, _ = fmt.Fprintf(a.stdout, "phases: %d\n", report.Phases)
+	_, _ = fmt.Fprintf(a.stdout, "verification gates: %d\n", report.VerificationGates)
 	if report.MissionAutoContinueConfigured {
-		fmt.Fprintf(a.stdout, "mission auto-continue: %d", report.MissionAutoContinue)
+		_, _ = fmt.Fprintf(a.stdout, "mission auto-continue: %d", report.MissionAutoContinue)
 		if strings.TrimSpace(report.MissionAutoContinueSource) != "" {
-			fmt.Fprintf(a.stdout, " (%s)", report.MissionAutoContinueSource)
+			_, _ = fmt.Fprintf(a.stdout, " (%s)", report.MissionAutoContinueSource)
 		}
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 	}
 	if report.MissionTokenBudgetConfigured {
-		fmt.Fprintf(a.stdout, "mission token budget: %d", report.MissionTokenBudgetTotal)
+		_, _ = fmt.Fprintf(a.stdout, "mission token budget: %d", report.MissionTokenBudgetTotal)
 		if strings.TrimSpace(report.MissionTokenBudgetSource) != "" {
-			fmt.Fprintf(a.stdout, " (%s)", report.MissionTokenBudgetSource)
+			_, _ = fmt.Fprintf(a.stdout, " (%s)", report.MissionTokenBudgetSource)
 		}
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 	}
 	if len(report.VerificationGateClasses) > 0 {
-		fmt.Fprintf(a.stdout, "verification gate classes: %s\n", formatValidationCountMap(report.VerificationGateClasses))
+		_, _ = fmt.Fprintf(a.stdout, "verification gate classes: %s\n", formatValidationCountMap(report.VerificationGateClasses))
 	}
 	if len(report.VerificationGatePreconditions) > 0 {
-		fmt.Fprintln(a.stdout, "verification gate preconditions:")
+		_, _ = fmt.Fprintln(a.stdout, "verification gate preconditions:")
 		for _, item := range report.VerificationGatePreconditions {
 			line := fmt.Sprintf("  - %s: %s", item.Name, item.Precondition)
 			if strings.TrimSpace(item.Class) != "" {
 				line += " [" + item.Class + "]"
 			}
-			fmt.Fprintln(a.stdout, line)
+			_, _ = fmt.Fprintln(a.stdout, line)
 		}
 	}
 	if len(report.PhaseGateTypes) > 0 {
-		fmt.Fprintf(a.stdout, "phase gate types: %s\n", formatValidationCountMap(report.PhaseGateTypes))
+		_, _ = fmt.Fprintf(a.stdout, "phase gate types: %s\n", formatValidationCountMap(report.PhaseGateTypes))
 	}
 	if len(report.Providers) > 0 {
-		fmt.Fprintf(a.stdout, "providers: %s\n", strings.Join(report.Providers, ", "))
+		_, _ = fmt.Fprintf(a.stdout, "providers: %s\n", strings.Join(report.Providers, ", "))
 	}
 	for _, warning := range report.Warnings {
-		fmt.Fprintf(a.stdout, "warning: %s\n", warning)
+		_, _ = fmt.Fprintf(a.stdout, "warning: %s\n", warning)
 	}
 	if len(report.PhaseBudgets) > 0 {
-		fmt.Fprintln(a.stdout, "phase budgets:")
+		_, _ = fmt.Fprintln(a.stdout, "phase budgets:")
 		for _, phase := range report.PhaseBudgets {
-			fmt.Fprintf(a.stdout, "  - %s: prompt=%dB compiled=%dB", phase.Name, phase.PromptBytes, phase.CompiledBytes)
+			_, _ = fmt.Fprintf(a.stdout, "  - %s: prompt=%dB compiled=%dB", phase.Name, phase.PromptBytes, phase.CompiledBytes)
 			if phase.MaxCompiledBytes > phase.CompiledBytes {
-				fmt.Fprintf(a.stdout, "..%dB", phase.MaxCompiledBytes)
+				_, _ = fmt.Fprintf(a.stdout, "..%dB", phase.MaxCompiledBytes)
 			}
-			fmt.Fprintln(a.stdout)
+			_, _ = fmt.Fprintln(a.stdout)
 			if routing := strings.TrimSpace(phase.InsufficientRouting); routing != "" {
-				fmt.Fprintf(a.stdout, "    insufficient policy: %s\n", routing)
+				_, _ = fmt.Fprintf(a.stdout, "    insufficient policy: %s\n", routing)
 			}
 			if policy := strings.TrimSpace(phase.BudgetExhaustedPolicy); policy != "" {
-				fmt.Fprintf(a.stdout, "    budget exhausted policy: %s\n", humanizeDisplayCode(policy))
+				_, _ = fmt.Fprintf(a.stdout, "    budget exhausted policy: %s\n", humanizeDisplayCode(policy))
 			}
 			if strings.TrimSpace(phase.Evaluator.Summary) != "" {
-				fmt.Fprintf(a.stdout, "    Evaluator: %s\n", phase.Evaluator.Summary)
+				_, _ = fmt.Fprintf(a.stdout, "    Evaluator: %s\n", phase.Evaluator.Summary)
 			}
 			for _, warning := range phase.Warnings {
-				fmt.Fprintf(a.stdout, "    warning: %s\n", warning)
+				_, _ = fmt.Fprintf(a.stdout, "    warning: %s\n", warning)
 			}
 		}
 	}
@@ -872,7 +871,9 @@ func (a *App) runMissionInitWithOptions(ctx context.Context, requestedPath, temp
 			return a.renderError(err)
 		}
 		globalRuleRoot := store.GlobalRulesRoot()
-		store.Close()
+		if err := store.Close(); err != nil {
+			return a.renderError(Wrap(CodeInternal, "close store", err))
+		}
 
 		draft, err := missionpkg.DraftMission(ctx, missionpkg.DraftRequest{
 			MissionPath:    missionPath,
@@ -896,22 +897,22 @@ func (a *App) runMissionInitWithOptions(ctx context.Context, requestedPath, temp
 		if err != nil {
 			return a.renderError(err)
 		}
-		fmt.Fprintln(a.stdout, "Mission drafted.")
-		fmt.Fprintf(a.stdout, "  Path: %s\n", displayPath(missionPath))
-		fmt.Fprintf(a.stdout, "  Source: %s\n", draft.Source)
+		_, _ = fmt.Fprintln(a.stdout, "Mission drafted.")
+		_, _ = fmt.Fprintf(a.stdout, "  Path: %s\n", displayPath(missionPath))
+		_, _ = fmt.Fprintf(a.stdout, "  Source: %s\n", draft.Source)
 		if draft.Provider != "" {
-			fmt.Fprintf(a.stdout, "  Provider: %s\n", draft.Provider)
+			_, _ = fmt.Fprintf(a.stdout, "  Provider: %s\n", draft.Provider)
 		}
-		fmt.Fprintf(a.stdout, "  Attempts: %d\n", draft.Attempts)
+		_, _ = fmt.Fprintf(a.stdout, "  Attempts: %d\n", draft.Attempts)
 		if draft.FallbackReason != "" {
-			fmt.Fprintf(a.stdout, "  Fallback reason: %s\n", draft.FallbackReason)
+			_, _ = fmt.Fprintf(a.stdout, "  Fallback reason: %s\n", draft.FallbackReason)
 		}
-		fmt.Fprintf(a.stdout, "  Goal: %s\n", summarizeInline(m.Goal, 120))
-		fmt.Fprintf(a.stdout, "  Phases: %d\n", len(m.Phases))
+		_, _ = fmt.Fprintf(a.stdout, "  Goal: %s\n", summarizeInline(m.Goal, 120))
+		_, _ = fmt.Fprintf(a.stdout, "  Phases: %d\n", len(m.Phases))
 		for _, warning := range draft.Warnings {
-			fmt.Fprintf(a.stdout, "  Warning: %s\n", warning)
+			_, _ = fmt.Fprintf(a.stdout, "  Warning: %s\n", warning)
 		}
-		fmt.Fprintf(a.stdout, "\nNext: review the generated mission, then run:\n  orxtr mission start %s\n", displayPath(missionPath))
+		_, _ = fmt.Fprintf(a.stdout, "\nNext: review the generated mission, then run:\n  orxtr mission start %s\n", displayPath(missionPath))
 		return 0
 	}
 
@@ -927,12 +928,12 @@ func (a *App) runMissionInitWithOptions(ctx context.Context, requestedPath, temp
 	if err != nil {
 		return a.renderError(err)
 	}
-	fmt.Fprintln(a.stdout, "Mission scaffolded.")
-	fmt.Fprintf(a.stdout, "  Path: %s\n", displayPath(missionPath))
-	fmt.Fprintf(a.stdout, "  Template: %s\n", templateName)
-	fmt.Fprintf(a.stdout, "  Goal: %s\n", summarizeInline(m.Goal, 120))
-	fmt.Fprintf(a.stdout, "  Phases: %d\n", len(m.Phases))
-	fmt.Fprintf(a.stdout, "\nNext: validate the mission, then run:\n  orxtr mission start %s\n", displayPath(missionPath))
+	_, _ = fmt.Fprintln(a.stdout, "Mission scaffolded.")
+	_, _ = fmt.Fprintf(a.stdout, "  Path: %s\n", displayPath(missionPath))
+	_, _ = fmt.Fprintf(a.stdout, "  Template: %s\n", templateName)
+	_, _ = fmt.Fprintf(a.stdout, "  Goal: %s\n", summarizeInline(m.Goal, 120))
+	_, _ = fmt.Fprintf(a.stdout, "  Phases: %d\n", len(m.Phases))
+	_, _ = fmt.Fprintf(a.stdout, "\nNext: validate the mission, then run:\n  orxtr mission start %s\n", displayPath(missionPath))
 	return 0
 }
 
@@ -1236,7 +1237,7 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	if isolationMode == schema.IsolationWorktree {
 		inventory, err := sweepMissionRepoWorktrees(ctx, store, workspace, workspace.WorkspaceRoot, cfg)
 		if err != nil {
@@ -1253,7 +1254,7 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 	}
 	if !jsonOut {
 		for _, warning := range executionPlan.Warnings {
-			fmt.Fprintf(a.stdout, "warning: %s\n", warning)
+			_, _ = fmt.Fprintf(a.stdout, "warning: %s\n", warning)
 		}
 	}
 	defer func() {
@@ -1576,7 +1577,7 @@ func (a *App) runMissionStatus(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRunID := ""
 	if len(fs.Args()) == 1 {
@@ -1604,7 +1605,7 @@ func (a *App) runMissionContinueInteractive(ctx context.Context) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := workspacepkg.CurrentForLookupWith(osGetwd, ResolveWorkspace, ResolveInitWorkspace)
 	if err != nil {
@@ -2013,7 +2014,7 @@ func (a *App) runMissionSkip(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun, err := loadSelectedMissionRun(ctx, store, missionRunID)
 	if err != nil {
@@ -2085,7 +2086,7 @@ func (a *App) runMissionAbort(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun, err := loadSelectedMissionRun(ctx, store, missionRunID)
 	if err != nil {
@@ -2144,7 +2145,7 @@ func (a *App) runMissionPromote(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun, err := loadSelectedMissionRun(ctx, store, missionRunID)
 	if err != nil {
@@ -2169,16 +2170,16 @@ func (a *App) runMissionPromote(ctx context.Context, args []string) int {
 	}
 	switch result.MissionRun.PromotionStatus {
 	case schema.PromotionPromoted:
-		fmt.Fprintf(a.stdout, "manual integration promoted isolated mission into %s using %s\n", result.MissionRun.TargetBranch, result.MissionRun.PromotionStrategy)
+		_, _ = fmt.Fprintf(a.stdout, "manual integration promoted isolated mission into %s using %s\n", result.MissionRun.TargetBranch, result.MissionRun.PromotionStrategy)
 	case schema.PromotionBlocked:
-		fmt.Fprintf(a.stdout, "manual integration blocked: %s\n", result.MissionRun.PromotionBlockedReason)
+		_, _ = fmt.Fprintf(a.stdout, "manual integration blocked: %s\n", result.MissionRun.PromotionBlockedReason)
 	default:
-		fmt.Fprintf(a.stdout, "manual integration status: %s\n", result.MissionRun.PromotionStatus)
+		_, _ = fmt.Fprintf(a.stdout, "manual integration status: %s\n", result.MissionRun.PromotionStatus)
 	}
 	if detail && result.Attempt != nil {
-		fmt.Fprintln(a.stdout)
+		_, _ = fmt.Fprintln(a.stdout)
 		if data, marshalErr := json.MarshalIndent(result.Attempt, "", "  "); marshalErr == nil {
-			fmt.Fprintln(a.stdout, string(data))
+			_, _ = fmt.Fprintln(a.stdout, string(data))
 		} else {
 			return a.renderError(Wrap(CodeInternal, "marshal promotion attempt detail", marshalErr))
 		}
@@ -2209,7 +2210,7 @@ func (a *App) runMissionDiscard(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun, err := loadSelectedMissionRun(ctx, store, missionRunID)
 	if err != nil {
@@ -2230,11 +2231,11 @@ func (a *App) runMissionDiscard(ctx context.Context, args []string) int {
 	}
 	switch {
 	case result.BranchDeleted:
-		fmt.Fprintln(a.stdout, "discarded isolated mission; removed execution worktree and deleted candidate branch")
+		_, _ = fmt.Fprintln(a.stdout, "discarded isolated mission; removed execution worktree and deleted candidate branch")
 	case result.WorktreeRemoved:
-		fmt.Fprintln(a.stdout, "discarded isolated mission; removed execution worktree and kept candidate branch")
+		_, _ = fmt.Fprintln(a.stdout, "discarded isolated mission; removed execution worktree and kept candidate branch")
 	default:
-		fmt.Fprintln(a.stdout, "discarded isolated mission; execution worktree was already absent")
+		_, _ = fmt.Fprintln(a.stdout, "discarded isolated mission; execution worktree was already absent")
 	}
 	return 0
 }
@@ -2260,7 +2261,7 @@ func (a *App) runMissionList(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspace, err := workspacepkg.CurrentForLookupWith(osGetwd, ResolveWorkspace, ResolveInitWorkspace)
 	if err != nil {
@@ -2303,7 +2304,7 @@ func (a *App) runMissionArtifacts(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRunID := ""
 	if len(fs.Args()) == 1 {
@@ -2322,11 +2323,11 @@ func (a *App) runMissionArtifacts(ctx context.Context, args []string) int {
 		return 0
 	}
 	if len(artifacts) == 0 {
-		fmt.Fprintln(a.stdout, "no artifacts recorded")
+		_, _ = fmt.Fprintln(a.stdout, "no artifacts recorded")
 		return 0
 	}
 	for _, artifact := range artifacts {
-		fmt.Fprintf(a.stdout, "%s\t%s\t%s\n", artifact.Name, artifact.PhaseName, displayPath(artifact.Path))
+		_, _ = fmt.Fprintf(a.stdout, "%s\t%s\t%s\n", artifact.Name, artifact.PhaseName, displayPath(artifact.Path))
 	}
 	return 0
 }
@@ -2347,7 +2348,7 @@ func (a *App) runMissionArtifact(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRunID := ""
 	name := ""
@@ -2441,7 +2442,7 @@ func (a *App) runMissionResume(ctx context.Context, action string, args []string
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	missionRun, err := loadSelectedMissionRun(ctx, store, missionRunID)
 	if err != nil {
@@ -2716,7 +2717,7 @@ func recoverMissionRunForReadResult(ctx context.Context, store *Store, missionRu
 		changed = true
 		readRecovered = true
 	}
-	run, err = supervisionpkg.RecoverRunForRead(ctx, store, run, readDeps())
+	run, err = supervision.RecoverRunForRead(ctx, store, run, readDeps())
 	if err != nil {
 		return nil, readRecovered, err
 	}
@@ -3416,7 +3417,7 @@ func phaseExecutorDeps(a *App, progress func(supervision.ProgressUpdate)) phasep
 			return materializeMissionReportBestEffort(ctx, store, missionRun, false)
 		},
 		Warn: func(line string) {
-			fmt.Fprintln(a.stderr, line)
+			_, _ = fmt.Fprintln(a.stderr, line)
 		},
 	}
 }

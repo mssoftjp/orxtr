@@ -36,11 +36,10 @@ func loadMissionForRunConfig(run *RunRecord) (*Mission, error) {
 	}
 	store, err := openStore()
 	if err == nil {
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		if snapshot, readErr := loadMissionSnapshot(store, run); readErr == nil && snapshot != nil {
 			return snapshot, nil
 		}
 	}
 	return nil, nil
 }
-

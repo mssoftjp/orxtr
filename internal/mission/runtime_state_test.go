@@ -73,7 +73,7 @@ func TestPersistMissionRunLocalFirstUnlockedWritesWorkspaceSnapshotBeforeIndexFa
 
 func TestPersistMissionRunLocalFirstUnlockedIgnoresWarningRewriteFailure(t *testing.T) {
 	store := openMissionTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -145,7 +145,7 @@ func containsWarning(warnings []string, want string) bool {
 
 func TestMissionHistoryLocalFirstWritesWorkspaceStateBeforeMirrorFailure(t *testing.T) {
 	store := openMissionTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	missionRun := &schema.MissionRun{
@@ -224,7 +224,7 @@ func TestMissionHistoryLocalFirstWritesWorkspaceStateBeforeMirrorFailure(t *test
 
 func TestMissionHistoryLocalFirstFallsBackToStateRootWhenWorkspaceHistoryIsMissing(t *testing.T) {
 	store := openMissionTestStore(t)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	missionRun := &schema.MissionRun{

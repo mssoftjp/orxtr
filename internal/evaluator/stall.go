@@ -67,13 +67,13 @@ func BuildStallRecoveryPrompt(input StallRecoveryInput) string {
 		b.WriteString("\n")
 	}
 	if input.TurnCount > 0 {
-		b.WriteString(fmt.Sprintf("Turn count: %d\n", input.TurnCount))
+		_, _ = fmt.Fprintf(&b, "Turn count: %d\n", input.TurnCount)
 	}
 	if input.ElapsedStallSeconds > 0 {
-		b.WriteString(fmt.Sprintf("Elapsed stall seconds: %d\n", input.ElapsedStallSeconds))
+		_, _ = fmt.Fprintf(&b, "Elapsed stall seconds: %d\n", input.ElapsedStallSeconds)
 	}
 	if input.StallTimeoutSeconds > 0 || input.GraceSeconds > 0 {
-		b.WriteString(fmt.Sprintf("Configured stall threshold: %ds + grace %ds\n", input.StallTimeoutSeconds, input.GraceSeconds))
+		_, _ = fmt.Fprintf(&b, "Configured stall threshold: %ds + grace %ds\n", input.StallTimeoutSeconds, input.GraceSeconds)
 	}
 	if lastEventAt := strings.TrimSpace(input.LastEventAt); lastEventAt != "" {
 		b.WriteString("Last event at: ")

@@ -106,12 +106,12 @@ func TestProviderStdoutScannerErrorPaths(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenFile(codex raw): %v", err)
 	}
-	defer rawFile.Close()
+	defer func() { _ = rawFile.Close() }()
 	stderrFile, err := os.OpenFile(codexStderr, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		t.Fatalf("OpenFile(codex stderr): %v", err)
 	}
-	defer stderrFile.Close()
+	defer func() { _ = stderrFile.Close() }()
 
 	codexEvents := make([]ProviderEvent, 0, 1)
 	codex := &codexHandle{RawFile: rawFile, StderrFile: stderrFile, Done: make(chan struct{})}
@@ -130,12 +130,12 @@ func TestProviderStdoutScannerErrorPaths(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenFile(claude raw): %v", err)
 	}
-	defer claudeRawFile.Close()
+	defer func() { _ = claudeRawFile.Close() }()
 	claudeStderrFile, err := os.OpenFile(claudeStderr, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		t.Fatalf("OpenFile(claude stderr): %v", err)
 	}
-	defer claudeStderrFile.Close()
+	defer func() { _ = claudeStderrFile.Close() }()
 
 	claudeEvents := make([]ProviderEvent, 0, 1)
 	claude := &claudeHandle{RawFile: claudeRawFile, StderrFile: claudeStderrFile, ResultPath: filepath.Join(t.TempDir(), "result.json"), Done: make(chan struct{})}
@@ -155,7 +155,7 @@ func TestCodexReadStderrVerboseAndFileLockNoops(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenFile(stderr): %v", err)
 	}
-	defer stderrFile.Close()
+	defer func() { _ = stderrFile.Close() }()
 
 	handle := &codexHandle{StderrFile: stderrFile, Verbose: true}
 	handle.Wg.Add(1)
@@ -186,7 +186,7 @@ func TestCodexReadStderrVerboseAndFileLockNoops(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenFile(claude stderr): %v", err)
 	}
-	defer claudeFile.Close()
+	defer func() { _ = claudeFile.Close() }()
 	claude := &claudeHandle{StderrFile: claudeFile}
 	claude.Wg.Add(1)
 	claude.ReadStderr(reader)

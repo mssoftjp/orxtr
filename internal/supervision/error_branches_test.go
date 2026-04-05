@@ -56,7 +56,7 @@ func TestEmitStateTransitionEventsErrors(t *testing.T) {
 		if err := store.UpsertRun(context.Background(), run); err != nil {
 			t.Fatalf("UpsertRun(): %v", err)
 		}
-		return store, run, writer, func() { store.Close() }
+		return store, run, writer, func() { _ = store.Close() }
 	}
 
 	t.Run("runtime transition append fails", func(t *testing.T) {
@@ -86,7 +86,7 @@ func TestExecutePreparedRunAppendEventFailures(t *testing.T) {
 		store := openSupervisionTestStoreWithDepsAtRoot(t, t.TempDir(), now, func(deps *storepkg.Dependencies) {
 			deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer { return writer }
 		})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{WorkspaceID: "ws_supervisor_event_fail", WorkspaceRoot: filepath.Join(t.TempDir(), "workspace")}
 		if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
@@ -141,7 +141,7 @@ func TestExecutePreparedRunAppendEventFailures(t *testing.T) {
 		store := openSupervisionTestStoreWithDepsAtRoot(t, t.TempDir(), now, func(deps *storepkg.Dependencies) {
 			deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer { return writer }
 		})
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace := schema.WorkspaceInfo{WorkspaceID: "ws_provider_event_fail", WorkspaceRoot: filepath.Join(t.TempDir(), "workspace")}
 		if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {

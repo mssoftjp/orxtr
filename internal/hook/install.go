@@ -127,14 +127,18 @@ func (m *Manager) InstallZshHook() (HookChangeResult, error) {
 		if err != nil {
 			return HookChangeResult{}, errs.Wrap(errs.CodeInternal, "open ~/.zshrc", err)
 		}
-		defer file.Close()
 		if current != "" && !strings.HasSuffix(current, "\n") {
 			if _, err := file.WriteString("\n"); err != nil {
+				_ = file.Close()
 				return HookChangeResult{}, errs.Wrap(errs.CodeInternal, "append newline to ~/.zshrc", err)
 			}
 		}
 		if _, err := file.WriteString(sourceLine + "\n"); err != nil {
+			_ = file.Close()
 			return HookChangeResult{}, errs.Wrap(errs.CodeInternal, "append orxtr source line to ~/.zshrc", err)
+		}
+		if err := file.Close(); err != nil {
+			return HookChangeResult{}, errs.Wrap(errs.CodeInternal, "close ~/.zshrc", err)
 		}
 	}
 	result := HookChangeResult{Path: scriptPath, Status: HookStatusAlreadyInstalled}

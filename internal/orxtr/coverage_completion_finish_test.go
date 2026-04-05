@@ -76,7 +76,7 @@ func TestCompilePromptAndStoreFinishBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		run := &RunRecord{
 			RunID:         "run_create_fail_prompt",
@@ -191,7 +191,7 @@ func TestPromptInitAndAutoContinueFinishBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		if err := os.WriteFile(filepath.Join(workspaceRoot, ".orxtr", "config.toml"), []byte("["), 0o600); err != nil {
 			t.Fatalf("WriteFile(invalid config): %v", err)
 		}

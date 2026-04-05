@@ -324,26 +324,26 @@ func (a *App) printCommandHelp(name string, fs *flag.FlagSet) {
 	s := a.errStyle
 	help, ok := commandHelps[name]
 	if !ok {
-		fmt.Fprintf(a.stderr, "usage: orxtr %s [flags]\n", name)
+		_, _ = fmt.Fprintf(a.stderr, "usage: orxtr %s [flags]\n", name)
 		fs.PrintDefaults()
 		return
 	}
 
-	fmt.Fprintf(a.stderr, "%s\n\n", s.Bold(help.Usage))
-	fmt.Fprintf(a.stderr, "  %s\n", help.Desc)
+	_, _ = fmt.Fprintf(a.stderr, "%s\n\n", s.Bold(help.Usage))
+	_, _ = fmt.Fprintf(a.stderr, "  %s\n", help.Desc)
 
 	hasFlags := false
 	fs.VisitAll(func(*flag.Flag) { hasFlags = true })
 	if hasFlags {
-		fmt.Fprintf(a.stderr, "\n%s\n", s.Bold("Flags:"))
+		_, _ = fmt.Fprintf(a.stderr, "\n%s\n", s.Bold("Flags:"))
 		fs.PrintDefaults()
 	}
 
 	if len(help.Examples) > 0 {
-		fmt.Fprintf(a.stderr, "\n%s\n", s.Bold("Examples:"))
+		_, _ = fmt.Fprintf(a.stderr, "\n%s\n", s.Bold("Examples:"))
 		for _, ex := range help.Examples {
-			fmt.Fprintf(a.stderr, "  %s\n", s.Dim(ex))
+			_, _ = fmt.Fprintf(a.stderr, "  %s\n", s.Dim(ex))
 		}
 	}
-	fmt.Fprintf(a.stderr, "\n%s\n", s.Dim(referenceHelpHint))
+	_, _ = fmt.Fprintf(a.stderr, "\n%s\n", s.Dim(referenceHelpHint))
 }

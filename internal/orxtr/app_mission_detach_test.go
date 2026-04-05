@@ -75,8 +75,8 @@ func TestWriteMissionDetachStartupAckWritesSingleByte(t *testing.T) {
 	if err != nil {
 		t.Fatalf("os.Pipe(): %v", err)
 	}
-	defer reader.Close()
-	defer writer.Close()
+	defer func() { _ = reader.Close() }()
+	defer func() { _ = writer.Close() }()
 	t.Setenv(missionDetachStartupAckFDEnv, strconv.Itoa(int(writer.Fd())))
 
 	done := make(chan []byte, 1)

@@ -196,8 +196,8 @@ func buildFullContinuationPrompt(run *schema.RunRecord, m *schema.Mission, resol
 		b.WriteString("\n")
 	}
 
-	b.WriteString(fmt.Sprintf("Previous run id: %s\n", run.RunID))
-	b.WriteString(fmt.Sprintf("Previous state: %s / %s\n", run.RuntimeState, run.TaskState))
+	_, _ = fmt.Fprintf(&b, "Previous run id: %s\n", run.RunID)
+	_, _ = fmt.Fprintf(&b, "Previous state: %s / %s\n", run.RuntimeState, run.TaskState)
 	if section := recoveryContextSection(run, recoveryClass); section != "" {
 		b.WriteString("\n")
 		b.WriteString(section)
@@ -273,11 +273,11 @@ func buildFullContinuationPrompt(run *schema.RunRecord, m *schema.Mission, resol
 				b.WriteString("Classification: ")
 				b.WriteString(strings.TrimSpace(driftCorrection.Classification))
 				if driftCorrection.DriftScore > 0 {
-					b.WriteString(fmt.Sprintf(" (%d/5)", driftCorrection.DriftScore))
+					_, _ = fmt.Fprintf(&b, " (%d/5)", driftCorrection.DriftScore)
 				}
 				b.WriteByte('\n')
 			} else if driftCorrection.DriftScore > 0 {
-				b.WriteString(fmt.Sprintf("Score: %d/5\n", driftCorrection.DriftScore))
+				_, _ = fmt.Fprintf(&b, "Score: %d/5\n", driftCorrection.DriftScore)
 			}
 		}
 		if explanation := strings.TrimSpace(driftCorrection.Explanation); explanation != "" {
@@ -363,8 +363,8 @@ func buildDeltaContinuationPrompt(run *schema.RunRecord, m *schema.Mission, reso
 	}
 
 	b.WriteString("## Continuation Delta\n\n")
-	b.WriteString(fmt.Sprintf("Previous run id: %s\n", run.RunID))
-	b.WriteString(fmt.Sprintf("Previous state: %s / %s\n", run.RuntimeState, run.TaskState))
+	_, _ = fmt.Fprintf(&b, "Previous run id: %s\n", run.RunID)
+	_, _ = fmt.Fprintf(&b, "Previous state: %s / %s\n", run.RuntimeState, run.TaskState)
 	if section := recoveryContextSection(run, recoveryClass); section != "" {
 		b.WriteString("\n")
 		b.WriteString(section)
@@ -433,11 +433,11 @@ func buildDeltaContinuationPrompt(run *schema.RunRecord, m *schema.Mission, reso
 				b.WriteString("Classification: ")
 				b.WriteString(strings.TrimSpace(driftCorrection.Classification))
 				if driftCorrection.DriftScore > 0 {
-					b.WriteString(fmt.Sprintf(" (%d/5)", driftCorrection.DriftScore))
+					_, _ = fmt.Fprintf(&b, " (%d/5)", driftCorrection.DriftScore)
 				}
 				b.WriteByte('\n')
 			} else if driftCorrection.DriftScore > 0 {
-				b.WriteString(fmt.Sprintf("Score: %d/5\n", driftCorrection.DriftScore))
+				_, _ = fmt.Fprintf(&b, "Score: %d/5\n", driftCorrection.DriftScore)
 			}
 		}
 		if explanation := strings.TrimSpace(driftCorrection.Explanation); explanation != "" {
@@ -574,10 +574,10 @@ func recoveryContextSection(run *schema.RunRecord, recoveryClass string) string 
 		b.WriteByte('\n')
 	}
 	if run.Result != nil && len(run.Result.Questions) > 0 {
-		b.WriteString(fmt.Sprintf("- outstanding_questions: %d\n", len(run.Result.Questions)))
+		_, _ = fmt.Fprintf(&b, "- outstanding_questions: %d\n", len(run.Result.Questions))
 	}
 	if len(observedPaths(run)) > 0 {
-		b.WriteString(fmt.Sprintf("- observed_changed_paths: %d\n", len(observedPaths(run))))
+		_, _ = fmt.Fprintf(&b, "- observed_changed_paths: %d\n", len(observedPaths(run)))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -787,7 +787,7 @@ func currentPhaseContinuationSection(run *schema.RunRecord, m *schema.Mission) s
 	}
 	var b strings.Builder
 	b.WriteString("## Current Phase\n\n")
-	b.WriteString(fmt.Sprintf("You are continuing phase %d/%d: %q.\n", run.PhaseIndex+1, len(m.Phases), phase.Name))
+	_, _ = fmt.Fprintf(&b, "You are continuing phase %d/%d: %q.\n", run.PhaseIndex+1, len(m.Phases), phase.Name)
 	b.WriteString("Only complete this phase. Do not start later phases or mission-level verification in this continuation.\n")
 	if mode := strings.TrimSpace(phase.Mode); mode != "" {
 		b.WriteString("Phase mode: ")

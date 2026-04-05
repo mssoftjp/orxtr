@@ -18,7 +18,7 @@ import (
 func TestAssessStalledRunFallsBackToWaitOnLowConfidence(t *testing.T) {
 	now := time.Date(2026, 3, 27, 10, 0, 0, 0, time.UTC)
 	store := openSupervisionTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	run := &schema.RunRecord{
 		RunID:             "run_stall_low_confidence_wait",

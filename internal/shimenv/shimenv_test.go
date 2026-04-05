@@ -103,7 +103,7 @@ func TestDefaultEnvFunctions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DB.Open(): %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	if _, err := env.DB.ExecContext(db, context.Background(), `create table test (value text)`); err != nil {
 		t.Fatalf("ExecContext(create): %v", err)
 	}

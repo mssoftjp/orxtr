@@ -179,7 +179,7 @@ func TestStoreAndRuntimeCoverageBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 		if err := os.MkdirAll(filepath.Join(workspaceRoot, ".orxtr"), 0o700); err != nil {
@@ -264,7 +264,7 @@ func TestCLIWrapperCoverageBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 		deadline := time.Now().Add(10 * time.Second)
 		for time.Now().Before(deadline) {
 			run, err := store.GetRun(context.Background(), runID)
@@ -349,7 +349,7 @@ func TestCLIWrapperCoverageBranches(t *testing.T) {
 		if err != nil {
 			t.Fatalf("openStore(): %v", err)
 		}
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 
 		workspace, err := ResolveWorkspace(workspaceRoot, true)
 		if err != nil {

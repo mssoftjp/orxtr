@@ -19,7 +19,7 @@ import (
 func TestExecuteRunChainAutoContinuesRetryableRun(t *testing.T) {
 	now := time.Date(2026, 3, 19, 16, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -201,7 +201,7 @@ func TestExecuteRunChainAutoContinuesRetryableRun(t *testing.T) {
 func TestExecuteRunChainWaitsForAsyncRunFinalization(t *testing.T) {
 	now := time.Date(2026, 3, 19, 18, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -292,7 +292,7 @@ func TestExecuteRunChainWaitsForAsyncRunFinalization(t *testing.T) {
 func TestExecuteRunChainUsesFreshSessionForStallRestart(t *testing.T) {
 	now := time.Date(2026, 3, 19, 18, 30, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -427,7 +427,7 @@ func TestExecuteRunChainUsesFreshSessionForStallRestart(t *testing.T) {
 func TestExecuteRunChainRequestsCancelForStalledRun(t *testing.T) {
 	now := time.Date(2026, 3, 19, 19, 0, 0, 0, time.UTC)
 	store := openTestStore(t, now)
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {

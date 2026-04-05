@@ -29,7 +29,7 @@ func (a *App) runStatus(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	resolve := func() (*RunRecord, error) {
 		runID := ""
 		if len(fs.Args()) > 0 {
@@ -83,7 +83,7 @@ func (a *App) runRuns(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	workspaceID := ""
 	if !all {
@@ -145,7 +145,7 @@ func (a *App) runShow(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	runID := ""
 	if len(fs.Args()) > 0 {
 		runID = fs.Args()[0]
@@ -254,7 +254,7 @@ func (a *App) runCancel(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	runID := ""
 	if len(fs.Args()) > 0 {
 		runID = fs.Args()[0]
@@ -347,7 +347,7 @@ func renderStatusEnvelope(a *App, ctx context.Context, store *Store, run *RunRec
 			line += fmt.Sprintf(" decisions=%d", decisionCount)
 		}
 	}
-	fmt.Fprintln(a.stdout, line)
+	_, _ = fmt.Fprintln(a.stdout, line)
 	return nil
 }
 
@@ -361,7 +361,7 @@ func waitForRunSnapshotChange(ctx context.Context, store *Store, run *RunRecord,
 	runPath := rundir.RunJSONPath(store.PathsForRun(run).RunDir)
 	watcher, err := filewatch.New(runPath, runPath+".tmp")
 	if err == nil {
-		defer watcher.Close()
+		defer func() { _ = watcher.Close() }()
 		if fallback > 0 {
 			_, err = watcher.WaitOrTimeout(ctx, fallback)
 			return err
@@ -402,38 +402,38 @@ func (a *App) renderDecisions(ctx context.Context, store *Store, run *RunRecord,
 		return a.renderError(err)
 	}
 	if len(decisions) == 0 {
-		fmt.Fprintln(a.stdout, "no supervisory decisions recorded")
+		_, _ = fmt.Fprintln(a.stdout, "no supervisory decisions recorded")
 		return 0
 	}
 	for i, d := range decisions {
 		if i > 0 {
-			fmt.Fprintln(a.stdout)
+			_, _ = fmt.Fprintln(a.stdout)
 		}
-		fmt.Fprintf(a.stdout, "Decision %d\n", i+1)
-		fmt.Fprintf(a.stdout, "  run:           %s\n", d.RunID)
-		fmt.Fprintf(a.stdout, "  time:          %s\n", d.TS)
+		_, _ = fmt.Fprintf(a.stdout, "Decision %d\n", i+1)
+		_, _ = fmt.Fprintf(a.stdout, "  run:           %s\n", d.RunID)
+		_, _ = fmt.Fprintf(a.stdout, "  time:          %s\n", d.TS)
 		if d.Type != "" {
-			fmt.Fprintf(a.stdout, "  type:          %s\n", d.Type)
+			_, _ = fmt.Fprintf(a.stdout, "  type:          %s\n", d.Type)
 		}
-		fmt.Fprintf(a.stdout, "  response:      %s\n", d.Response)
-		fmt.Fprintf(a.stdout, "  policy:        %s\n", d.PolicyRef)
+		_, _ = fmt.Fprintf(a.stdout, "  response:      %s\n", d.Response)
+		_, _ = fmt.Fprintf(a.stdout, "  policy:        %s\n", d.PolicyRef)
 		if d.EvaluatorRunID != "" {
-			fmt.Fprintf(a.stdout, "  evaluator_run: %s\n", d.EvaluatorRunID)
+			_, _ = fmt.Fprintf(a.stdout, "  evaluator_run: %s\n", d.EvaluatorRunID)
 		}
 		if d.EvaluatorModel != "" {
-			fmt.Fprintf(a.stdout, "  model:         %s\n", d.EvaluatorModel)
+			_, _ = fmt.Fprintf(a.stdout, "  model:         %s\n", d.EvaluatorModel)
 		}
 		if d.Confidence > 0 {
-			fmt.Fprintf(a.stdout, "  confidence:    %.2f\n", d.Confidence)
+			_, _ = fmt.Fprintf(a.stdout, "  confidence:    %.2f\n", d.Confidence)
 		}
 		if d.LatencyMS > 0 {
-			fmt.Fprintf(a.stdout, "  latency_ms:    %d\n", d.LatencyMS)
+			_, _ = fmt.Fprintf(a.stdout, "  latency_ms:    %d\n", d.LatencyMS)
 		}
 		if d.InputTokens > 0 || d.OutputTokens > 0 {
-			fmt.Fprintf(a.stdout, "  tokens:        in=%d out=%d\n", d.InputTokens, d.OutputTokens)
+			_, _ = fmt.Fprintf(a.stdout, "  tokens:        in=%d out=%d\n", d.InputTokens, d.OutputTokens)
 		}
 		if d.FallbackUsed {
-			fmt.Fprintf(a.stdout, "  fallback:      true\n")
+			_, _ = fmt.Fprintf(a.stdout, "  fallback:      true\n")
 		}
 		writeLabeledBlock(a.stdout, a.style, "question:", d.AgentQuestion)
 		writeLabeledBlock(a.stdout, a.style, "justification:", d.Justification)

@@ -150,7 +150,7 @@ func PrepareAsk(ctx context.Context, options AskOptions, deps OrchestrationDeps)
 	if err != nil {
 		return nil, err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	_ = store.GC(ctx, cfg.RetentionDays)
 	autoContinueEnabled, autoContinueLimit, err := ResolveAskAutoContinue(options.AutoContinue, options.MaxAutoContinue)
 	if err != nil {
@@ -247,7 +247,7 @@ func PreviewAsk(ctx context.Context, options AskOptions, deps OrchestrationDeps)
 	if err != nil {
 		return nil, err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	autoContinueEnabled, autoContinueLimit, err := ResolveAskAutoContinue(options.AutoContinue, options.MaxAutoContinue)
 	if err != nil {
 		return nil, err
@@ -324,7 +324,7 @@ func PrepareContinue(ctx context.Context, options ContinueOptions, deps Orchestr
 	if err != nil {
 		return nil, err
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	var target *schema.RunRecord
 	if options.RunID != "" {

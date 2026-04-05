@@ -78,7 +78,7 @@ func WaitProviderProcess(cmd *exec.Cmd, cmdWait func(*exec.Cmd) error) schema.Ex
 }
 
 func WriteProviderPrompt(stdin io.WriteCloser, prompt []byte) {
-	defer stdin.Close()
+	defer func() { _ = stdin.Close() }()
 	_, _ = stdin.Write(prompt)
 }
 
