@@ -63,7 +63,7 @@ orxtr mission artifact plan.md
 #### `mission init` authoring routes
 
 - Default `phased` template + non-empty `--goal`: AI-assisted drafting with up to two repair passes, then deterministic scaffold fallback.
-- `phased-test` template: test-oriented scaffold that keeps Codex as the main worker and uses Claude for confirmation-style inspection phases.
+- `phased-test` template: test-oriented scaffold that splits work across two providers — one for plan/implement/fix/integrate, another for check/review. Swap provider assignments to match your preference or contract.
 - Any other template or no `--goal`: deterministic scaffold directly.
 
 On a TTY, `mission init` can prompt for path, goal, template, and optional seed policies. The init summary distinguishes the route via `authoring: ai_generated` vs `authoring: fallback_template`.
@@ -216,6 +216,10 @@ escalation_triggers = [
   "a backward-compatible migration is not possible without a versioned endpoint",
   "existing tests rely on exact error string matching that conflicts with the new structure",
 ]
+auto_response_policy = [
+  "prefer minimal diffs",
+  "fix lint and test errors automatically",
+]
 # Safety cap; actual usage varies by model and task complexity.
 token_budget_total = 30000000
 on_budget_exhausted = "pause"
@@ -321,13 +325,15 @@ new error codes lack test coverage.
 name = "review"
 provider = "codex"
 model = "gpt-5.4"
-effort = "medium"
+effort = "high"
 mode = "inspect"
 inputs = ["plan.md", "implementation_notes.md", "check.md"]
 outputs = ["review.md"]
 max_auto_continue = 3
 token_budget_total = 5000000
 on_budget_exhausted = "pause"
+on_insufficient = "rework"
+rework_target = "implement"
 prompt = """
 Review the implementation with a code-review mindset.
 
@@ -490,10 +496,11 @@ When the integrate phase encounters promotion blockers, orxtr records codes such
 name = "implement"
 mode = "mutate"
 savepoint = true
+savepoint_auto_accept = true
 savepoint_message = "implement: apply plan"
 ```
 
-Creates incremental git commits on the candidate branch. Requires `worktree` isolation and git config.
+Creates incremental git commits on the candidate branch. Requires `worktree` isolation and git config. With `savepoint_auto_accept = true`, the savepoint serves as a recovery point without pausing for human confirmation. Use `gate = "human_approval"` on the phase instead when explicit human stops are needed.
 
 ### `max_auto_continue` defaults
 

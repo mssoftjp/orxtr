@@ -33,23 +33,24 @@ tasks = ["plan the change", "implement the change", "check plan coverage", "revi
 done_criteria = ["declared outputs are present and verified", "the final candidate is integrated or verified as ready to integrate"]
 coding_conventions = ["inspect the surrounding code before editing", "keep internal/orxtr thin and push logic into focused packages where possible"]
 
+# Auto-flow policy: guides evaluator auto-responses when providers return needs_input
+auto_response_policy = ["prefer existing patterns over inventing new abstractions", "fix lint and test errors automatically", "if unsure about scope, keep changes minimal"]
+
+# Safety net: only escalate to human for truly destructive actions
+escalation_triggers = ["delete production", "drop database", "force push to main"]
+
 # Standard mission flow:
 # 1. plan -> implement -> check -> review -> fix -> integrate
-# 2. in git-backed workspaces, orxtr mission start defaults to worktree isolation
-# 3. phase gates are auto | quality_gate | human_approval | conditional
-# 4. drift is in-flight alignment control; check interprets deterministic evidence; review is semantic inspection
-# 5. check/review/integrate can route with on_insufficient = rework | accept_with_warning | stop | discard
-# 6. verification_gates are the mission-level home for project-defined deterministic checks
-# 7. verification_gates can declare class = deterministic | environment and precondition = provider_auth:<provider>
-# 8. on_budget_exhausted = pause | stop | discard can be set at mission or phase scope when cost is a hard boundary
-# 9. the final integrate phase is orxtr-managed; in worktree mode it performs promotion, conflict handling, and integrated verification
-# 10. keep provider continuation conservative by default: inspect/review/integrate phases use 3, implement/fix use 4
+# 2. every inspect phase has on_insufficient so routing never stalls
+# 3. savepoints auto-accept; use gate = "human_approval" for explicit human stops
+# 4. provider/model/effort inherit from config.toml; uncomment to override per phase
+# 5. on_budget_exhausted = pause | stop | discard at mission or phase scope when cost is a hard boundary
 
 [[phases]]
 name = "plan"
-provider = "codex"
-model = "gpt-5.4"
-effort = "high"
+# provider = "codex"   # or "claude"
+# model = "gpt-5.4"    # or "claude-opus-4-6"
+# effort = "high"
 prompt = """
 Inspect the relevant code and write a concise implementation plan for this mission.
 """
@@ -59,9 +60,9 @@ outputs = ["plan.md"]
 
 [[phases]]
 name = "implement"
-provider = "codex"
-model = "gpt-5.4"
-effort = "medium"
+# provider = "codex"   # or "claude"
+# model = "gpt-5.4"    # or "claude-opus-4-6"
+# effort = "medium"
 prompt = """
 Implement the approved plan, update tests, and summarize the result.
 """
@@ -72,9 +73,9 @@ outputs = ["implementation.md"]
 
 [[phases]]
 name = "check"
-provider = "codex"
-model = "gpt-5.4"
-effort = "medium"
+# provider = "codex"   # or "claude"
+# model = "gpt-5.4"    # or "claude-opus-4-6"
+# effort = "medium"
 prompt = """
 Check whether the implementation actually covers the approved plan before review.
 Summarize deterministic validation results, what is proven vs still weakly validated,
@@ -90,13 +91,12 @@ inputs = ["plan.md", "implementation.md"]
 outputs = ["check.md"]
 on_insufficient = "rework"
 rework_target = "implement"
-# alternatives: accept_with_warning | stop | discard
 
 [[phases]]
 name = "review"
-provider = "codex"
-model = "gpt-5.4"
-effort = "high"
+# provider = "codex"   # or "claude"
+# model = "gpt-5.4"    # or "claude-opus-4-6"
+# effort = "high"
 prompt = """
 Review the implementation with a code-review mindset.
 Focus on bugs, regressions, risks, and missing tests.
@@ -105,12 +105,14 @@ mode = "inspect"
 max_auto_continue = 3
 inputs = ["plan.md", "implementation.md", "check.md"]
 outputs = ["review.md"]
+on_insufficient = "rework"
+rework_target = "implement"
 
 [[phases]]
 name = "fix"
-provider = "codex"
-model = "gpt-5.4"
-effort = "medium"
+# provider = "codex"   # or "claude"
+# model = "gpt-5.4"    # or "claude-opus-4-6"
+# effort = "medium"
 prompt = """
 Address the valid check and review findings, run verification, and summarize the final state.
 Treat verification as the project-defined acceptance commands and deterministic checks, not as a replacement for review.
@@ -120,13 +122,14 @@ max_auto_continue = 4
 inputs = ["plan.md", "implementation.md", "check.md", "review.md"]
 outputs = ["final.md"]
 savepoint = true
+savepoint_auto_accept = true
 savepoint_message = "candidate: finalize implementation"
 
 [[phases]]
 name = "integrate"
-provider = "codex"
-model = "gpt-5.4"
-effort = "high"
+# provider = "codex"   # or "claude"
+# model = "gpt-5.4-mini"  # or "claude-sonnet-4-6"
+# effort = "medium"
 prompt = """
 Let orxtr perform the final integration flow. If integration fails, route the work back with precise guidance.
 """
@@ -136,7 +139,6 @@ inputs = ["final.md"]
 outputs = ["integrate.md"]
 on_insufficient = "rework"
 rework_target = "fix"
-# integrate can also stop or discard when provider verdicts report a blocked result
 `, goal), nil
 	case ScaffoldTemplatePhasedTest:
 		return fmt.Sprintf(`goal = %q
@@ -144,16 +146,17 @@ tasks = ["plan the test change", "implement the test change", "check routing and
 done_criteria = ["declared outputs are present and verified", "the final candidate is integrated or verified as ready to integrate"]
 coding_conventions = ["inspect the surrounding code before editing", "keep internal/orxtr thin and push logic into focused packages where possible"]
 
+# Auto-flow policy: guides evaluator auto-responses when providers return needs_input
+auto_response_policy = ["prefer existing patterns over inventing new abstractions", "fix lint and test errors automatically", "if unsure about scope, keep changes minimal"]
+
+# Safety net: only escalate to human for truly destructive actions
+escalation_triggers = ["delete production", "drop database", "force push to main"]
+
 # Test mission flow:
-# 1. keep codex as the main worker on plan / implement / fix
-# 2. use claude for confirmation and review-oriented inspection
-# 3. phase gates are auto | quality_gate | human_approval | conditional
-# 4. drift is in-flight alignment control; check interprets deterministic evidence; review is semantic inspection
-# 5. check/review/integrate can route with on_insufficient = rework | accept_with_warning | stop | discard
-# 6. verification_gates are the mission-level home for project-defined deterministic checks
-# 7. verification_gates can declare class = deterministic | environment and precondition = provider_auth:<provider>
-# 8. these model and effort selections are test-only defaults intended to reduce token usage
-# 9. keep provider continuation conservative by default: inspect/review/integrate phases use 3, implement/fix use 4
+# 1. two providers split the work: one for plan/implement/fix/integrate, another for check/review
+# 2. swap provider assignments to match your preference or contract
+# 3. model and effort selections are test-only defaults to reduce token usage
+# 4. every inspect phase has on_insufficient so routing never stalls
 
 [[phases]]
 name = "plan"
@@ -200,7 +203,6 @@ inputs = ["plan.md", "implementation.md"]
 outputs = ["check.md"]
 on_insufficient = "rework"
 rework_target = "implement"
-# alternatives: accept_with_warning | stop | discard
 
 [[phases]]
 name = "review"
@@ -215,6 +217,8 @@ mode = "inspect"
 max_auto_continue = 3
 inputs = ["plan.md", "implementation.md", "check.md"]
 outputs = ["review.md"]
+on_insufficient = "rework"
+rework_target = "implement"
 
 [[phases]]
 name = "fix"
@@ -230,6 +234,7 @@ max_auto_continue = 4
 inputs = ["plan.md", "implementation.md", "check.md", "review.md"]
 outputs = ["final.md"]
 savepoint = true
+savepoint_auto_accept = true
 savepoint_message = "candidate: finalize implementation"
 
 [[phases]]
@@ -246,7 +251,6 @@ inputs = ["final.md"]
 outputs = ["integrate.md"]
 on_insufficient = "rework"
 rework_target = "fix"
-# integrate can also stop or discard when provider verdicts report a blocked result
 `, goal), nil
 	default:
 		return "", fmt.Errorf("unsupported mission template %q", templateName)

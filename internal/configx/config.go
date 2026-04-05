@@ -748,6 +748,9 @@ enabled = false
 [evaluator.gate_triage]
 enabled = true
 
+[evaluator.conflict_triage]
+enabled = true
+
 [evaluator.failure_triage]
 enabled = true
 
