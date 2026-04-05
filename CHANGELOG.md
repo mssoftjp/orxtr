@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.1 — 2026-04-06
+
+- Refined the mission-centric CLI and interactive hub flows for creating, reviewing, and promoting missions.
+- Added a built-in provider/model catalog and improved workspace configuration templates for more autonomous mission execution.
+- Expanded mission diagnostics, permissions handling, savepoint/status rendering, and supervision summaries.
+- Improved installation and onboarding documentation in both English and Japanese.
+- Updated CI and release automation, including stronger local lint enforcement before push and refreshed Go/linter workflow settings.
+- Bumped key dependencies including `modernc.org/sqlite`, `github.com/pelletier/go-toml/v2`, and `github.com/fsnotify/fsnotify`.
+- Fixed multiple environment-sensitive tests and lint regressions that previously blocked reliable release packaging.
+
 ## v0.1.0 — 2026-04-05
 
 Initial public preview release.

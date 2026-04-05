@@ -6,8 +6,6 @@
 
 A local CLI orchestrator for AI coding agents. orxtr wraps provider CLIs (Codex, Claude Code) — using your existing subscriptions, not API keys — and adds structured execution: phased mission pipelines, worktree isolation, checkpoint/drift supervision, AI-backed evaluation, and durable state, so you can run multi-step AI tasks reproducibly from your terminal.
 
-> **Status:** Public preview (v0.1.0). macOS (Apple Silicon). Copilot is usable as a worker provider on a limited basis.
-
 ## Why orxtr?
 
 AI coding agents handle single-turn tasks well, but larger work — plan, implement, review, fix — requires you to manually steer every step, lose context between sessions, and hope the agent stays on track.
