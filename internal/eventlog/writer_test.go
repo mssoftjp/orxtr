@@ -14,7 +14,7 @@ import (
 func TestJSONLFileWriterWriteFlushAndClose(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "events.jsonl")
 	writer := NewJSONLFileWriterWithOpener(path, 0o600, nil)
-	if err := writer.Write(nil, map[string]any{"type": "run.created"}); err != nil {
+	if err := writer.Write(context.TODO(), map[string]any{"type": "run.created"}); err != nil {
 		t.Fatalf("Write(): %v", err)
 	}
 	if err := writer.Write(context.Background(), map[string]any{"type": "run.updated"}); err != nil {

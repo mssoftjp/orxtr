@@ -28,11 +28,6 @@ func openAttachTestStore(t *testing.T, now time.Time) *storepkg.Store {
 	return openAttachTestStoreWithDepsAtRoot(t, t.TempDir(), now, func(deps *storepkg.Dependencies) {})
 }
 
-func openAttachTestStoreWithDeps(t *testing.T, now time.Time, mutate func(*storepkg.Dependencies)) *storepkg.Store {
-	t.Helper()
-	return openAttachTestStoreWithDepsAtRoot(t, t.TempDir(), now, mutate)
-}
-
 func openAttachTestStoreWithDepsAtRoot(t *testing.T, root string, now time.Time, mutate func(*storepkg.Dependencies)) *storepkg.Store {
 	t.Helper()
 	deps := attachTestDeps(now)

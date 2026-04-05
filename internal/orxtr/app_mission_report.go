@@ -1244,15 +1244,6 @@ func appendMissionRunWarning(missionRun *MissionRun, warning string) {
 	missionRun.Warnings = append(missionRun.Warnings, warning)
 }
 
-func missionReportJSONPath(workspaceRoot, missionRunID string) string {
-	return filepath.Join(missionpkg.WorkspaceMissionRuntimeDir(workspaceRoot, missionRunID), "report", missionReportJSONFilename)
-}
-
-func currentMaterializedMissionReportExists(workspaceRoot, missionRunID string) bool {
-	info, err := os.Stat(missionReportJSONPath(workspaceRoot, missionRunID))
-	return err == nil && !info.IsDir()
-}
-
 func dedupeStrings(values []string) []string {
 	if len(values) == 0 {
 		return nil

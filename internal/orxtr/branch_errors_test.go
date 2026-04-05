@@ -20,7 +20,7 @@ func TestWriteFileAtomicAndCreatePreparedRunFailureBranches(t *testing.T) {
 		if err := os.Chmod(dir, 0o500); err != nil {
 			t.Fatalf("Chmod(): %v", err)
 		}
-		defer os.Chmod(dir, 0o700)
+		defer func() { _ = os.Chmod(dir, 0o700) }()
 		if err := WriteFileAtomic(filepath.Join(dir, "blocked.txt"), []byte("x"), 0o600); ErrorCode(err) != CodeInternal {
 			t.Fatalf("WriteFileAtomic(readonly) code = %q, want %q", ErrorCode(err), CodeInternal)
 		}

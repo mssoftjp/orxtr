@@ -594,10 +594,6 @@ func configEditSelectedValueLines(scope, providerName string, opts configEditOpt
 	return lines
 }
 
-func (a *App) renderConfigInteractiveSummary(view configInteractiveSummary) {
-	a.renderInteractiveSummary(view.Title, view.Lines)
-}
-
 func (a *App) runConfigShow(args []string) int {
 	fs := a.newFlagSet("config show")
 	var jsonOut bool
@@ -1193,7 +1189,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.StallTimeout = value
 				}
-				stage = 1
 				if strings.TrimSpace(opts.StallRecoveryGrace) == "" {
 					value, ok, err := textPrompt(configRuntimeTextView("stall_recovery_grace_seconds", runtimeDefaults["stall_recovery_grace_seconds"]))
 					if err != nil {
@@ -1209,7 +1204,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.StallRecoveryGrace = value
 				}
-				stage = 2
 				if strings.TrimSpace(opts.RunTimeout) == "" {
 					value, ok, err := textPrompt(configRuntimeTextView("run_timeout_seconds", runtimeDefaults["run_timeout_seconds"]))
 					if err != nil {
@@ -1225,7 +1219,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.RunTimeout = value
 				}
-				stage = 3
 				if strings.TrimSpace(opts.HeartbeatInterval) == "" {
 					value, ok, err := textPrompt(configRuntimeTextView("heartbeat_interval_seconds", runtimeDefaults["heartbeat_interval_seconds"]))
 					if err != nil {
@@ -1241,7 +1234,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.HeartbeatInterval = value
 				}
-				stage = 4
 				if strings.TrimSpace(opts.RetentionDays) == "" {
 					value, ok, err := textPrompt(configRuntimeTextView("retention_days", runtimeDefaults["retention_days"]))
 					if err != nil {
@@ -1287,7 +1279,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.EvaluatorProvider = value
 				}
-				stage = 1
 				if strings.TrimSpace(opts.EvaluatorModel) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{Label: configPromptLabel("evaluator.model"), Options: evaluatorModelOptions(opts.EvaluatorProvider), AllowBack: true})
 					if err != nil || !ok {
@@ -1300,7 +1291,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.EvaluatorModel = value
 				}
-				stage = 2
 				if strings.TrimSpace(opts.EvaluatorEffort) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{
 						Label:     configPromptLabel("evaluator.effort"),
@@ -1317,7 +1307,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.EvaluatorEffort = value
 				}
-				stage = 3
 				if strings.TrimSpace(opts.EvaluatorTimeout) == "" {
 					value, ok, err := textPrompt(configTextView("evaluator.timeout_seconds", fmt.Sprintf("%d", loadResolvedDefaults().Evaluator.TimeoutSeconds)))
 					if err != nil {
@@ -1346,7 +1335,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.NotifyLevel = value
 				}
-				stage = 1
 				if strings.TrimSpace(opts.NotifyCommand) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{Label: configPromptLabel("ui.notify_command"), Options: configNotifyCommandOptions(), AllowBack: true})
 					if err != nil || !ok {
@@ -1373,7 +1361,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.NotifyCommand = value
 				}
-				stage = 2
 				if strings.TrimSpace(opts.VerboseProviderStderr) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{
 						Label:     configPromptLabel("ui.verbose_provider_stderr"),
@@ -1390,7 +1377,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.VerboseProviderStderr = value
 				}
-				stage = 3
 				if strings.TrimSpace(opts.Color) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{Label: configPromptLabel("ui.color"), Options: configColorOptions(), AllowBack: true})
 					if err != nil || !ok {
@@ -1416,7 +1402,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					providerName = value
 				}
-				stage = 1
 				if strings.TrimSpace(opts.ProviderModel) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{Label: configPromptLabel(fmt.Sprintf("providers.%s.model", providerName)), Options: providerModelOptions(providerName, true), AllowBack: true})
 					if err != nil || !ok {
@@ -1448,7 +1433,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.ProviderModel = value
 				}
-				stage = 2
 				if strings.TrimSpace(opts.ProviderEffort) == "" {
 					options := providerEffortOptions(providerName, opts.ProviderModel, true)
 					value, ok, err := selectPrompt(interactiveSelectPromptView{Label: configPromptLabel(fmt.Sprintf("providers.%s.effort", providerName)), Options: options, AllowBack: true})
@@ -2038,13 +2022,6 @@ func resolveEditedConfig(workspaceRoot, editedPath string, editedPartial fileCon
 
 func loadResolvedConfigForEdit(workspaceRoot string) (Config, error) {
 	return resolveEditedConfig(workspaceRoot, "", fileConfig{})
-}
-
-func loadConfigLayerPartial(path string) (fileConfig, error) {
-	if !FileExists(path) {
-		return fileConfig{}, nil
-	}
-	return loadPartialConfig(path)
 }
 
 func loadConfigLayerPartialForEdit(path string) (fileConfig, error) {

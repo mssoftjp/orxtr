@@ -12,7 +12,7 @@ import (
 func TestHelpContainsGroupedCommands(t *testing.T) {
 	var stdout bytes.Buffer
 	app := NewApp(&stdout, &bytes.Buffer{})
-	code := app.Run(nil, []string{"help"})
+	code := app.Run(context.TODO(), []string{"help"})
 	if code != 0 {
 		t.Fatalf("Run(help) code = %d, want 0", code)
 	}

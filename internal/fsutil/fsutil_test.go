@@ -8,9 +8,6 @@ import (
 	"testing"
 )
 
-type fsutilTempFile = tempFile
-type fsutilLockFile = lockFile
-
 type stubTemp struct {
 	name     string
 	writeErr error

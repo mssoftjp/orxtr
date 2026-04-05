@@ -1952,15 +1952,6 @@ func missionContinueRecoveryLabel(status string) string {
 	}
 }
 
-func (a *App) renderMissionContinueSummary(view missionContinueSummary) {
-	for _, item := range view.Items {
-		if strings.TrimSpace(item.Label) == "" || strings.TrimSpace(item.Value) == "" {
-			continue
-		}
-		fmt.Fprintf(a.stdout, "%s: %s\n", item.Label, item.Value)
-	}
-}
-
 func missionContinueSummaryLines(view missionContinueSummary) []string {
 	lines := make([]string, 0, len(view.Items))
 	for _, item := range view.Items {
@@ -3639,10 +3630,6 @@ func missionRunActionAllowedAfterDiscard(missionRun *MissionRun, action string) 
 		return Wrap(CodeRunNotResumable, action+" is not allowed after mission discard", nil)
 	}
 	return nil
-}
-
-func missionPromoteAllowed(missionRun *MissionRun) error {
-	return missionPromoteAllowedWithMode(missionRun, false)
 }
 
 func missionPromoteAllowedWithMode(missionRun *MissionRun, allowRunning bool) error {

@@ -138,7 +138,7 @@ func WriteFileAtomicWith(path string, data []byte, perm os.FileMode, ensureDir f
 		return err
 	}
 	tmpName := tmp.Name()
-	defer remove(tmpName)
+	defer func() { _ = remove(tmpName) }()
 	if _, err := tmp.Write(data); err != nil {
 		tmp.Close()
 		return err

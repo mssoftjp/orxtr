@@ -1831,7 +1831,7 @@ func TestRecordMissionAutoIterationEventPersistsWorkspaceRuntimeStateWhenStateRo
 	if err := os.Chmod(missionRunDir, 0o500); err != nil {
 		t.Fatalf("Chmod(missionRunDir): %v", err)
 	}
-	defer os.Chmod(missionRunDir, 0o700)
+	defer func() { _ = os.Chmod(missionRunDir, 0o700) }()
 
 	event := autoiteration.Event{
 		Mechanism:        schema.AutoIterationMechanismProviderContinuation,
@@ -1888,7 +1888,7 @@ func TestAutomaticIterationBudgetDecisionPersistsWorkspaceRuntimeStateWhenStateR
 	if err := os.Chmod(missionRunDir, 0o500); err != nil {
 		t.Fatalf("Chmod(missionRunDir): %v", err)
 	}
-	defer os.Chmod(missionRunDir, 0o700)
+	defer func() { _ = os.Chmod(missionRunDir, 0o700) }()
 
 	blocked, decision, err := automaticIterationBudgetDecision(ctx, store, &schema.RunRecord{
 		RunID:        "run_auto_iteration_budget",
@@ -2532,8 +2532,9 @@ func TestGateRetryPrompt(t *testing.T) {
 	if !strings.Contains(prompt, "## Original Request") || !strings.Contains(prompt, "Add feature X with tests and keep the API stable") {
 		t.Error("prompt missing original request")
 	}
+	// Passing gates should not appear in the failure section.
 	if strings.Contains(prompt, "lint") && strings.Contains(prompt, "exit 0") {
-		// Passing gates should not appear in the failure section.
+		t.Error("prompt should not include passing gate commands")
 	}
 	if !strings.Contains(prompt, "Fix the failing verification gates") {
 		t.Error("prompt missing fix instruction")

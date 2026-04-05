@@ -184,14 +184,6 @@ func (a *App) renderEnvelope(envelope RunEnvelope, jsonOut bool) {
 	}
 }
 
-func (a *App) renderShow(envelope RunEnvelope, jsonOut bool) {
-	a.renderShowWithDetails(envelope, nil, nil, nil, nil, "", jsonOut)
-}
-
-func (a *App) renderShowWithChain(envelope RunEnvelope, lineage []*RunRecord, jsonOut bool) {
-	a.renderShowWithDetails(envelope, lineage, nil, nil, nil, "", jsonOut)
-}
-
 func (a *App) renderShowWithDetails(envelope RunEnvelope, lineage []*RunRecord, missionRun *MissionRun, m *Mission, decisions []SupervisoryDecision, stderrTail string, jsonOut bool) {
 	if jsonOut {
 		_ = json.NewEncoder(a.stdout).Encode(envelope)

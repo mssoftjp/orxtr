@@ -252,19 +252,8 @@ func normalizeRunObservedPath(path string) string {
 	if path == "." {
 		return ""
 	}
-	if strings.HasPrefix(path, "/") {
-		path = strings.TrimPrefix(path, "/")
-	}
+	path = strings.TrimPrefix(path, "/")
 	return path
-}
-
-func containsPhaseOutput(outputs []string, target string) bool {
-	for _, output := range outputs {
-		if strings.TrimSpace(output) == target {
-			return true
-		}
-	}
-	return false
 }
 
 func applyPhaseCompletionAssessment(result *evaluator.PhaseCompletionResult) (string, string) {

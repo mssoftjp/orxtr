@@ -269,7 +269,7 @@ func ResumeMission(ctx context.Context, store *storepkg.Store, input ResumeInput
 	startIndex := input.MissionRun.CurrentPhase
 	nowFn := executorNow(deps)
 	feedback := strings.TrimSpace(input.Feedback)
-	artifactLimit := startIndex
+	var artifactLimit int
 	switch input.MissionRun.Status {
 	case schema.MissionRunPausedCheckpoint:
 		if input.RetryCurrentPhase {
@@ -683,7 +683,6 @@ func executeMissionPhases(ctx context.Context, store *storepkg.Store, input Exec
 		prompt := promptResult.Prompt
 		if phaseFeedback != "" {
 			prompt = applyPhaseFeedback(prompt, phaseFeedback)
-			phaseFeedback = ""
 		}
 		autoContinueEnabled, autoContinueLimit, err := execution.ResolveAskAutoContinueWithDefault(
 			nil,
@@ -727,7 +726,6 @@ func executeMissionPhases(ctx context.Context, store *storepkg.Store, input Exec
 			if err := store.UpsertRun(ctx, run); err != nil {
 				return nil, err
 			}
-			pendingAutoIteration = nil
 		}
 		warnLines(warningLines, deps.Warn)
 
@@ -1469,7 +1467,7 @@ func finalizeMissionAcceptedBoundary(ctx context.Context, store *storepkg.Store,
 			return nil, phaseStateError("final accepted boundary is missing the completed phase run", nil)
 		}
 		var phasePaused bool
-		finalRun, phasePaused, err = reviewPhaseVerification(ctx, store, input.MissionRun, finalRun, input.Mission, finalIndex, input.Config, input.Workspace, deps, nowFn)
+		_, phasePaused, err = reviewPhaseVerification(ctx, store, input.MissionRun, finalRun, input.Mission, finalIndex, input.Config, input.Workspace, deps, nowFn)
 		if err != nil {
 			return nil, err
 		}
@@ -2333,7 +2331,6 @@ func failMissionRun(ctx context.Context, store *storepkg.Store, missionRun *sche
 	if nowFn == nil {
 		nowFn = time.Now
 	}
-	reason = strings.TrimSpace(reason)
 	if phaseIndex >= 0 && phaseIndex < len(missionRun.Phases) {
 		missionRun.Phases[phaseIndex].Status = schema.PhaseStatusFailed
 		if runID := strings.TrimSpace(missionRun.Phases[phaseIndex].RunID); runID != "" && store != nil {
@@ -3395,18 +3392,6 @@ func warnLines(lines []string, warn func(string)) {
 		}
 		warn(line)
 	}
-}
-
-func hasBlockingGateFailure(results []mission.GateResult) bool {
-	for _, result := range results {
-		if result.Passed || result.Skipped {
-			continue
-		}
-		if result.FailureAction != schema.GateFailureIgnore {
-			return true
-		}
-	}
-	return false
 }
 
 func schemaVerificationResults(results []mission.GateResult) []schema.VerificationGateResult {

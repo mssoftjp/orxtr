@@ -81,8 +81,12 @@ func buildGateTriageInput(current *schema.RunRecord, m *schema.Mission, results 
 	if current.PhaseName != "" || current.PhaseIndex > 0 {
 		phaseIndex = current.PhaseIndex
 	}
+	var missionGoal string
+	if m != nil {
+		missionGoal = m.Goal
+	}
 	input := evaluator.GateTriageInput{
-		MissionGoal:      m.Goal,
+		MissionGoal:      missionGoal,
 		ChangedPaths:     append([]string(nil), current.ChangedPaths...),
 		PhaseIndex:       phaseIndex,
 		PassingGateCount: len(results) - len(failedResults),

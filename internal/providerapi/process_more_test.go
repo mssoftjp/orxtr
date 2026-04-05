@@ -55,7 +55,7 @@ func TestDefaultWriteJSONAtomicMarshalError(t *testing.T) {
 func TestAttachContextCause(t *testing.T) {
 	baseErr := errors.New("base failure")
 
-	if got := AttachContextCause(nil, baseErr); !errors.Is(got, baseErr) {
+	if got := AttachContextCause(nil, baseErr); !errors.Is(got, baseErr) { //nolint:staticcheck // testing nil ctx handling
 		t.Fatalf("AttachContextCause(nil ctx) = %v, want base error", got)
 	}
 	if got := AttachContextCause(context.Background(), nil); got != nil {

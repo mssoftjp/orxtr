@@ -186,24 +186,6 @@ func directString(payload map[string]any, key string) string {
 	}
 }
 
-func firstString(payload map[string]any, keys ...string) string {
-	for _, key := range keys {
-		if value, ok := payload[key]; ok {
-			switch typed := value.(type) {
-			case string:
-				if text := strings.TrimSpace(typed); text != "" {
-					return text
-				}
-			case fmt.Stringer:
-				if text := strings.TrimSpace(typed.String()); text != "" {
-					return text
-				}
-			}
-		}
-	}
-	return ""
-}
-
 func firstTimestamp(payload map[string]any, keys ...string) string {
 	if payload == nil {
 		return ""

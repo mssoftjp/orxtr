@@ -1,4 +1,4 @@
-.PHONY: build install test cover release-archive
+.PHONY: build install test cover lint ci release-archive
 
 GO ?= go
 PREFIX ?= $(HOME)/.local
@@ -24,6 +24,11 @@ test:
 
 cover:
 	$(GO) test -p 1 ./... -coverprofile=coverage.out -count=1 -timeout=240s
+
+lint:
+	golangci-lint run --timeout=5m ./...
+
+ci: lint test
 
 release-archive:
 	@[ -n "$(VERSION)" ] || (echo "VERSION is required, e.g. make release-archive VERSION=v0.1.0 GOOS=darwin GOARCH=arm64" >&2; exit 1)

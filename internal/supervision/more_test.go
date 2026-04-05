@@ -129,7 +129,7 @@ func TestAccountMissionTokenUsagePersistsWorkspaceRuntimeStateWhenStateRootMirro
 	if err := os.Chmod(missionRunDir, 0o500); err != nil {
 		t.Fatalf("Chmod(missionRunDir): %v", err)
 	}
-	defer os.Chmod(missionRunDir, 0o700)
+	defer func() { _ = os.Chmod(missionRunDir, 0o700) }()
 
 	run := &schema.RunRecord{
 		RunID:                    "run_supervision_local",

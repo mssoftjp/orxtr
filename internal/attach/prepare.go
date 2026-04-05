@@ -65,14 +65,8 @@ func Prepare(ctx context.Context, options Options, deps PrepareDeps, factory App
 	if err != nil {
 		return nil, nil, errs.Wrap(errs.CodeInternal, "resolve current directory", err)
 	}
-	globalCfg, err := deps.LoadConfig("", configx.Overrides{})
-	if err != nil {
+	if _, err = deps.LoadConfig("", configx.Overrides{}); err != nil {
 		return nil, nil, err
-	}
-	providerName := execution.PickString(options.ProviderName, globalCfg.DefaultProvider)
-	allowOutside := globalCfg.ExecutionPolicy.AllowOutsideGit
-	if options.AllowOutsideGit != nil {
-		allowOutside = *options.AllowOutsideGit
 	}
 	bootstrapWorkspace, err := deps.ResolveInitWorkspace(cwd)
 	if err != nil {
@@ -87,8 +81,8 @@ func Prepare(ctx context.Context, options Options, deps PrepareDeps, factory App
 	if err != nil {
 		return nil, nil, err
 	}
-	providerName = execution.PickString(options.ProviderName, cfg.DefaultProvider)
-	allowOutside = cfg.ExecutionPolicy.AllowOutsideGit
+	providerName := execution.PickString(options.ProviderName, cfg.DefaultProvider)
+	allowOutside := cfg.ExecutionPolicy.AllowOutsideGit
 	if options.AllowOutsideGit != nil {
 		allowOutside = *options.AllowOutsideGit
 	}

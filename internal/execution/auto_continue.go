@@ -164,10 +164,6 @@ func AutoContinuePromptWithMission(run *schema.RunRecord, m *schema.Mission) str
 	return autoContinuePromptResult(run, m, nil).Text
 }
 
-func autoContinuePromptWithMission(run *schema.RunRecord, m *schema.Mission) string {
-	return autoContinuePromptResult(run, m, nil).Text
-}
-
 func autoContinuePromptWithMissionResolved(run *schema.RunRecord, m *schema.Mission, resolved []resolvedQuestion) string {
 	return autoContinuePromptResult(run, m, resolved).Text
 }
@@ -854,10 +850,7 @@ func splitContinuationWarnings(run *schema.RunRecord) ([]string, *schema.DriftCo
 	if run.Result == nil {
 		return nil, driftCorrection
 	}
-	warnings := make([]string, 0, len(run.Result.Warnings))
-	for _, warning := range run.Result.Warnings {
-		warnings = append(warnings, warning)
-	}
+	warnings := append([]string(nil), run.Result.Warnings...)
 	return warnings, driftCorrection
 }
 
