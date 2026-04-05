@@ -1,4 +1,4 @@
-.PHONY: build install test cover lint ci release-archive
+.PHONY: build install test cover lint deps ci release-archive
 
 GO ?= go
 PREFIX ?= $(HOME)/.local
@@ -28,7 +28,18 @@ cover:
 lint:
 	golangci-lint run --timeout=5m ./...
 
-ci: lint test
+deps:
+	$(GO) mod verify
+	@cp go.mod go.mod.bak && cp go.sum go.sum.bak
+	@$(GO) mod tidy
+	@if ! diff -q go.mod go.mod.bak >/dev/null 2>&1 || ! diff -q go.sum go.sum.bak >/dev/null 2>&1; then \
+		mv go.mod.bak go.mod; mv go.sum.bak go.sum; \
+		echo "go.mod/go.sum would change after 'go mod tidy' — run it and commit"; \
+		exit 1; \
+	fi
+	@rm -f go.mod.bak go.sum.bak
+
+ci: lint test deps
 
 release-archive:
 	@[ -n "$(VERSION)" ] || (echo "VERSION is required, e.g. make release-archive VERSION=v0.1.0 GOOS=darwin GOARCH=arm64" >&2; exit 1)
