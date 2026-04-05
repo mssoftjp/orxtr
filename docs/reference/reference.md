@@ -618,6 +618,7 @@ effort = ""
 permission_inspect = "dontAsk"
 permission_mutate = "dontAsk"
 allowed_tools_inspect = ["Read", "Grep", "Glob"]
+allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
 
 [providers.copilot]
 command = "copilot"
@@ -758,7 +759,9 @@ Trimming order when exceeded: shell history → git paths → global rules.
 | Mode | Description | Codex | Claude | Copilot |
 |---|---|---|---|---|
 | `inspect` | Read-only | `read-only` sandbox | `dontAsk` + read-only tools | `--excluded-tools` blocks writes |
-| `mutate` | Read-write | `workspace-write` sandbox | `dontAsk` | Full tool set |
+| `mutate` | Read-write | `workspace-write` sandbox | `dontAsk` + `allowed_tools_mutate` | Full tool set |
+
+For Claude mutate phases, `permission_mutate = "dontAsk"` only auto-approves the tools listed in `allowed_tools_mutate`. Keep file-changing tools such as `Edit`, `Write`, and `Bash` in that list unless you intentionally want a restricted mutate environment.
 
 ## Exit Codes
 

@@ -132,7 +132,7 @@ exit 0
 	}
 	assertClaudeResultSummary(t, resumeSpec.ResultPath, "claude dontAsk claude-opus")
 	assertClaudeFileContains(t, resumePromptLog, "prompt for run_claude_resume")
-	assertClaudeFileContains(t, resumeArgsLog, "dontAsk|||claude-resume-session")
+	assertClaudeFileContains(t, resumeArgsLog, "dontAsk|Read,Grep,Glob,Edit,Write,Bash|Read,Grep,Glob,Edit,Write,Bash|claude-resume-session")
 
 	interruptSpec := newClaudeRuntimeRunSpec(t, "run_claude_interrupt", schema.ModeInspect)
 	t.Setenv("FAKE_CLAUDE_MODE", "sleep")

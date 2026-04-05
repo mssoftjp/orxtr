@@ -49,6 +49,7 @@ func estimateMissionPromptBudgets(ctx context.Context, store *Store, cfg Config,
 		}
 		gitDiff, gitDiffStaged, diffWarnings := missionValidationDiffInputs(ctx, workspace, phase, priorMutate)
 		warnings := append(rangeWarnings, diffWarnings...)
+		warnings = append(warnings, missionValidationClaudeMutateWarnings(cfg, providerName, mode)...)
 
 		lowerPrompt, err := missionpkg.BuildPhasePrompt(missionpkg.PhasePromptInput{
 			Mission:       m,
@@ -310,4 +311,45 @@ func dedupeMissionValidationWarnings(in []string) []string {
 		return nil
 	}
 	return out
+}
+
+func missionValidationClaudeMutateWarnings(cfg Config, providerName, mode string) []string {
+	if strings.TrimSpace(providerName) != schema.ProviderClaude || strings.TrimSpace(mode) != ModeMutate {
+		return nil
+	}
+	if strings.TrimSpace(cfg.Providers.Claude.PermissionMutate) != "dontAsk" {
+		return nil
+	}
+	tools := cfg.Providers.Claude.AllowedToolsMutate
+	if len(tools) == 0 {
+		return []string{
+			`Claude mutate runs with permission_mutate="dontAsk" but providers.claude.allowed_tools_mutate is empty; file modification tools will be denied`,
+		}
+	}
+	missing := missingClaudeMutateTools(tools, "Edit", "Write", "Bash")
+	if len(missing) == 0 {
+		return nil
+	}
+	return []string{
+		fmt.Sprintf("Claude mutate runs only auto-approve %s; missing %s may block file edits or shell-based mutation fallbacks", strings.Join(tools, ", "), strings.Join(missing, ", ")),
+	}
+}
+
+func missingClaudeMutateTools(have []string, required ...string) []string {
+	allowed := make(map[string]struct{}, len(have))
+	for _, tool := range have {
+		tool = strings.TrimSpace(tool)
+		if tool == "" {
+			continue
+		}
+		allowed[tool] = struct{}{}
+	}
+	missing := make([]string, 0, len(required))
+	for _, tool := range required {
+		if _, ok := allowed[tool]; ok {
+			continue
+		}
+		missing = append(missing, tool)
+	}
+	return missing
 }

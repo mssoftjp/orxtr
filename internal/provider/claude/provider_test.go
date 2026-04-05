@@ -21,6 +21,7 @@ func TestProviderDetectBuildArgsAndParse(t *testing.T) {
 	cfg.Providers.Claude.PermissionInspect = "dontAsk"
 	cfg.Providers.Claude.PermissionMutate = "acceptEdits"
 	cfg.Providers.Claude.AllowedToolsInspect = []string{"Read", "Grep"}
+	cfg.Providers.Claude.AllowedToolsMutate = []string{"Read", "Edit", "Write"}
 
 	provider := New(cfg, func(string) (string, error) { return "/bin/claude", nil }, func(ctx context.Context, name string, args ...string) *exec.Cmd {
 		key := strings.Join(args, " ")
@@ -64,6 +65,30 @@ func TestProviderDetectBuildArgsAndParse(t *testing.T) {
 	wantArgs := []string{"-p", "--output-format", "stream-json", "--verbose", "--json-schema", `{"type":"object"}`, "--permission-mode", "dontAsk", "--tools", "Read,Grep", "--allowedTools", "Read,Grep", "-r", "session-1", "--model", "sonnet", "--effort", "high"}
 	if !reflect.DeepEqual(args, wantArgs) {
 		t.Fatalf("BuildArgs() = %v", args)
+	}
+	args, err = provider.BuildArgs(providerapi.RunSpec{SchemaPath: schemaPath, Mode: schema.ModeMutate}, "")
+	if err != nil {
+		t.Fatalf("BuildArgs(mutate): %v", err)
+	}
+	wantArgs = []string{"-p", "--output-format", "stream-json", "--verbose", "--json-schema", `{"type":"object"}`, "--permission-mode", "acceptEdits"}
+	if !reflect.DeepEqual(args, wantArgs) {
+		t.Fatalf("BuildArgs(mutate) = %v", args)
+	}
+	cfg.Providers.Claude.PermissionMutate = "dontAsk"
+	provider = New(cfg, func(string) (string, error) { return "/bin/claude", nil }, func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		key := strings.Join(args, " ")
+		switch key {
+		case "auth status":
+			return exec.CommandContext(ctx, "sh", "-c", "printf '%s' \"$1\"", "sh", `{"loggedIn":true}`)
+		case "--help":
+			return exec.CommandContext(ctx, "sh", "-c", "printf '%s' \"$1\"", "sh", "--print --output-format --json-schema --permission-mode --resume --verbose --tools")
+		default:
+			t.Fatalf("unexpected command args: %q", key)
+			return nil
+		}
+	})
+	if got := provider.ModeArgs(schema.ModeMutate); !reflect.DeepEqual(got, []string{"--permission-mode", "dontAsk", "--tools", "Read,Edit,Write", "--allowedTools", "Read,Edit,Write"}) {
+		t.Fatalf("ModeArgs(mutate dontAsk) = %v", got)
 	}
 
 	event, result, err := ParseJSONL("run", `{"type":"system","subtype":"init","session_id":"s1"}`)

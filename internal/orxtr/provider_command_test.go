@@ -279,7 +279,7 @@ exit 0
 	}
 	assertProviderResultSummary(t, resumeSpec.ResultPath, "claude dontAsk claude-opus")
 	assertFileContains(t, resumePromptLog, "prompt for run_claude_resume")
-	assertFileContains(t, resumeArgsLog, "dontAsk|||claude-resume-session")
+	assertFileContains(t, resumeArgsLog, "dontAsk|Read,Grep,Glob,Edit,Write,Bash|Read,Grep,Glob,Edit,Write,Bash|claude-resume-session")
 
 	interruptSpec := newProviderRunSpec(t, workspaceRoot, "run_claude_interrupt", ModeInspect)
 	t.Setenv("FAKE_CLAUDE_MODE", "sleep")

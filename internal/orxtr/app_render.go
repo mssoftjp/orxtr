@@ -92,6 +92,42 @@ type missionRenderOptions struct {
 	ReadRecoveryApplied bool
 }
 
+func runOutcomeReason(run *RunRecord) string {
+	if run == nil {
+		return ""
+	}
+	if message := strings.TrimSpace(run.ErrorMessage); message != "" {
+		return message
+	}
+	if run.Result == nil {
+		return ""
+	}
+	taskState := strings.TrimSpace(run.TaskState)
+	if taskState == "" {
+		taskState = strings.TrimSpace(run.Result.TaskState)
+	}
+	if taskState == "" || taskState == schema.TaskDone || taskState == schema.TaskInProgress {
+		return ""
+	}
+	return strings.TrimSpace(run.Result.SummaryMD)
+}
+
+func runOutcomeReasonDisplay(run *RunRecord) string {
+	reason := strings.TrimSpace(runOutcomeReason(run))
+	if reason == "" {
+		return ""
+	}
+	text := summarizeInline(summaryForDisplay(reason), 160)
+	taskState := strings.TrimSpace(run.TaskState)
+	if taskState == "" && run.Result != nil {
+		taskState = strings.TrimSpace(run.Result.TaskState)
+	}
+	if taskState == "" || taskState == schema.TaskDone || taskState == schema.TaskInProgress {
+		return text
+	}
+	return taskState + " - " + text
+}
+
 type missionPhaseEvaluatorSummary struct {
 	PhaseName              string                `json:"phase_name"`
 	ConfiguredSummary      string                `json:"configured_summary,omitempty"`
@@ -1034,6 +1070,17 @@ func renderMissionRunText(w io.Writer, store *Store, payload missionRunRenderPay
 				line += " run=" + phase.RunID
 			}
 			_, _ = fmt.Fprintln(w, line)
+			if store != nil && strings.TrimSpace(phase.RunID) != "" {
+				run, err := store.GetRun(context.Background(), phase.RunID)
+				if err == nil {
+					if recovered, recoverErr := supervision.RecoverRunForRead(context.Background(), store, run, readDeps()); recoverErr == nil && recovered != nil {
+						run = recovered
+					}
+					if reason := runOutcomeReasonDisplay(run); reason != "" {
+						_, _ = fmt.Fprintf(w, "     Reason: %s\n", reason)
+					}
+				}
+			}
 			if i < len(payload.PhaseEvaluators) {
 				if configured := strings.TrimSpace(payload.PhaseEvaluators[i].ConfiguredSummary); configured != "" {
 					_, _ = fmt.Fprintf(w, "     Evaluator config: %s\n", configured)
@@ -1160,7 +1207,7 @@ func missionRunRenderPayloadForDisplay(store *Store, missionRun *MissionRun, opt
 				}
 				paths := store.PathsForRun(run)
 				payload.CurrentErrorCode = strings.TrimSpace(run.ErrorCode)
-				payload.CurrentErrorMessage = strings.TrimSpace(run.ErrorMessage)
+				payload.CurrentErrorMessage = runOutcomeReason(run)
 				if stderrTail := readStderrTail(paths.StderrLog, 8); stderrTail != "" && shouldShowStderrTail(BuildEnvelope(run, paths)) {
 					payload.CurrentStderrTail = stderrTail
 				}

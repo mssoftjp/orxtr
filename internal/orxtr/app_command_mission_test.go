@@ -35,6 +35,22 @@ allow_outside_git = true
 `), 0o600); err != nil {
 		t.Fatalf("WriteFile(config): %v", err)
 	}
+	runGit(t, workspaceRoot, "init", "-q")
+	runGit(t, workspaceRoot, "config", "user.email", "test@example.com")
+	runGit(t, workspaceRoot, "config", "user.name", "orxtr Test")
+	if err := os.WriteFile(filepath.Join(workspaceRoot, "README.md"), []byte("test\n"), 0o600); err != nil {
+		t.Fatalf("WriteFile(README): %v", err)
+	}
+	runGit(t, workspaceRoot, "add", "README.md")
+	runGit(t, workspaceRoot, "commit", "-q", "-m", "init")
+	prevWD, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd(): %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(prevWD) })
+	if err := os.Chdir(workspaceRoot); err != nil {
+		t.Fatalf("Chdir(): %v", err)
+	}
 
 	missionPath := filepath.Join(workspaceRoot, "mission.toml")
 	if err := os.WriteFile(missionPath, []byte(`
@@ -100,6 +116,20 @@ outputs = ["review.md"]
 	}
 	if len(report.PhaseBudgets[1].Warnings) == 0 {
 		t.Fatalf("report.PhaseBudgets[1].Warnings = %+v, want at least one warning", report.PhaseBudgets[1].Warnings)
+	}
+}
+
+func TestRunMissionValidateWarnsOnRestrictedClaudeMutateTools(t *testing.T) {
+	cfg := DefaultConfig()
+	if warnings := missionValidationClaudeMutateWarnings(cfg, ProviderClaude, ModeMutate); len(warnings) != 0 {
+		t.Fatalf("default warnings = %#v, want none", warnings)
+	}
+
+	cfg.Providers.Claude.PermissionMutate = "dontAsk"
+	cfg.Providers.Claude.AllowedToolsMutate = []string{"Read", "Grep", "Glob"}
+	warnings := missionValidationClaudeMutateWarnings(cfg, ProviderClaude, ModeMutate)
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "missing Edit, Write, Bash") {
+		t.Fatalf("warnings = %#v", warnings)
 	}
 }
 
@@ -6475,6 +6505,111 @@ mode = "inspect"
 	} {
 		if !strings.Contains(stdout.String(), needle) {
 			t.Fatalf("mission status auth output missing %q:\n%s", needle, stdout.String())
+		}
+	}
+}
+
+func TestRunMissionStatusShowsBlockedSummaryFallback(t *testing.T) {
+	workspaceRoot, missionPath, app, stdout, stderr := setupMissionCommandTestWorkspace(t, `
+goal = "Show blocked summary fallback"
+tasks = ["implement"]
+done_criteria = ["blocked reason is visible"]
+
+[[phases]]
+name = "implement"
+prompt = "Implement"
+provider = "claude"
+mode = "mutate"
+`)
+
+	store, err := openStore()
+	if err != nil {
+		t.Fatalf("openStore(): %v", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	workspace, err := ResolveWorkspace(workspaceRoot, true)
+	if err != nil {
+		t.Fatalf("ResolveWorkspace(): %v", err)
+	}
+	if err := store.EnsureWorkspace(context.Background(), workspace); err != nil {
+		t.Fatalf("EnsureWorkspace(): %v", err)
+	}
+	run := &RunRecord{
+		RunID:         "run_blocked_summary_fallback",
+		WorkspaceID:   workspace.WorkspaceID,
+		WorkspaceRoot: workspace.WorkspaceRoot,
+		InvocationCWD: workspace.WorkspaceRoot,
+		Provider:      ProviderClaude,
+		Mode:          ModeMutate,
+		RuleSet:       "base",
+		RuntimeState:  RuntimeCompleted,
+		TaskState:     TaskBlocked,
+		CreatedAt:     nowRFC3339(time.Now().Add(-time.Minute)),
+		UpdatedAt:     nowRFC3339(time.Now().Add(-time.Minute)),
+		EndedAt:       nowRFC3339(time.Now().Add(-time.Minute)),
+		PromptHash:    "blocked-summary-fallback",
+		MissionPath:   missionPath,
+		MissionRunID:  "mr_blocked_summary_fallback",
+		PhaseIndex:    0,
+		PhaseName:     "implement",
+		Result: &ProviderResult{
+			TaskState:  TaskBlocked,
+			SummaryMD:  "file modification tools (Edit, Write, Bash) denied by permission policy",
+			NextAction: "none",
+			Questions:  []string{},
+			Warnings:   []string{},
+		},
+	}
+	if err := store.UpsertRun(context.Background(), run); err != nil {
+		t.Fatalf("UpsertRun(): %v", err)
+	}
+	missionRun := &MissionRun{
+		MissionRunID:  "mr_blocked_summary_fallback",
+		WorkspaceID:   workspace.WorkspaceID,
+		WorkspaceRoot: workspace.WorkspaceRoot,
+		MissionPath:   missionPath,
+		CurrentPhase:  0,
+		Status:        MissionRunPausedFailure,
+		CreatedAt:     nowRFC3339(time.Now().Add(-time.Minute)),
+		UpdatedAt:     nowRFC3339(time.Now().Add(-time.Minute)),
+		Phases: []PhaseStatus{{
+			Name:   "implement",
+			RunID:  run.RunID,
+			Status: PhaseStatusFailed,
+		}},
+	}
+	if err := store.UpsertMissionRun(context.Background(), missionRun); err != nil {
+		t.Fatalf("UpsertMissionRun(): %v", err)
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := app.Run(context.Background(), []string{"mission", "status", "--json", missionRun.MissionRunID}); code != 0 {
+		t.Fatalf("Run(mission status --json blocked summary) code = %d, stderr=%q", code, stderr.String())
+	}
+	var payload struct {
+		CurrentErrorMessage string `json:"current_error_message"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
+		t.Fatalf("json.Unmarshal(status blocked summary): %v", err)
+	}
+	if !strings.Contains(payload.CurrentErrorMessage, "file modification tools") {
+		t.Fatalf("payload.CurrentErrorMessage = %q", payload.CurrentErrorMessage)
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+		t.Fatalf("Run(mission status blocked summary) code = %d, stderr=%q", code, stderr.String())
+	}
+	for _, needle := range []string{
+		"current_error:",
+		"file modification tools (Edit, Write, Bash) denied by permission policy",
+		"Reason: blocked - file modification tools (Edit, Write, Bash) denied by permission policy",
+	} {
+		if !strings.Contains(stdout.String(), needle) {
+			t.Fatalf("mission status blocked summary output missing %q:\n%s", needle, stdout.String())
 		}
 	}
 }

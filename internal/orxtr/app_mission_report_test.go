@@ -955,6 +955,236 @@ func containsWarning(warnings []string, want string) bool {
 	return false
 }
 
+func TestRunMissionReportUsesBlockedSummaryFallbackWhenErrorMessageIsEmpty(t *testing.T) {
+	workspaceRoot, missionPath, app, stdout, stderr := setupMissionCommandTestWorkspace(t, `
+goal = "Report blocked summary fallback"
+
+[[phases]]
+name = "implement"
+prompt = "Implement"
+provider = "claude"
+mode = "mutate"
+`)
+
+	store, err := openStore()
+	if err != nil {
+		t.Fatalf("openStore(): %v", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	ctx := context.Background()
+	now := time.Date(2026, 4, 3, 2, 0, 0, 0, time.UTC)
+	if err := store.EnsureWorkspace(ctx, WorkspaceInfo{
+		WorkspaceID:   "ws_report_blocked_summary",
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		IsGitRepo:     true,
+	}); err != nil {
+		t.Fatalf("EnsureWorkspace(): %v", err)
+	}
+	run := &RunRecord{
+		RunID:         "run_report_blocked_summary",
+		WorkspaceID:   "ws_report_blocked_summary",
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		Provider:      ProviderClaude,
+		Mode:          ModeMutate,
+		RuleSet:       "base",
+		RuntimeState:  RuntimeCompleted,
+		TaskState:     TaskBlocked,
+		CreatedAt:     nowRFC3339(now.Add(-time.Minute)),
+		UpdatedAt:     nowRFC3339(now),
+		EndedAt:       nowRFC3339(now),
+		PromptHash:    "report-blocked-summary",
+		MissionPath:   missionPath,
+		MissionRunID:  "mr_report_blocked_summary",
+		PhaseIndex:    0,
+		PhaseName:     "implement",
+		Result: &ProviderResult{
+			TaskState:  TaskBlocked,
+			SummaryMD:  "file modification tools (Edit, Write, Bash) denied by permission policy",
+			NextAction: "none",
+			Questions:  []string{},
+			Warnings:   []string{},
+		},
+	}
+	if err := store.UpsertRun(ctx, run); err != nil {
+		t.Fatalf("UpsertRun(): %v", err)
+	}
+	missionRun := &MissionRun{
+		MissionRunID:           "mr_report_blocked_summary",
+		WorkspaceID:            "ws_report_blocked_summary",
+		WorkspaceRoot:          workspaceRoot,
+		ExecutionWorkspaceRoot: workspaceRoot,
+		MissionPath:            missionPath,
+		MissionHash:            "hash_report_blocked_summary",
+		Status:                 MissionRunFailed,
+		CurrentPhase:           0,
+		CreatedAt:              nowRFC3339(now.Add(-2 * time.Minute)),
+		UpdatedAt:              nowRFC3339(now),
+		CompletedAt:            nowRFC3339(now),
+		Phases: []PhaseStatus{{
+			Name:   "implement",
+			Status: PhaseStatusFailed,
+			RunID:  run.RunID,
+		}},
+	}
+	persistMissionReportTestState(t, ctx, store, workspaceRoot, missionPath, missionRun)
+
+	if code := app.Run(ctx, []string{"mission", "report", missionRun.MissionRunID}); code != 0 {
+		t.Fatalf("Run(mission report blocked summary) code = %d, stderr=%q", code, stderr.String())
+	}
+	text := stdout.String()
+	for _, needle := range []string{
+		"## Error / Recovery Appendix",
+		"implement: blocked - file modification tools (Edit, Write, Bash) denied by permission policy",
+	} {
+		if !strings.Contains(text, needle) {
+			t.Fatalf("mission report blocked summary missing %q:\n%s", needle, text)
+		}
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := app.Run(ctx, []string{"mission", "report", "--json", missionRun.MissionRunID}); code != 0 {
+		t.Fatalf("Run(mission report --json blocked summary) code = %d, stderr=%q", code, stderr.String())
+	}
+	var payload struct {
+		Phases []struct {
+			TaskState string `json:"task_state"`
+			Summary   string `json:"summary"`
+		} `json:"phases"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
+		t.Fatalf("json.Unmarshal(report blocked summary): %v", err)
+	}
+	if len(payload.Phases) != 1 || payload.Phases[0].TaskState != TaskBlocked || !strings.Contains(payload.Phases[0].Summary, "file modification tools") {
+		t.Fatalf("payload.Phases = %#v", payload.Phases)
+	}
+}
+
+func TestRunMissionReportAppendixSkipsSuccessfulPhaseSummaries(t *testing.T) {
+	workspaceRoot, missionPath, app, stdout, stderr := setupMissionCommandTestWorkspace(t, `
+goal = "Report appendix focuses on failures"
+
+[[phases]]
+name = "plan"
+prompt = "Plan"
+provider = "codex"
+mode = "inspect"
+
+[[phases]]
+name = "implement"
+prompt = "Implement"
+provider = "claude"
+mode = "mutate"
+`)
+
+	store, err := openStore()
+	if err != nil {
+		t.Fatalf("openStore(): %v", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	ctx := context.Background()
+	now := time.Date(2026, 4, 3, 2, 10, 0, 0, time.UTC)
+	if err := store.EnsureWorkspace(ctx, WorkspaceInfo{
+		WorkspaceID:   "ws_report_appendix_filter",
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		IsGitRepo:     true,
+	}); err != nil {
+		t.Fatalf("EnsureWorkspace(): %v", err)
+	}
+	doneRun := &RunRecord{
+		RunID:         "run_report_appendix_done",
+		WorkspaceID:   "ws_report_appendix_filter",
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		Provider:      ProviderCodex,
+		Mode:          ModeInspect,
+		RuleSet:       "base",
+		RuntimeState:  RuntimeCompleted,
+		TaskState:     TaskDone,
+		CreatedAt:     nowRFC3339(now.Add(-2 * time.Minute)),
+		UpdatedAt:     nowRFC3339(now.Add(-90 * time.Second)),
+		EndedAt:       nowRFC3339(now.Add(-90 * time.Second)),
+		PromptHash:    "report-appendix-done",
+		MissionPath:   missionPath,
+		MissionRunID:  "mr_report_appendix_filter",
+		PhaseIndex:    0,
+		PhaseName:     "plan",
+		Result: &ProviderResult{
+			TaskState:  TaskDone,
+			SummaryMD:  "plan completed normally",
+			NextAction: "none",
+			Questions:  []string{},
+			Warnings:   []string{},
+		},
+	}
+	if err := store.UpsertRun(ctx, doneRun); err != nil {
+		t.Fatalf("UpsertRun(done): %v", err)
+	}
+	blockedRun := &RunRecord{
+		RunID:         "run_report_appendix_blocked",
+		WorkspaceID:   "ws_report_appendix_filter",
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		Provider:      ProviderClaude,
+		Mode:          ModeMutate,
+		RuleSet:       "base",
+		RuntimeState:  RuntimeCompleted,
+		TaskState:     TaskBlocked,
+		CreatedAt:     nowRFC3339(now.Add(-80 * time.Second)),
+		UpdatedAt:     nowRFC3339(now),
+		EndedAt:       nowRFC3339(now),
+		PromptHash:    "report-appendix-blocked",
+		MissionPath:   missionPath,
+		MissionRunID:  "mr_report_appendix_filter",
+		PhaseIndex:    1,
+		PhaseName:     "implement",
+		Result: &ProviderResult{
+			TaskState:  TaskBlocked,
+			SummaryMD:  "file modification tools denied",
+			NextAction: "none",
+			Questions:  []string{},
+			Warnings:   []string{},
+		},
+	}
+	if err := store.UpsertRun(ctx, blockedRun); err != nil {
+		t.Fatalf("UpsertRun(blocked): %v", err)
+	}
+	missionRun := &MissionRun{
+		MissionRunID:           "mr_report_appendix_filter",
+		WorkspaceID:            "ws_report_appendix_filter",
+		WorkspaceRoot:          workspaceRoot,
+		ExecutionWorkspaceRoot: workspaceRoot,
+		MissionPath:            missionPath,
+		MissionHash:            "hash_report_appendix_filter",
+		Status:                 MissionRunFailed,
+		CurrentPhase:           1,
+		CreatedAt:              nowRFC3339(now.Add(-3 * time.Minute)),
+		UpdatedAt:              nowRFC3339(now),
+		CompletedAt:            nowRFC3339(now),
+		Phases: []PhaseStatus{
+			{Name: "plan", Status: PhaseStatusCompleted, RunID: doneRun.RunID},
+			{Name: "implement", Status: PhaseStatusFailed, RunID: blockedRun.RunID},
+		},
+	}
+	persistMissionReportTestState(t, ctx, store, workspaceRoot, missionPath, missionRun)
+
+	if code := app.Run(ctx, []string{"mission", "report", missionRun.MissionRunID}); code != 0 {
+		t.Fatalf("Run(mission report appendix filter) code = %d, stderr=%q", code, stderr.String())
+	}
+	text := stdout.String()
+	if strings.Contains(text, "plan completed normally") {
+		t.Fatalf("mission report appendix unexpectedly included successful summary:\n%s", text)
+	}
+	if !strings.Contains(text, "implement: blocked - file modification tools denied") {
+		t.Fatalf("mission report appendix missing blocked reason:\n%s", text)
+	}
+}
+
 func persistMissionReportTestState(t *testing.T, ctx context.Context, store *Store, workspaceRoot string, missionPath string, missionRun *MissionRun) {
 	t.Helper()
 	workspace := WorkspaceInfo{

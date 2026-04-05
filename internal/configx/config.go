@@ -72,6 +72,7 @@ type FileClaudeProviderConfig struct {
 	PermissionInspect   *string   `toml:"permission_inspect"`
 	PermissionMutate    *string   `toml:"permission_mutate"`
 	AllowedToolsInspect *[]string `toml:"allowed_tools_inspect"`
+	AllowedToolsMutate  *[]string `toml:"allowed_tools_mutate"`
 }
 
 type FileCopilotProviderConfig struct {
@@ -160,6 +161,7 @@ func Default() schema.Config {
 				PermissionInspect:   "dontAsk",
 				PermissionMutate:    "dontAsk",
 				AllowedToolsInspect: []string{"Read", "Grep", "Glob"},
+				AllowedToolsMutate:  []string{"Read", "Grep", "Glob", "Edit", "Write", "Bash"},
 			},
 			Copilot: schema.CopilotProviderConfig{
 				Command: "copilot",
@@ -444,6 +446,9 @@ func Merge(dst *schema.Config, partial FileConfig) {
 		if src.AllowedToolsInspect != nil {
 			dst.Providers.Claude.AllowedToolsInspect = append([]string(nil), (*src.AllowedToolsInspect)...)
 		}
+		if src.AllowedToolsMutate != nil {
+			dst.Providers.Claude.AllowedToolsMutate = append([]string(nil), (*src.AllowedToolsMutate)...)
+		}
 	}
 	if partial.Providers != nil && partial.Providers.Copilot != nil {
 		src := partial.Providers.Copilot
@@ -708,6 +713,7 @@ command = "claude"
 permission_inspect = "dontAsk"
 permission_mutate = "dontAsk"
 allowed_tools_inspect = ["Read", "Grep", "Glob"]
+allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
 
 [providers.copilot]
 command = "copilot"
@@ -854,6 +860,7 @@ func defaultValueSources() map[string]ConfigValueSource {
 		"providers.claude.permission_inspect",
 		"providers.claude.permission_mutate",
 		"providers.claude.allowed_tools_inspect",
+		"providers.claude.allowed_tools_mutate",
 		"providers.copilot.command",
 		"providers.copilot.model",
 		"providers.copilot.effort",
@@ -964,6 +971,9 @@ func recordFileSources(sources map[string]ConfigValueSource, partial FileConfig,
 		if src.AllowedToolsInspect != nil {
 			record("providers.claude.allowed_tools_inspect")
 		}
+		if src.AllowedToolsMutate != nil {
+			record("providers.claude.allowed_tools_mutate")
+		}
 	}
 	if partial.Providers != nil && partial.Providers.Copilot != nil {
 		src := partial.Providers.Copilot
@@ -1063,7 +1073,7 @@ func partialHasValues(partial FileConfig) bool {
 		if src := partial.Providers.Codex; src != nil && (src.Command != nil || src.Model != nil || src.Effort != nil || src.SandboxInspect != nil || src.SandboxMutate != nil || src.Approval != nil) {
 			return true
 		}
-		if src := partial.Providers.Claude; src != nil && (src.Command != nil || src.Model != nil || src.Effort != nil || src.PermissionInspect != nil || src.PermissionMutate != nil || src.AllowedToolsInspect != nil) {
+		if src := partial.Providers.Claude; src != nil && (src.Command != nil || src.Model != nil || src.Effort != nil || src.PermissionInspect != nil || src.PermissionMutate != nil || src.AllowedToolsInspect != nil || src.AllowedToolsMutate != nil) {
 			return true
 		}
 		if src := partial.Providers.Copilot; src != nil && (src.Command != nil || src.Model != nil || src.Effort != nil) {

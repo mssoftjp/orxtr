@@ -2339,6 +2339,7 @@ func resolvedConfigEntries(resolved ResolvedConfig) []resolvedConfigEntry {
 		{Key: "providers.claude.permission_inspect", Value: quoted(cfg.Providers.Claude.PermissionInspect), Source: sourceLabel("providers.claude.permission_inspect")},
 		{Key: "providers.claude.permission_mutate", Value: quoted(cfg.Providers.Claude.PermissionMutate), Source: sourceLabel("providers.claude.permission_mutate")},
 		{Key: "providers.claude.allowed_tools_inspect", Value: jsonString(cfg.Providers.Claude.AllowedToolsInspect), Source: sourceLabel("providers.claude.allowed_tools_inspect")},
+		{Key: "providers.claude.allowed_tools_mutate", Value: jsonString(cfg.Providers.Claude.AllowedToolsMutate), Source: sourceLabel("providers.claude.allowed_tools_mutate")},
 		{Key: "providers.copilot.command", Value: quoted(cfg.Providers.Copilot.Command), Source: sourceLabel("providers.copilot.command")},
 		{Key: "providers.copilot.model", Value: quoted(cfg.Providers.Copilot.Model), Source: sourceLabel("providers.copilot.model")},
 		{Key: "providers.copilot.effort", Value: quoted(cfg.Providers.Copilot.Effort), Source: sourceLabel("providers.copilot.effort")},

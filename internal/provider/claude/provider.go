@@ -120,14 +120,18 @@ func (p *Provider) BuildArgs(spec providerapi.RunSpec, sessionID string) ([]stri
 
 func (p *Provider) ModeArgs(mode string) []string {
 	if mode == schema.ModeMutate {
-		return []string{"--permission-mode", p.cfg.Providers.Claude.PermissionMutate}
+		return claudeModeArgs(p.cfg.Providers.Claude.PermissionMutate, p.cfg.Providers.Claude.AllowedToolsMutate, false)
 	}
-	args := []string{"--permission-mode", p.cfg.Providers.Claude.PermissionInspect}
-	if len(p.cfg.Providers.Claude.AllowedToolsInspect) > 0 {
-		joined := strings.Join(p.cfg.Providers.Claude.AllowedToolsInspect, ",")
-		// Restrict the available tool set first, then auto-approve that same
-		// narrowed set so inspect-mode behavior stays deterministic.
-		args = append(args, "--tools", joined, "--allowedTools", joined)
+	return claudeModeArgs(p.cfg.Providers.Claude.PermissionInspect, p.cfg.Providers.Claude.AllowedToolsInspect, true)
+}
+
+func claudeModeArgs(permissionMode string, allowedTools []string, alwaysRestrict bool) []string {
+	args := []string{"--permission-mode", permissionMode}
+	if len(allowedTools) == 0 || (!alwaysRestrict && permissionMode != "dontAsk") {
+		return args
 	}
-	return args
+	joined := strings.Join(allowedTools, ",")
+	// Restrict the available tool set first, then auto-approve that same
+	// narrowed set so provider behavior stays deterministic under dontAsk.
+	return append(args, "--tools", joined, "--allowedTools", joined)
 }

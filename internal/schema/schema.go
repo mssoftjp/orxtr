@@ -269,6 +269,7 @@ type ClaudeProviderConfig struct {
 	PermissionInspect   string   `toml:"permission_inspect" json:"permission_inspect"`
 	PermissionMutate    string   `toml:"permission_mutate" json:"permission_mutate"`
 	AllowedToolsInspect []string `toml:"allowed_tools_inspect" json:"allowed_tools_inspect"`
+	AllowedToolsMutate  []string `toml:"allowed_tools_mutate" json:"allowed_tools_mutate"`
 }
 
 type CopilotProviderConfig struct {

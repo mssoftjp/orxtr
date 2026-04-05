@@ -17,6 +17,7 @@ import (
 	fsutil "github.com/mssoftjp/orxtr/internal/fsutil"
 	missionpkg "github.com/mssoftjp/orxtr/internal/mission"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
+	"github.com/mssoftjp/orxtr/internal/supervision"
 )
 
 const (
@@ -112,6 +113,8 @@ type missionExecutionReportPhase struct {
 	Mode                 string                       `json:"mode,omitempty"`
 	Model                string                       `json:"model,omitempty"`
 	Effort               string                       `json:"effort,omitempty"`
+	TaskState            string                       `json:"task_state,omitempty"`
+	Summary              string                       `json:"summary,omitempty"`
 	AttemptCount         int                          `json:"attempt_count,omitempty"`
 	AttemptCountKind     string                       `json:"attempt_count_kind,omitempty"`
 	StartedAt            string                       `json:"started_at,omitempty"`
@@ -365,7 +368,7 @@ func buildMissionExecutionReport(ctx context.Context, store *Store, missionRun *
 	report.Artifacts = missionReportArtifactsForRun(missionRun, manifest)
 	report.Warnings = missionReportWarnings(missionRun)
 	report.Summary.WarningCount = len(report.Warnings)
-	report.Phases = buildMissionExecutionReportPhases(missionRun, snapshot, report.Artifacts)
+	report.Phases = buildMissionExecutionReportPhases(ctx, store, missionRun, snapshot, report.Artifacts)
 	report.Routing = buildMissionExecutionRouting(missionRun, report.Phases)
 	report.PendingSavepoint = missionRun.PendingSavepoint
 
@@ -397,7 +400,7 @@ func buildMissionExecutionVerification(summary string, results []VerificationGat
 	return view
 }
 
-func buildMissionExecutionReportPhases(missionRun *MissionRun, snapshot *Mission, artifacts []missionArtifactRef) []missionExecutionReportPhase {
+func buildMissionExecutionReportPhases(ctx context.Context, store *Store, missionRun *MissionRun, snapshot *Mission, artifacts []missionArtifactRef) []missionExecutionReportPhase {
 	phases := make([]missionExecutionReportPhase, 0, len(missionRun.Phases))
 	configRoot := missionRunConfigRoot(missionRun)
 	cfg, _ := LoadConfig(configRoot, ConfigOverrides{})
@@ -447,6 +450,18 @@ func buildMissionExecutionReportPhases(missionRun *MissionRun, snapshot *Mission
 		for _, artifact := range artifacts {
 			if artifact.RunID == phase.RunID || (artifact.PhaseName != "" && artifact.PhaseName == item.Name) {
 				item.Artifacts = append(item.Artifacts, artifact)
+			}
+		}
+		if store != nil && strings.TrimSpace(phase.RunID) != "" {
+			run, err := store.GetRun(ctx, phase.RunID)
+			if err == nil {
+				if recovered, recoverErr := supervision.RecoverRunForRead(ctx, store, run, readDeps()); recoverErr == nil && recovered != nil {
+					run = recovered
+				}
+				item.TaskState = strings.TrimSpace(run.TaskState)
+				if run.Result != nil {
+					item.Summary = strings.TrimSpace(run.Result.SummaryMD)
+				}
 			}
 		}
 		if item.AttemptCount == 0 && phase.Status != schema.PhaseStatusPending {
@@ -798,10 +813,24 @@ func renderMissionExecutionReportMarkdown(report missionExecutionReport, debug b
 			write("- Recovery: %s\n", missionRecoveryReasonSummary(recoveryReason))
 		}
 		for _, phase := range report.Phases {
-			if phase.ErrorCode != "" || phase.ErrorMessage != "" {
-				write("- %s: `%s`", phase.Name, phase.ErrorCode)
+			reason := missionReportPhaseReason(phase)
+			if phase.ErrorCode != "" || phase.ErrorMessage != "" || reason != "" {
+				write("- %s", phase.Name)
+				if phase.ErrorCode != "" {
+					write(": `%s`", phase.ErrorCode)
+				}
 				if phase.ErrorMessage != "" {
-					write(" - %s", summarizeInline(phase.ErrorMessage, 160))
+					if phase.ErrorCode != "" {
+						write(" - %s", summarizeInline(phase.ErrorMessage, 160))
+					} else {
+						write(": %s", summarizeInline(phase.ErrorMessage, 160))
+					}
+				} else if reason != "" {
+					if phase.ErrorCode != "" {
+						write(" - %s", reason)
+					} else {
+						write(": %s", reason)
+					}
 				}
 				write("\n")
 			}
@@ -1024,6 +1053,19 @@ func missionRunDurationSummary(missionRun *MissionRun) (*int, string) {
 	}
 	seconds := int(end.Sub(start).Seconds())
 	return &seconds, formatHumanDuration(end.Sub(start))
+}
+
+func missionReportPhaseReason(phase missionExecutionReportPhase) string {
+	taskState := strings.TrimSpace(phase.TaskState)
+	if taskState == "" || taskState == schema.TaskDone || taskState == schema.TaskInProgress {
+		return ""
+	}
+	reason := strings.TrimSpace(phase.Summary)
+	if reason == "" {
+		return ""
+	}
+	text := summarizeInline(summaryForDisplay(reason), 160)
+	return taskState + " - " + text
 }
 
 func missionPhaseAttemptCount(missionRun *MissionRun, phase PhaseStatus, phaseIndex int) int {

@@ -77,8 +77,14 @@ func TestDefaultAndRender(t *testing.T) {
 	if !cfg.Evaluator.StallRecovery.Enabled {
 		t.Fatalf("Default stall recovery toggle = %#v", cfg.Evaluator)
 	}
+	if got := cfg.Providers.Claude.AllowedToolsMutate; len(got) != 6 || got[3] != "Edit" || got[5] != "Bash" {
+		t.Fatalf("Default().Providers.Claude.AllowedToolsMutate = %#v", got)
+	}
 	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `effort = "high"`) {
 		t.Fatal("RenderDefaultWorkspaceConfig() missing evaluator effort default")
+	}
+	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]`) {
+		t.Fatal("RenderDefaultWorkspaceConfig() missing allowed_tools_mutate")
 	}
 }
 
@@ -112,6 +118,7 @@ approval = "never"
 [providers.claude]
 command = "claude-custom"
 allowed_tools_inspect = ["Read"]
+allowed_tools_mutate = ["Read", "Edit", "Write"]
 [context]
 include_shell = false
 `), 0o600); err != nil {
@@ -148,6 +155,9 @@ enabled = false
 	Merge(&merged, partial)
 	if merged.DefaultProvider != schema.ProviderClaude || merged.MissionDefaults.MaxAutoContinue != 5 || merged.Providers.Codex.Command != "codex-custom" || merged.Context.IncludeShell {
 		t.Fatalf("Merge() = %#v", merged)
+	}
+	if got := merged.Providers.Claude.AllowedToolsMutate; len(got) != 3 || got[1] != "Edit" {
+		t.Fatalf("Merge mutate tools = %#v", got)
 	}
 	if !merged.ExecutionPolicy.AllowOutsideGit {
 		t.Fatalf("Merge execution policy = %#v", merged.ExecutionPolicy)
@@ -415,6 +425,7 @@ func TestMergeFullBranches(t *testing.T) {
 				PermissionInspect:   strPtr("auto"),
 				PermissionMutate:    strPtr("plan"),
 				AllowedToolsInspect: &[]string{"Read", "Glob"},
+				AllowedToolsMutate:  &[]string{"Read", "Edit", "Write"},
 			},
 			Copilot: &FileCopilotProviderConfig{
 				Command: strPtr("copilot-alt"),
@@ -459,6 +470,9 @@ func TestMergeFullBranches(t *testing.T) {
 	}
 	if cfg.Providers.Codex.Command != "codex-alt" || cfg.Providers.Claude.Command != "claude-alt" || cfg.Providers.Copilot.Command != "copilot-alt" || cfg.Context.IncludeGit || cfg.UI.Color != "never" {
 		t.Fatalf("Merge nested = %#v", cfg)
+	}
+	if got := cfg.Providers.Claude.AllowedToolsMutate; len(got) != 3 || got[2] != "Write" {
+		t.Fatalf("Merge mutate tools = %#v", got)
 	}
 	if cfg.UI.NotifyLevel != "verbose" || cfg.UI.NotifyCommand != "echo notify" {
 		t.Fatalf("Merge ui notify = %#v", cfg.UI)
