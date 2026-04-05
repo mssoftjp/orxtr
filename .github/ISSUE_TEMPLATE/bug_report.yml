@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible defect in orxtr
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please include the orxtr version from `orxtr version --json` and the commands you ran.
+  - type: input
+    id: version
+    attributes:
+      label: orxtr version
+      description: Paste the output of `orxtr version --json`
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - codex
+        - claude
+        - both
+        - not provider-specific
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include the command, flags, and expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or output
+      description: Redact prompts, credentials, and sensitive run artifacts before pasting.

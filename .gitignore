@@ -1,0 +1,28 @@
+.DS_Store
+
+# Local binaries
+/orxtr
+
+# Workspace/runtime state
+/.orxtr
+/task
+
+# Local AI tool state
+/.claude/
+/.codex/
+/.agents/
+CLAUDE.md
+AGENTS.md
+AGENTS.override.md
+README.ja.md
+
+# Build artifacts
+/dist
+/coverage.out
+/.cache/
+/.gocache
+/.gocache-*
+/.gomodcache
+/.gomodcache-*
+/.tmp/
+/tmp

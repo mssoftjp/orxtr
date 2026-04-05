@@ -1,0 +1,64 @@
+package orxtr
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	errs "github.com/mssoftjp/orxtr/internal/errs"
+	missionpkg "github.com/mssoftjp/orxtr/internal/mission"
+	"github.com/mssoftjp/orxtr/internal/provider"
+)
+
+func gatePreconditionEvaluator(cfg Config) func(context.Context, VerificationGate) (missionpkg.GatePreconditionResult, error) {
+	return func(ctx context.Context, gate VerificationGate) (missionpkg.GatePreconditionResult, error) {
+		raw := strings.TrimSpace(gate.Precondition)
+		if raw == "" {
+			return missionpkg.GatePreconditionResult{Met: true}, nil
+		}
+		providerName, ok := strings.CutPrefix(raw, "provider_auth:")
+		if !ok {
+			return missionpkg.GatePreconditionResult{}, fmt.Errorf("unsupported gate precondition %q", raw)
+		}
+		providerName = strings.TrimSpace(providerName)
+		detectCtx, cancel := context.WithTimeout(ctx, gateProviderDetectTimeout(cfg))
+		defer cancel()
+		err := detectGateProviderAuth(detectCtx, cfg, providerName)
+		if err == nil {
+			return missionpkg.GatePreconditionResult{Met: true}, nil
+		}
+		switch errs.Code(err) {
+		case errs.CodeProviderAuthRequired:
+			return missionpkg.GatePreconditionResult{Reason: fmt.Sprintf("%s auth is not ready", providerName)}, nil
+		case errs.CodeProviderNotFound, errs.CodeProviderUnsupported, errs.CodeProviderRuntime:
+			// Provider-auth gates are bounded readiness checks. A slow or
+			// unavailable CLI should skip the gate rather than fail mission setup.
+			return missionpkg.GatePreconditionResult{Reason: summarizeGatePreconditionError(providerName, err)}, nil
+		default:
+			return missionpkg.GatePreconditionResult{}, err
+		}
+	}
+}
+
+func detectGateProviderAuth(ctx context.Context, cfg Config, providerName string) error {
+	if _, ok := provider.RegistrationFor(providerName); !ok {
+		return fmt.Errorf("unsupported provider %q", providerName)
+	}
+	return provider.DetectReady(ctx, cfg, providerName)
+}
+
+func gateProviderDetectTimeout(cfg Config) time.Duration {
+	if cfg.RunTimeoutSeconds > 0 && cfg.RunTimeoutSeconds < 10 {
+		return time.Duration(cfg.RunTimeoutSeconds) * time.Second
+	}
+	return 10 * time.Second
+}
+
+func summarizeGatePreconditionError(providerName string, err error) string {
+	message := strings.TrimSpace(err.Error())
+	if message == "" {
+		return fmt.Sprintf("%s precondition is not ready", providerName)
+	}
+	return fmt.Sprintf("%s precondition is not ready: %s", providerName, message)
+}
