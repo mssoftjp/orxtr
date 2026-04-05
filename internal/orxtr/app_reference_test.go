@@ -41,7 +41,7 @@ func TestAppRunReferenceSectionOutputs(t *testing.T) {
 			t.Fatalf("stdout missing TOML heading:\n%s", text)
 		}
 		for _, want := range []string{
-			"# A typical 5-phase mission consumes ~3-6M tokens (input + output).",
+			"# Safety cap; actual usage varies by model and task complexity.",
 			"token_budget_total = 30000000",
 			"on_budget_exhausted = \"pause\"",
 		} {
