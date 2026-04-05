@@ -83,8 +83,8 @@ func TestDefaultAndRender(t *testing.T) {
 	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `effort = "high"`) {
 		t.Fatal("RenderDefaultWorkspaceConfig() missing evaluator effort default")
 	}
-	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `# allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]`) {
-		t.Fatal("RenderDefaultWorkspaceConfig() missing commented allowed_tools_mutate example")
+	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]`) {
+		t.Fatal("RenderDefaultWorkspaceConfig() missing allowed_tools_mutate")
 	}
 }
 

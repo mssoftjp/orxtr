@@ -598,7 +598,7 @@ context_mode = "auto"
 allow_native_project_instructions = "warn"
 
 [mission_defaults]
-# max_auto_continue = 3
+max_auto_continue = 3
 # token_budget_total = 30000000
 
 stall_timeout_seconds = 90
@@ -612,16 +612,16 @@ allow_outside_git = false
 
 [providers.codex]
 command = "codex"
-model = ""
-effort = ""
+model = "gpt-5.4-mini"
+effort = "medium"
 sandbox_inspect = "read-only"
 sandbox_mutate = "workspace-write"
 approval = "never"
 
 [providers.claude]
 command = "claude"
-model = ""
-effort = ""
+model = "claude-sonnet-4-6"
+effort = "medium"
 permission_inspect = "dontAsk"
 permission_mutate = "dontAsk"
 allowed_tools_inspect = ["Read", "Grep", "Glob"]

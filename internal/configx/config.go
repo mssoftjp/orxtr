@@ -698,7 +698,7 @@ heartbeat_interval_seconds = 1
 retention_days = 30
 
 [mission_defaults]
-# max_auto_continue = 3
+max_auto_continue = 3
 # token_budget_total = 120000
 
 [execution_policy]
@@ -706,17 +706,20 @@ allow_outside_git = false
 
 [providers.codex]
 command = "codex"
+model = "gpt-5.4-mini"
+effort = "medium"
 sandbox_inspect = "read-only"
 sandbox_mutate = "workspace-write"
 approval = "never"
 
 [providers.claude]
 command = "claude"
+model = "claude-sonnet-4-6"
+effort = "medium"
 permission_inspect = "dontAsk"
 permission_mutate = "dontAsk"
-# allowed_tools_inspect = ["Read", "Grep", "Glob"]
-# allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
-# When omitted, allowed tools are derived from mode -> capability -> provider translation.
+allowed_tools_inspect = ["Read", "Grep", "Glob"]
+allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
 
 [providers.copilot]
 command = "copilot"
