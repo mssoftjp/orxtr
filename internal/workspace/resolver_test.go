@@ -183,6 +183,7 @@ func TestCurrentForLookupWith(t *testing.T) {
 	})
 
 	t.Run("getwd failure", func(t *testing.T) {
+		t.Setenv("PWD", "")
 		_, err := CurrentForLookupWith(
 			func() (string, error) { return "", errors.New("cwd failed") },
 			func(string, bool) (schema.WorkspaceInfo, error) { return schema.WorkspaceInfo{}, nil },
@@ -190,6 +191,25 @@ func TestCurrentForLookupWith(t *testing.T) {
 		)
 		if errs.Code(err) != errs.CodeInternal {
 			t.Fatalf("CurrentForLookupWith(getwd fail) code = %q, want %q", errs.Code(err), errs.CodeInternal)
+		}
+	})
+
+	t.Run("falls back to PWD when getwd fails", func(t *testing.T) {
+		t.Setenv("PWD", "/tmp/deleted-cwd")
+		info, err := CurrentForLookupWith(
+			func() (string, error) { return "", errors.New("cwd failed") },
+			func(string, bool) (schema.WorkspaceInfo, error) {
+				return schema.WorkspaceInfo{}, errors.New("not git")
+			},
+			func(cwd string) (schema.WorkspaceInfo, error) {
+				return schema.WorkspaceInfo{WorkspaceRoot: cwd, InvocationCWD: cwd}, nil
+			},
+		)
+		if err != nil {
+			t.Fatalf("CurrentForLookupWith(PWD fallback): %v", err)
+		}
+		if info.WorkspaceRoot != "/tmp/deleted-cwd" || info.InvocationCWD != "/tmp/deleted-cwd" {
+			t.Fatalf("workspace = %+v", info)
 		}
 	})
 }

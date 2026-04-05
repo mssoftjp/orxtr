@@ -31,7 +31,12 @@ func CurrentForLookup() (schema.WorkspaceInfo, error) {
 func CurrentForLookupWith(getwdFn func() (string, error), resolveFn func(string, bool) (schema.WorkspaceInfo, error), resolveInitFn func(string) (schema.WorkspaceInfo, error)) (schema.WorkspaceInfo, error) {
 	cwd, err := getwdFn()
 	if err != nil {
-		return schema.WorkspaceInfo{}, errs.Wrap(errs.CodeInternal, "resolve current directory", err)
+		// Deleted cwd can make Getwd fail even though the shell still exposes a
+		// usable absolute path via PWD.
+		cwd = strings.TrimSpace(os.Getenv("PWD"))
+		if cwd == "" || !filepath.IsAbs(cwd) {
+			return schema.WorkspaceInfo{}, errs.Wrap(errs.CodeInternal, "resolve current directory", err)
+		}
 	}
 	workspace, err := resolveFn(cwd, true)
 	if err != nil {

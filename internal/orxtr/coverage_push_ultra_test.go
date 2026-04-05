@@ -408,6 +408,7 @@ func TestAppAttachAndExecutionMoreCoverage(t *testing.T) {
 
 		app := NewApp(io.Discard, io.Discard)
 		app.appServerFactory = nil
+		t.Setenv("PWD", "")
 		origGetwd := osGetwd
 		defer func() { osGetwd = origGetwd }()
 		osGetwd = func() (string, error) { return "", errors.New("getwd failed") }

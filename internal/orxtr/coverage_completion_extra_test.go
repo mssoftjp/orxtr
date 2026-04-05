@@ -241,6 +241,7 @@ func TestRunWrapperErrorAndWatchBranches(t *testing.T) {
 		}
 
 		sqlOpenDB = origOpenDB
+		t.Setenv("PWD", "")
 		osGetwd = func() (string, error) { return "", errors.New("getwd failed") }
 		if code := app.runInit(context.Background(), nil); code != 40 && code != 1 {
 			t.Fatalf("runInit(getwd fail) = %d, want rendered error", code)

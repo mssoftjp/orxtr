@@ -569,6 +569,9 @@ func SpawnDetachedSupervisor(runID string, deps SpawnDeps) error {
 		}
 		<-exitCh
 	case <-exitCh:
+		if ackErr := <-ackCh; ackErr == nil {
+			return nil
+		}
 	}
 
 	run, runErr := deps.LoadRun(context.Background(), runID)

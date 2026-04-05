@@ -156,9 +156,14 @@ func TestAttachContextStateAndProviderMoreCoverage(t *testing.T) {
 
 		cfg := DefaultConfig()
 		cfg.Providers.Codex.Command = "codex"
+		origLookPath := execLookPath
 		provider := NewCodexProvider(cfg)
 		origExecCtx := execCommandContext
-		defer func() { execCommandContext = origExecCtx }()
+		defer func() {
+			execLookPath = origLookPath
+			execCommandContext = origExecCtx
+		}()
+		execLookPath = func(string) (string, error) { return "/bin/sh", nil }
 		execCommandContext = func(ctx context.Context, name string, args ...string) *exec.Cmd {
 			if len(args) >= 2 && args[0] == "login" && args[1] == "status" {
 				return exec.Command("sh", "-c", "exit 0")
@@ -171,6 +176,7 @@ func TestAttachContextStateAndProviderMoreCoverage(t *testing.T) {
 		if _, err := provider.Detect(context.Background()); ErrorCode(err) != CodeProviderUnsupported {
 			t.Fatalf("CodexProvider.Detect(help fail) code = %q, want %q", ErrorCode(err), CodeProviderUnsupported)
 		}
+		execLookPath = origLookPath
 		execCommandContext = origExecCtx
 
 		requirePython3(t)

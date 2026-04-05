@@ -90,6 +90,7 @@ func TestAppHelperCoverageBranches(t *testing.T) {
 	})
 
 	t.Run("getwd error branches", func(t *testing.T) {
+		t.Setenv("PWD", "")
 		orig := osGetwd
 		osGetwd = func() (string, error) {
 			return "", os.ErrPermission

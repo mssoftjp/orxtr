@@ -9848,7 +9848,8 @@ func TestRunMissionPromoteBlocksOnTrialMergeConflictEvaluatorFallback(t *testing
 	}
 	if !strings.Contains(result.Attempt.EvaluatorFallback, "build_evaluator") &&
 		!strings.Contains(result.Attempt.EvaluatorFallback, "unavailable") &&
-		!strings.Contains(result.Attempt.EvaluatorFallback, "E_PROVIDER_AUTH_REQUIRED") {
+		!strings.Contains(result.Attempt.EvaluatorFallback, "E_PROVIDER_AUTH_REQUIRED") &&
+		!strings.Contains(result.Attempt.EvaluatorFallback, "E_PROVIDER_NOT_FOUND") {
 		t.Fatalf("evaluator fallback = %q", result.Attempt.EvaluatorFallback)
 	}
 	if gitRevParse(t, fixture.sourceRoot, "HEAD") != blockedHead {

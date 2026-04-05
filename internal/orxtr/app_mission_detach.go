@@ -88,6 +88,9 @@ func spawnDetachedMissionSupervisor(missionRunID string, deps missionDetachSpawn
 		}
 		<-exitCh
 	case <-exitCh:
+		if ackErr := <-ackCh; ackErr == nil {
+			return nil
+		}
 	}
 
 	missionRun, loadErr := deps.LoadMissionRun(context.Background(), missionRunID)
