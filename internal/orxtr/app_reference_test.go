@@ -117,10 +117,10 @@ func TestREADMEAdvertisesLocalReferenceCommand(t *testing.T) {
 		t.Fatalf("ReadFile(README.md): %v", err)
 	}
 	text := string(data)
-	if !strings.Contains(text, "Run `orxtr reference` to access the full operational reference locally") {
+	if !strings.Contains(text, "Run `orxtr reference` for the full embedded operational guide") {
 		t.Fatalf("README missing local reference guidance:\n%s", text)
 	}
-	if !strings.Contains(text, "See [`docs/reference.md`](docs/reference.md)") {
-		t.Fatalf("README missing docs/reference.md link:\n%s", text)
+	if !strings.Contains(text, "See [`docs/reference/reference.md`](docs/reference/reference.md)") {
+		t.Fatalf("README missing docs/reference/reference.md link:\n%s", text)
 	}
 }
