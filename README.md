@@ -4,7 +4,7 @@
 ![Go](https://img.shields.io/github/go-mod/go-version/mssoftjp/orxtr)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A local CLI orchestrator for AI coding agents. orxtr wraps provider CLIs (Codex, Claude Code) and adds structured execution — phased mission pipelines, worktree isolation, checkpoint/drift supervision, AI-backed evaluation, and durable state — so you can run multi-step AI tasks reproducibly from your terminal.
+A local CLI orchestrator for AI coding agents. orxtr wraps provider CLIs (Codex, Claude Code) — using your existing subscriptions, not API keys — and adds structured execution: phased mission pipelines, worktree isolation, checkpoint/drift supervision, AI-backed evaluation, and durable state, so you can run multi-step AI tasks reproducibly from your terminal.
 
 > **Status:** Public preview (v0.1.0). macOS (Apple Silicon). Copilot is usable as a worker provider on a limited basis.
 
@@ -14,6 +14,7 @@ AI coding agents handle single-turn tasks well, but larger work — plan, implem
 
 orxtr lets you define the full workflow once as a **mission** and takes care of the rest:
 
+- **Subscription-based** — works through provider CLIs with your existing plans, no API keys or usage-based billing
 - **Multi-phase execution** — chain planning, implementation, review, and fix stages into a single flow
 - **Worktree isolation** — run in a managed git worktree so your main checkout stays clean
 - **Checkpoints & drift detection** — supervise in-flight work with periodic AI-backed evaluation
