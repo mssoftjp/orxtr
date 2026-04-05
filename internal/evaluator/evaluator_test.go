@@ -227,16 +227,17 @@ func TestEvaluatorGateFailureTriage(t *testing.T) {
 
 func TestParseFailureTriageResult(t *testing.T) {
 	result, err := ParseFailureTriageResult(`{
+		"response":"retry",
 		"failure_type":"recoverable",
 		"diagnosis":"provider produced partial work before failing",
-		"recommended_action":"retry",
+		"blocked_classification":"code_or_repo",
 		"retry_hint":"inspect changed files before retrying",
 		"confidence":0.84
 	}`)
 	if err != nil {
 		t.Fatalf("ParseFailureTriageResult(): %v", err)
 	}
-	if result.FailureType != "recoverable" || result.RecommendedAction != "retry" || result.Confidence != 0.84 {
+	if result.FailureType != "recoverable" || result.Response != "retry" || result.Confidence != 0.84 {
 		t.Fatalf("result = %#v", result)
 	}
 }
@@ -256,7 +257,7 @@ func TestEvaluatorFailureTriage(t *testing.T) {
 				ProviderResult: &schema.ProviderResult{
 					TaskState:        schema.TaskDone,
 					SummaryMD:        "Evaluator classified the failure as a platform issue.",
-					EvaluatorPayload: `{"failure_type":"platform","diagnosis":"provider process crashed after emitting stderr","recommended_action":"pause","retry_hint":"","confidence":0.79}`,
+					EvaluatorPayload: `{"response":"pause","failure_type":"platform","diagnosis":"provider process crashed after emitting stderr","blocked_classification":"environment","retry_hint":"","confidence":0.79}`,
 					NextAction:       "none",
 					Questions:        []string{},
 					Warnings:         []string{},
@@ -288,7 +289,7 @@ func TestEvaluatorFailureTriage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FailureTriage(): %v", err)
 	}
-	if result.Assessment.FailureType != "platform" || result.Assessment.RecommendedAction != "pause" {
+	if result.Assessment.FailureType != "platform" || result.Assessment.Response != "pause" {
 		t.Fatalf("assessment = %#v", result.Assessment)
 	}
 	if result.Meta.Model != "gpt-5.4-medium" || result.Meta.Latency != 1500*time.Millisecond {

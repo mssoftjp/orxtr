@@ -43,6 +43,14 @@ func (r *Runtime) DoctorDetect(ctx context.Context) (schema.Capabilities, error)
 }
 
 func (r *Runtime) Preflight(ctx context.Context) error {
+	return r.PreflightWithSpec(ctx, providerapi.PreflightSpec{Mode: schema.ModeInspect})
+}
+
+func (r *Runtime) ResolvePermissions(mode string) schema.PermissionEvaluation {
+	return r.core().ResolvePermissions(mode)
+}
+
+func (r *Runtime) PreflightWithSpec(ctx context.Context, preflightSpec providerapi.PreflightSpec) error {
 	caps, err := r.DoctorDetect(ctx)
 	if err != nil {
 		return err
@@ -52,6 +60,9 @@ func (r *Runtime) Preflight(ctx context.Context) error {
 		return errs.Wrap(errs.CodeInternal, "prepare codex preflight workspace", err)
 	}
 	defer cleanup()
+	if strings.TrimSpace(preflightSpec.Mode) != "" {
+		spec.Mode = strings.TrimSpace(preflightSpec.Mode)
+	}
 
 	preflightCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()

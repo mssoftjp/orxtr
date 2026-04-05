@@ -13,6 +13,7 @@ import (
 	"github.com/mssoftjp/orxtr/internal/execution"
 	"github.com/mssoftjp/orxtr/internal/live"
 	missionpkg "github.com/mssoftjp/orxtr/internal/mission"
+	"github.com/mssoftjp/orxtr/internal/permx"
 	providercore "github.com/mssoftjp/orxtr/internal/provider"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
 	storepkg "github.com/mssoftjp/orxtr/internal/store"
@@ -25,6 +26,7 @@ type failureTriageAssessor interface {
 type failureTriageDecision struct {
 	Assessment     *evaluator.FailureTriageResult
 	AssessmentMeta evaluator.EvalMeta
+	Response       string
 	FallbackReason string
 }
 
@@ -48,8 +50,10 @@ func shouldAssessFailurePause(run *schema.RunRecord) bool {
 	switch run.RuntimeState {
 	case schema.RuntimeCompleted:
 		switch run.TaskState {
-		case schema.TaskNeedsInput, schema.TaskBlocked:
+		case schema.TaskNeedsInput:
 			return false
+		case schema.TaskBlocked:
+			return true
 		case schema.TaskPartial:
 			return strings.TrimSpace(run.ErrorCode) != errs.CodeResultInvalid
 		case schema.TaskRetryable:
@@ -83,12 +87,18 @@ func deterministicFailureClassification(run *schema.RunRecord) string {
 }
 
 func maybeAssessFailurePause(ctx context.Context, store *storepkg.Store, run *schema.RunRecord, m *schema.Mission, phaseDef schema.Phase, cfg schema.Config, deps ExecutorDeps) failureTriageDecision {
-	if run == nil || m == nil || !shouldAssessFailurePause(run) {
+	if run == nil || m == nil {
+		return failureTriageDecision{}
+	}
+	if !shouldAssessFailurePause(run) {
+		if isInterruptedMissingResult(run) || isFailureTriageTransientRetryable(run) {
+			return failureTriageDecision{Response: "skipped", FallbackReason: "not_applicable"}
+		}
 		return failureTriageDecision{}
 	}
 	cfg = effectiveMissionEvaluatorConfig(cfg, m, run.Provider)
 	if !cfg.Evaluator.FailureTriage.Enabled {
-		return failureTriageDecision{}
+		return failureTriageDecision{Response: "skipped", FallbackReason: "disabled"}
 	}
 
 	newEvaluator := deps.NewFailureTriageEvaluator
@@ -99,13 +109,21 @@ func maybeAssessFailurePause(ctx context.Context, store *storepkg.Store, run *sc
 	}
 	assessor, err := newEvaluator(cfg)
 	if err != nil {
-		return failureTriageDecision{FallbackReason: fmt.Sprintf("build_evaluator: %v", err)}
+		return failureTriageDecision{Response: "skipped", FallbackReason: fmt.Sprintf("build_evaluator: %v", err)}
 	}
+	if assessor == nil {
+		return failureTriageDecision{Response: "skipped", FallbackReason: "missing_assessor"}
+	}
+
+	requires := schema.ResolvePhasePermissionRequirements(phaseDef)
+	permissionEval := permx.EvaluateProviderPermissions(run.Provider, cfg, run.Mode)
 
 	input := evaluator.FailureTriageInput{
 		MissionGoal:                 m.Goal,
 		PhaseName:                   phaseDef.Name,
 		Provider:                    run.Provider,
+		Mode:                        run.Mode,
+		Requires:                    permissionCapabilityStrings(requires),
 		RuntimeState:                run.RuntimeState,
 		TaskState:                   run.TaskState,
 		ErrorCode:                   run.ErrorCode,
@@ -118,6 +136,12 @@ func maybeAssessFailurePause(ctx context.Context, store *storepkg.Store, run *sc
 		StderrExcerpt:               readFailureTriageStderrExcerpt(store, run, deps),
 		DeterministicClassification: deterministicFailureClassification(run),
 		RecoveryClass:               strings.TrimSpace(run.RecoveryClass),
+		PermissionMode:              permissionEval.PermissionMode,
+		EffectiveCapabilities:       permissionCapabilityStrings(permissionEval.EffectiveCapabilities),
+		EffectiveAllowedTools:       append([]string(nil), permissionEval.EffectiveAllowedTools...),
+		AllowedToolsSource:          permissionEval.AllowedToolsSource,
+		DeniedToolsInRun:            deniedToolsInRun(store, run, deps),
+		ProviderErrorSummary:        providerErrorSummary(run),
 	}
 	if run.Result != nil {
 		input.SummaryMD = run.Result.SummaryMD
@@ -127,17 +151,19 @@ func maybeAssessFailurePause(ctx context.Context, store *storepkg.Store, run *sc
 
 	result, err := assessor.FailureTriage(ctx, input)
 	if err != nil {
-		return failureTriageDecision{FallbackReason: err.Error()}
+		return failureTriageDecision{Response: "skipped", FallbackReason: "evaluator_error"}
 	}
 	if result.Assessment != nil && result.Assessment.Confidence < failureTriageConfidenceThreshold {
 		return failureTriageDecision{
 			AssessmentMeta: result.Meta,
+			Response:       "skipped",
 			FallbackReason: fmt.Sprintf("low_confidence_failure_triage:%.2f", result.Assessment.Confidence),
 		}
 	}
 	return failureTriageDecision{
 		Assessment:     result.Assessment,
 		AssessmentMeta: result.Meta,
+		Response:       strings.TrimSpace(result.Assessment.Response),
 	}
 }
 
@@ -152,13 +178,12 @@ func appendFailureTriageDecision(store *storepkg.Store, run *schema.RunRecord, d
 		TS:        schema.NowRFC3339(nowFn()),
 		RunID:     run.RunID,
 		Type:      "failure_triage_assessment",
-		Response:  "pause",
+		Response:  pickNonEmpty(strings.TrimSpace(decision.Response), "skipped"),
 		PolicyRef: "evaluator.failure_triage",
 	}
 	if decision.Assessment != nil {
-		supervisory.Response = decision.Assessment.RecommendedAction
 		supervisory.Justification = pickNonEmpty(decision.Assessment.Diagnosis, summarizeRunFailure(run))
-		supervisory.Detail = pickNonEmpty(decision.Assessment.FailureType, deterministicFailureClassification(run))
+		supervisory.Detail = pickNonEmpty(decision.Assessment.BlockedClassification, pickNonEmpty(decision.Assessment.FailureType, deterministicFailureClassification(run)))
 		supervisory.EvaluatorModel = decision.AssessmentMeta.Model
 		supervisory.LatencyMS = int(decision.AssessmentMeta.Latency / time.Millisecond)
 		supervisory.InputTokens = decision.AssessmentMeta.InputTokens
@@ -195,6 +220,27 @@ func appendFailureTriageRoutingDecision(store *storepkg.Store, run *schema.RunRe
 	})
 }
 
+func applyFailureTriageSummary(missionRun *schema.MissionRun, phaseIndex int, decision failureTriageDecision) {
+	if missionRun == nil || phaseIndex < 0 || phaseIndex >= len(missionRun.Phases) {
+		return
+	}
+	if decision.Assessment == nil && strings.TrimSpace(decision.FallbackReason) == "" && strings.TrimSpace(decision.Response) == "" {
+		return
+	}
+	summary := &schema.FailureTriageSummary{
+		Response:       pickNonEmpty(strings.TrimSpace(decision.Response), "skipped"),
+		FallbackReason: strings.TrimSpace(decision.FallbackReason),
+	}
+	if decision.Assessment != nil {
+		summary.Detail = strings.TrimSpace(decision.Assessment.Diagnosis)
+		summary.Confidence = decision.Assessment.Confidence
+		summary.BlockedClassification = strings.TrimSpace(decision.Assessment.BlockedClassification)
+	} else if summary.FallbackReason != "" {
+		summary.Detail = summary.FallbackReason
+	}
+	missionRun.Phases[phaseIndex].FailureTriage = summary
+}
+
 func failureTriageRouteForRun(run *schema.RunRecord, decision failureTriageDecision) failureTriageRoute {
 	if run == nil {
 		return failureTriageRoute{Action: "pause", PolicyRef: "automatic_continuation"}
@@ -217,7 +263,7 @@ func failureTriageRouteForRun(run *schema.RunRecord, decision failureTriageDecis
 			PolicyRef:     "automatic_continuation",
 		}
 	}
-	if decision.Assessment != nil && strings.TrimSpace(decision.Assessment.RecommendedAction) == "retry" {
+	if decision.Assessment != nil && strings.TrimSpace(decision.Assessment.Response) == "retry" {
 		return failureTriageRoute{
 			Action:        "retry",
 			Prompt:        failureTriageRetryPrompt(run, decision.Assessment),
@@ -237,6 +283,67 @@ func failureTriageRouteForRun(run *schema.RunRecord, decision failureTriageDecis
 		route.Detail = strings.TrimSpace(decision.FallbackReason)
 	}
 	return route
+}
+
+func permissionCapabilityStrings(values []schema.PermissionCapability) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(values))
+	for _, value := range schema.NormalizePermissionCapabilities(values) {
+		out = append(out, string(value))
+	}
+	return out
+}
+
+func providerErrorSummary(run *schema.RunRecord) string {
+	if run == nil {
+		return ""
+	}
+	parts := make([]string, 0, 3)
+	if code := strings.TrimSpace(run.ErrorCode); code != "" {
+		parts = append(parts, code)
+	}
+	if code := strings.TrimSpace(run.ProviderErrorCode); code != "" {
+		parts = append(parts, code)
+	}
+	if message := strings.TrimSpace(run.ErrorMessage); message != "" {
+		parts = append(parts, message)
+	}
+	return strings.Join(parts, ": ")
+}
+
+func deniedToolsInRun(store *storepkg.Store, run *schema.RunRecord, deps ExecutorDeps) []string {
+	if store == nil || run == nil {
+		return nil
+	}
+	readFile := deps.ReadFile
+	if readFile == nil {
+		readFile = os.ReadFile
+	}
+	data, err := readFile(store.PathsForRun(run).NormalizedEvent)
+	if err != nil || len(data) == 0 {
+		return nil
+	}
+	seen := map[string]struct{}{}
+	out := make([]string, 0, 4)
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.ToLower(strings.TrimSpace(line))
+		if line == "" || !strings.Contains(line, "denied") {
+			continue
+		}
+		for _, tool := range []string{"edit", "write", "bash", "read", "grep", "glob"} {
+			if strings.Contains(line, tool) {
+				name := strings.ToUpper(tool[:1]) + tool[1:]
+				if _, ok := seen[name]; ok {
+					continue
+				}
+				seen[name] = struct{}{}
+				out = append(out, name)
+			}
+		}
+	}
+	return out
 }
 
 func failureTriageRetryPrompt(run *schema.RunRecord, assessment *evaluator.FailureTriageResult) string {

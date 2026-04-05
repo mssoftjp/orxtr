@@ -840,11 +840,11 @@ func TestFinalizePhaseRunSchedulesFailureTriageRetry(t *testing.T) {
 		NewFailureTriageEvaluator: func(schema.Config) (failureTriageAssessor, error) {
 			return fakeFailureTriageAssessor{result: &evaluator.FailureTriageCallResult{
 				Assessment: &evaluator.FailureTriageResult{
-					FailureType:       "recoverable",
-					Diagnosis:         "provider process likely died after partial work was written",
-					RecommendedAction: "retry",
-					RetryHint:         "inspect modified files before rerunning verification",
-					Confidence:        0.82,
+					FailureType: "recoverable",
+					Diagnosis:   "provider process likely died after partial work was written",
+					Response:    "retry",
+					RetryHint:   "inspect modified files before rerunning verification",
+					Confidence:  0.82,
 				},
 				Meta: evaluator.EvalMeta{
 					Model:   "gpt-5.4-mini",
@@ -991,11 +991,11 @@ func TestFinalizePhaseRunPausesWhenFailureTriageRetryIsUnavailable(t *testing.T)
 		NewFailureTriageEvaluator: func(schema.Config) (failureTriageAssessor, error) {
 			return fakeFailureTriageAssessor{result: &evaluator.FailureTriageCallResult{
 				Assessment: &evaluator.FailureTriageResult{
-					FailureType:       "recoverable",
-					Diagnosis:         "a retry should recover from the provider crash",
-					RecommendedAction: "retry",
-					RetryHint:         "continue from the current workspace state",
-					Confidence:        0.9,
+					FailureType: "recoverable",
+					Diagnosis:   "a retry should recover from the provider crash",
+					Response:    "retry",
+					RetryHint:   "continue from the current workspace state",
+					Confidence:  0.9,
 				},
 			}}, nil
 		},
@@ -1114,11 +1114,11 @@ func TestFinalizePhaseRunPausesWhenMissionBudgetBlocksFailureTriageRetry(t *test
 		NewFailureTriageEvaluator: func(schema.Config) (failureTriageAssessor, error) {
 			return fakeFailureTriageAssessor{result: &evaluator.FailureTriageCallResult{
 				Assessment: &evaluator.FailureTriageResult{
-					FailureType:       "recoverable",
-					Diagnosis:         "a retry should recover from the provider crash",
-					RecommendedAction: "retry",
-					RetryHint:         "continue from the current workspace state",
-					Confidence:        0.9,
+					FailureType: "recoverable",
+					Diagnosis:   "a retry should recover from the provider crash",
+					Response:    "retry",
+					RetryHint:   "continue from the current workspace state",
+					Confidence:  0.9,
 				},
 			}}, nil
 		},
@@ -1290,11 +1290,14 @@ func TestFinalizePhaseRunRetriesDeterministicTransientFailureWithoutEvaluator(t 
 	if err != nil {
 		t.Fatalf("ReadDecisions(): %v", err)
 	}
-	if len(decisions) != 1 {
-		t.Fatalf("len(decisions) = %d, want 1 (%+v)", len(decisions), decisions)
+	if len(decisions) != 2 {
+		t.Fatalf("len(decisions) = %d, want 2 (%+v)", len(decisions), decisions)
 	}
-	if decisions[0].Type != "failure_triage_routing" || decisions[0].Response != "retry_scheduled" {
-		t.Fatalf("routing = %+v", decisions[0])
+	if decisions[0].Type != "failure_triage_assessment" || decisions[0].Response != "skipped" {
+		t.Fatalf("assessment = %+v", decisions[0])
+	}
+	if decisions[1].Type != "failure_triage_routing" || decisions[1].Response != "retry_scheduled" {
+		t.Fatalf("routing = %+v", decisions[1])
 	}
 }
 
@@ -1429,11 +1432,14 @@ func TestFinalizePhaseRunRetriesInterruptedMissingResultWithoutEvaluator(t *test
 	if err != nil {
 		t.Fatalf("ReadDecisions(): %v", err)
 	}
-	if len(decisions) != 1 {
-		t.Fatalf("len(decisions) = %d, want 1 (%+v)", len(decisions), decisions)
+	if len(decisions) != 2 {
+		t.Fatalf("len(decisions) = %d, want 2 (%+v)", len(decisions), decisions)
 	}
-	if decisions[0].Type != "failure_triage_routing" || decisions[0].Response != "retry_scheduled" {
-		t.Fatalf("routing = %+v", decisions[0])
+	if decisions[0].Type != "failure_triage_assessment" || decisions[0].Response != "skipped" {
+		t.Fatalf("assessment = %+v", decisions[0])
+	}
+	if decisions[1].Type != "failure_triage_routing" || decisions[1].Response != "retry_scheduled" {
+		t.Fatalf("routing = %+v", decisions[1])
 	}
 }
 

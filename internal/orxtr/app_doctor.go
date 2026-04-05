@@ -10,8 +10,10 @@ import (
 	"time"
 
 	hookpkg "github.com/mssoftjp/orxtr/internal/hook"
+	"github.com/mssoftjp/orxtr/internal/permx"
 	"github.com/mssoftjp/orxtr/internal/provider"
 	"github.com/mssoftjp/orxtr/internal/providerapi"
+	schema "github.com/mssoftjp/orxtr/internal/schema"
 )
 
 func (a *App) buildDoctorReport(ctx context.Context, deep bool) (DoctorReport, error) {
@@ -279,8 +281,26 @@ func (a *App) providerDoctorChecks(ctx context.Context, cfg Config, providerName
 		return checks
 	}
 	checks = append(checks, DoctorCheck{Name: providerCheckName, OK: true, Detail: "required " + providerName + " capabilities are available"})
+	for _, warning := range doctorCapabilityWarnings(cfg, providerName) {
+		checks = append(checks, DoctorCheck{Name: providerName + " permissions", OK: true, Warning: true, Detail: warning})
+	}
 	if deep {
-		if preflight, ok := provider.(PreflightCapable); ok {
+		spec := providerapi.PreflightSpec{
+			Mode:                 schema.ModeMutate,
+			EffectivePermissions: permx.EvaluateProviderPermissions(providerName, cfg, schema.ModeMutate).EffectivePermissions,
+		}
+		if preflight, ok := provider.(providerapi.PreflightWithSpecCapable); ok {
+			if err := preflight.PreflightWithSpec(ctx, spec); err != nil {
+				check := DoctorCheck{Name: preflightCheckName, OK: false, Detail: err.Error(), Code: ErrorCode(err)}
+				if providerapi.IsPreflightWarning(err) || providerName != cfg.DefaultProvider {
+					check.OK = true
+					check.Warning = true
+				}
+				checks = append(checks, check)
+			} else {
+				checks = append(checks, DoctorCheck{Name: preflightCheckName, OK: true, Detail: "deep execution preflight passed"})
+			}
+		} else if preflight, ok := provider.(PreflightCapable); ok {
 			if err := preflight.Preflight(ctx); err != nil {
 				check := DoctorCheck{Name: preflightCheckName, OK: false, Detail: err.Error(), Code: ErrorCode(err)}
 				if providerapi.IsPreflightWarning(err) || providerName != cfg.DefaultProvider {
@@ -294,6 +314,19 @@ func (a *App) providerDoctorChecks(ctx context.Context, cfg Config, providerName
 		}
 	}
 	return checks
+}
+
+func doctorCapabilityWarnings(cfg Config, providerName string) []string {
+	eval := permx.EvaluateProviderPermissions(providerName, cfg, schema.ModeMutate)
+	check := eval.Check(schema.DefaultPermissionCapabilitiesForMode(schema.ModeMutate))
+	switch check.Status {
+	case schema.PermissionCheckUnknown:
+		return []string{fmt.Sprintf("provider %q mutate effective capabilities are unverifiable in non-interactive mode; mutate phases may fail at runtime", providerName)}
+	case schema.PermissionCheckUnsupported:
+		return []string{fmt.Sprintf("provider %q does not support all default mutate capabilities; mutate phases may need explicit provider-specific overrides", providerName)}
+	default:
+		return nil
+	}
 }
 
 func doctorExitCode(report DoctorReport) int {

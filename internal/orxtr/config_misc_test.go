@@ -162,7 +162,6 @@ func TestValidateConfigRejectsInvalidFields(t *testing.T) {
 		{name: "claude command", mutate: func(cfg *Config) { cfg.Providers.Claude.Command = "" }},
 		{name: "claude inspect permission", mutate: func(cfg *Config) { cfg.Providers.Claude.PermissionInspect = "bogus" }},
 		{name: "claude mutate permission", mutate: func(cfg *Config) { cfg.Providers.Claude.PermissionMutate = "bogus" }},
-		{name: "claude allowed tools", mutate: func(cfg *Config) { cfg.Providers.Claude.AllowedToolsInspect = nil }},
 		{name: "notify level", mutate: func(cfg *Config) { cfg.UI.NotifyLevel = "bogus" }},
 	}
 	for _, tt := range tests {

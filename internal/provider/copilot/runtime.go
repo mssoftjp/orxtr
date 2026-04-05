@@ -42,12 +42,24 @@ func (r *Runtime) DoctorDetect(ctx context.Context) (schema.Capabilities, error)
 }
 
 func (r *Runtime) Preflight(ctx context.Context) error {
+	return r.PreflightWithSpec(ctx, providerapi.PreflightSpec{Mode: schema.ModeInspect})
+}
+
+func (r *Runtime) ResolvePermissions(mode string) schema.PermissionEvaluation {
+	return r.core().ResolvePermissions(mode)
+}
+
+func (r *Runtime) PreflightWithSpec(ctx context.Context, preflightSpec providerapi.PreflightSpec) error {
 	if _, err := r.DoctorDetect(ctx); err != nil {
 		return err
 	}
 	preflightCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
-	return r.core().readinessProbe(preflightCtx, deepPreflightModel)
+	model := deepPreflightModel
+	if strings.TrimSpace(preflightSpec.Mode) == schema.ModeMutate && strings.TrimSpace(r.Cfg.Providers.Copilot.Model) != "" {
+		model = strings.TrimSpace(r.Cfg.Providers.Copilot.Model)
+	}
+	return r.core().readinessProbe(preflightCtx, model)
 }
 
 func (r *Runtime) Start(ctx context.Context, spec providerapi.RunSpec, sink providerapi.EventSink) (providerapi.Handle, error) {

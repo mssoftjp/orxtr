@@ -10,6 +10,7 @@ import (
 
 	errs "github.com/mssoftjp/orxtr/internal/errs"
 	fsutil "github.com/mssoftjp/orxtr/internal/fsutil"
+	"github.com/mssoftjp/orxtr/internal/permx"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
 )
 
@@ -160,8 +161,8 @@ func Default() schema.Config {
 				Effort:              "",
 				PermissionInspect:   "dontAsk",
 				PermissionMutate:    "dontAsk",
-				AllowedToolsInspect: []string{"Read", "Grep", "Glob"},
-				AllowedToolsMutate:  []string{"Read", "Grep", "Glob", "Edit", "Write", "Bash"},
+				AllowedToolsInspect: permx.ClaudeAllowedToolsForCapabilities(permx.DefaultCapabilitiesForMode(schema.ModeInspect)),
+				AllowedToolsMutate:  permx.ClaudeAllowedToolsForCapabilities(permx.DefaultCapabilitiesForMode(schema.ModeMutate)),
 			},
 			Copilot: schema.CopilotProviderConfig{
 				Command: "copilot",
@@ -418,9 +419,11 @@ func Merge(dst *schema.Config, partial FileConfig) {
 		}
 		if src.SandboxInspect != nil {
 			dst.Providers.Codex.SandboxInspect = *src.SandboxInspect
+			dst.Providers.Codex.SandboxInspectConfigured = true
 		}
 		if src.SandboxMutate != nil {
 			dst.Providers.Codex.SandboxMutate = *src.SandboxMutate
+			dst.Providers.Codex.SandboxMutateConfigured = true
 		}
 		if src.Approval != nil {
 			dst.Providers.Codex.Approval = *src.Approval
@@ -445,9 +448,11 @@ func Merge(dst *schema.Config, partial FileConfig) {
 		}
 		if src.AllowedToolsInspect != nil {
 			dst.Providers.Claude.AllowedToolsInspect = append([]string(nil), (*src.AllowedToolsInspect)...)
+			dst.Providers.Claude.AllowedToolsInspectConfigured = true
 		}
 		if src.AllowedToolsMutate != nil {
 			dst.Providers.Claude.AllowedToolsMutate = append([]string(nil), (*src.AllowedToolsMutate)...)
+			dst.Providers.Claude.AllowedToolsMutateConfigured = true
 		}
 	}
 	if partial.Providers != nil && partial.Providers.Copilot != nil {
@@ -615,9 +620,6 @@ func Validate(cfg schema.Config) error {
 	default:
 		return errs.Wrap(errs.CodeConfigInvalid, "providers.claude.permission_mutate is invalid", nil)
 	}
-	if len(cfg.Providers.Claude.AllowedToolsInspect) == 0 {
-		return errs.Wrap(errs.CodeConfigInvalid, "providers.claude.allowed_tools_inspect must not be empty", nil)
-	}
 	if cfg.Providers.Copilot.Command == "" {
 		return errs.Wrap(errs.CodeConfigInvalid, "providers.copilot.command is required", nil)
 	}
@@ -712,8 +714,9 @@ approval = "never"
 command = "claude"
 permission_inspect = "dontAsk"
 permission_mutate = "dontAsk"
-allowed_tools_inspect = ["Read", "Grep", "Glob"]
-allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
+# allowed_tools_inspect = ["Read", "Grep", "Glob"]
+# allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
+# When omitted, allowed tools are derived from mode -> capability -> provider translation.
 
 [providers.copilot]
 command = "copilot"

@@ -34,10 +34,10 @@ func TestMaybeAssessFailurePauseFallsBackOnLowConfidence(t *testing.T) {
 		NewFailureTriageEvaluator: func(schema.Config) (failureTriageAssessor, error) {
 			return fakeFailureTriageAssessor{result: &evaluator.FailureTriageCallResult{
 				Assessment: &evaluator.FailureTriageResult{
-					FailureType:       "recoverable",
-					Diagnosis:         "retry might work",
-					RecommendedAction: "retry",
-					Confidence:        0.2,
+					FailureType: "recoverable",
+					Diagnosis:   "retry might work",
+					Response:    "retry",
+					Confidence:  0.2,
 				},
 			}}, nil
 		},

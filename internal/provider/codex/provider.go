@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	errs "github.com/mssoftjp/orxtr/internal/errs"
+	"github.com/mssoftjp/orxtr/internal/permx"
 	providerapi "github.com/mssoftjp/orxtr/internal/providerapi"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
 )
@@ -161,6 +162,10 @@ func (p *Provider) SandboxForMode(mode string) string {
 		return p.cfg.Providers.Codex.SandboxMutate
 	}
 	return p.cfg.Providers.Codex.SandboxInspect
+}
+
+func (p *Provider) ResolvePermissions(mode string) schema.PermissionEvaluation {
+	return permx.CodexPermissionEvaluation(p.cfg, mode)
 }
 
 func (p *Provider) BaseConfigArgs(caps schema.Capabilities) []string {

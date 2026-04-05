@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	errs "github.com/mssoftjp/orxtr/internal/errs"
+	"github.com/mssoftjp/orxtr/internal/permx"
 	"github.com/mssoftjp/orxtr/internal/providerapi"
 	"github.com/mssoftjp/orxtr/internal/schema"
 )
@@ -145,6 +146,10 @@ func displayProbeModel(model string) string {
 		return "default"
 	}
 	return model
+}
+
+func (p *Provider) ResolvePermissions(mode string) schema.PermissionEvaluation {
+	return permx.CopilotPermissionEvaluation(mode)
 }
 
 func (p *Provider) BuildArgs(spec providerapi.RunSpec, prompt string, sessionID string) []string {

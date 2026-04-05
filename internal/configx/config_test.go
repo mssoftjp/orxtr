@@ -83,8 +83,8 @@ func TestDefaultAndRender(t *testing.T) {
 	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `effort = "high"`) {
 		t.Fatal("RenderDefaultWorkspaceConfig() missing evaluator effort default")
 	}
-	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]`) {
-		t.Fatal("RenderDefaultWorkspaceConfig() missing allowed_tools_mutate")
+	if !strings.Contains(string(RenderDefaultWorkspaceConfig()), `# allowed_tools_mutate = ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]`) {
+		t.Fatal("RenderDefaultWorkspaceConfig() missing commented allowed_tools_mutate example")
 	}
 }
 
@@ -371,7 +371,6 @@ func TestLoadPartialFailuresAndValidate(t *testing.T) {
 		func() schema.Config { c := Default(); c.Providers.Claude.Command = ""; return c }(),
 		func() schema.Config { c := Default(); c.Providers.Claude.PermissionInspect = "bad"; return c }(),
 		func() schema.Config { c := Default(); c.Providers.Claude.PermissionMutate = "bad"; return c }(),
-		func() schema.Config { c := Default(); c.Providers.Claude.AllowedToolsInspect = nil; return c }(),
 		func() schema.Config { c := Default(); c.UI.NotifyLevel = "bad"; return c }(),
 		func() schema.Config { c := Default(); c.Evaluator.Provider = "bad"; return c }(),
 		func() schema.Config { c := Default(); c.Evaluator.TimeoutSeconds = 0; return c }(),

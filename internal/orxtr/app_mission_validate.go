@@ -50,6 +50,14 @@ func estimateMissionPromptBudgets(ctx context.Context, store *Store, cfg Config,
 		gitDiff, gitDiffStaged, diffWarnings := missionValidationDiffInputs(ctx, workspace, phase, priorMutate)
 		warnings := append(rangeWarnings, diffWarnings...)
 		warnings = append(warnings, missionValidationClaudeMutateWarnings(cfg, providerName, mode)...)
+		eval, check, err := missionPhasePermissionCheck(cfg, phase)
+		if err != nil {
+			return nil, err
+		}
+		switch check.Status {
+		case schema.PermissionCheckUnknown, schema.PermissionCheckUnsupported:
+			warnings = append(warnings, missionPhasePermissionWarning(phase, eval, check))
+		}
 
 		lowerPrompt, err := missionpkg.BuildPhasePrompt(missionpkg.PhasePromptInput{
 			Mission:       m,

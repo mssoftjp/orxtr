@@ -260,6 +260,9 @@ type CodexProviderConfig struct {
 	SandboxInspect string `toml:"sandbox_inspect" json:"sandbox_inspect"`
 	SandboxMutate  string `toml:"sandbox_mutate" json:"sandbox_mutate"`
 	Approval       string `toml:"approval" json:"approval"`
+
+	SandboxInspectConfigured bool `toml:"-" json:"-"`
+	SandboxMutateConfigured  bool `toml:"-" json:"-"`
 }
 
 type ClaudeProviderConfig struct {
@@ -270,6 +273,9 @@ type ClaudeProviderConfig struct {
 	PermissionMutate    string   `toml:"permission_mutate" json:"permission_mutate"`
 	AllowedToolsInspect []string `toml:"allowed_tools_inspect" json:"allowed_tools_inspect"`
 	AllowedToolsMutate  []string `toml:"allowed_tools_mutate" json:"allowed_tools_mutate"`
+
+	AllowedToolsInspectConfigured bool `toml:"-" json:"-"`
+	AllowedToolsMutateConfigured  bool `toml:"-" json:"-"`
 }
 
 type CopilotProviderConfig struct {
@@ -720,30 +726,31 @@ type VerificationGate struct {
 
 // Phase defines one step in a phased mission pipeline.
 type Phase struct {
-	Name                string            `toml:"name" json:"name"`
-	Prompt              string            `toml:"prompt" json:"prompt"`
-	Provider            string            `toml:"provider" json:"provider,omitempty"`
-	Mode                string            `toml:"mode" json:"mode,omitempty"`
-	Model               string            `toml:"model" json:"model,omitempty"`
-	Effort              string            `toml:"effort" json:"effort,omitempty"`
-	RuleSet             string            `toml:"rule_set" json:"rule_set,omitempty"`
-	Inputs              []string          `toml:"inputs" json:"inputs,omitempty"`
-	Outputs             []string          `toml:"outputs" json:"outputs,omitempty"`
-	OnInsufficient      string            `toml:"on_insufficient" json:"on_insufficient,omitempty"`
-	ReworkTarget        string            `toml:"rework_target" json:"rework_target,omitempty"`
-	OnBudgetExhausted   string            `toml:"on_budget_exhausted" json:"on_budget_exhausted,omitempty"`
-	Gate                string            `toml:"gate" json:"gate,omitempty"`
-	GateCommand         string            `toml:"gate_command" json:"gate_command,omitempty"`
-	GateFailureAction   string            `toml:"gate_failure_action" json:"gate_failure_action,omitempty"`
-	Savepoint           bool              `toml:"savepoint" json:"savepoint,omitempty"`
-	SavepointAutoAccept *bool             `toml:"savepoint_auto_accept" json:"savepoint_auto_accept,omitempty"`
-	SavepointMessage    string            `toml:"savepoint_message" json:"savepoint_message,omitempty"`
-	MaxAutoContinue     int               `toml:"max_auto_continue" json:"max_auto_continue,omitempty"`
-	TokenBudgetTotal    int               `toml:"token_budget_total" json:"token_budget_total,omitempty"`
-	Checkpoint          *CheckpointPolicy `toml:"checkpoint" json:"checkpoint,omitempty"`
-	Drift               *DriftPolicy      `toml:"drift" json:"drift,omitempty"`
-	MaxAutoContinueSet  bool              `toml:"-" json:"-"`
-	TokenBudgetTotalSet bool              `toml:"-" json:"-"`
+	Name                string                 `toml:"name" json:"name"`
+	Prompt              string                 `toml:"prompt" json:"prompt"`
+	Provider            string                 `toml:"provider" json:"provider,omitempty"`
+	Mode                string                 `toml:"mode" json:"mode,omitempty"`
+	Requires            []PermissionCapability `toml:"requires" json:"requires,omitempty"`
+	Model               string                 `toml:"model" json:"model,omitempty"`
+	Effort              string                 `toml:"effort" json:"effort,omitempty"`
+	RuleSet             string                 `toml:"rule_set" json:"rule_set,omitempty"`
+	Inputs              []string               `toml:"inputs" json:"inputs,omitempty"`
+	Outputs             []string               `toml:"outputs" json:"outputs,omitempty"`
+	OnInsufficient      string                 `toml:"on_insufficient" json:"on_insufficient,omitempty"`
+	ReworkTarget        string                 `toml:"rework_target" json:"rework_target,omitempty"`
+	OnBudgetExhausted   string                 `toml:"on_budget_exhausted" json:"on_budget_exhausted,omitempty"`
+	Gate                string                 `toml:"gate" json:"gate,omitempty"`
+	GateCommand         string                 `toml:"gate_command" json:"gate_command,omitempty"`
+	GateFailureAction   string                 `toml:"gate_failure_action" json:"gate_failure_action,omitempty"`
+	Savepoint           bool                   `toml:"savepoint" json:"savepoint,omitempty"`
+	SavepointAutoAccept *bool                  `toml:"savepoint_auto_accept" json:"savepoint_auto_accept,omitempty"`
+	SavepointMessage    string                 `toml:"savepoint_message" json:"savepoint_message,omitempty"`
+	MaxAutoContinue     int                    `toml:"max_auto_continue" json:"max_auto_continue,omitempty"`
+	TokenBudgetTotal    int                    `toml:"token_budget_total" json:"token_budget_total,omitempty"`
+	Checkpoint          *CheckpointPolicy      `toml:"checkpoint" json:"checkpoint,omitempty"`
+	Drift               *DriftPolicy           `toml:"drift" json:"drift,omitempty"`
+	MaxAutoContinueSet  bool                   `toml:"-" json:"-"`
+	TokenBudgetTotalSet bool                   `toml:"-" json:"-"`
 }
 
 // SupervisoryDecision records an automatic answer given by the supervisor.
@@ -1078,6 +1085,11 @@ type PhaseStatus struct {
 	RunID                    string                       `json:"run_id,omitempty"`
 	Status                   string                       `json:"status"`
 	ConfiguredEvaluator      *EvaluatorResolutionSnapshot `json:"configured_evaluator,omitempty"`
+	TaskState                string                       `json:"task_state,omitempty"`
+	FailureSummary           string                       `json:"failure_summary,omitempty"`
+	FailureTriage            *FailureTriageSummary        `json:"failure_triage,omitempty"`
+	StallRecovery            *StallRecoverySummary        `json:"stall_recovery,omitempty"`
+	InlineIntervention       *InlineInterventionSummary   `json:"inline_intervention,omitempty"`
 	StartedAt                string                       `json:"started_at,omitempty"`
 	EndedAt                  string                       `json:"ended_at,omitempty"`
 	DurationMS               int                          `json:"duration_ms,omitempty"`

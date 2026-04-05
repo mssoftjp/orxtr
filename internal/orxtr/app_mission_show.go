@@ -44,48 +44,52 @@ type missionShowReport struct {
 }
 
 type missionShowPhase struct {
-	Name                  string                       `json:"name"`
-	Status                string                       `json:"status"`
-	RunID                 string                       `json:"run_id,omitempty"`
-	RunChain              []missionShowRun             `json:"run_chain,omitempty"`
-	Provider              string                       `json:"provider,omitempty"`
-	Mode                  string                       `json:"mode,omitempty"`
-	Model                 string                       `json:"model,omitempty"`
-	Effort                string                       `json:"effort,omitempty"`
-	RuleSet               string                       `json:"rule_set,omitempty"`
-	Gate                  string                       `json:"gate,omitempty"`
-	AutoContinue          bool                         `json:"auto_continue,omitempty"`
-	AutoContinueLimit     int                          `json:"auto_continue_limit,omitempty"`
-	AutoContinueAttempt   int                          `json:"auto_continue_attempt,omitempty"`
-	AutoContinueSource    string                       `json:"auto_continue_source,omitempty"`
-	OnInsufficient        string                       `json:"on_insufficient,omitempty"`
-	ReworkTarget          string                       `json:"rework_target,omitempty"`
-	InsufficientRouting   string                       `json:"insufficient_routing,omitempty"`
-	BudgetExhaustedPolicy string                       `json:"budget_exhausted_policy,omitempty"`
-	Evaluator             *missionEvaluatorView        `json:"evaluator,omitempty"`
-	EvaluatorActivity     string                       `json:"evaluator_activity,omitempty"`
-	Inputs                []missionShowInput           `json:"inputs,omitempty"`
-	Outputs               []missionShowOutput          `json:"outputs,omitempty"`
-	RuntimeState          string                       `json:"runtime_state,omitempty"`
-	TaskState             string                       `json:"task_state,omitempty"`
-	Summary               string                       `json:"summary,omitempty"`
-	Warnings              []string                     `json:"warnings,omitempty"`
-	ErrorCode             string                       `json:"error_code,omitempty"`
-	ErrorMessage          string                       `json:"error_message,omitempty"`
-	InputTokens           int                          `json:"input_tokens,omitempty"`
-	OutputTokens          int                          `json:"output_tokens,omitempty"`
-	TotalTokens           int                          `json:"total_tokens,omitempty"`
-	TokenUsageReliable    bool                         `json:"token_usage_reliable,omitempty"`
-	TokenBudgetTotal      int                          `json:"token_budget_total,omitempty"`
-	TokenBudgetRemaining  int                          `json:"token_budget_remaining,omitempty"`
-	TokenBudgetStatus     string                       `json:"token_budget_status,omitempty"`
-	TokenBudgetReason     string                       `json:"token_budget_reason,omitempty"`
-	Verification          *missionVerificationView     `json:"verification,omitempty"`
-	VerificationResults   []VerificationGateResult     `json:"verification_results,omitempty"`
-	VerificationSummary   string                       `json:"verification_summary,omitempty"`
-	Artifacts             []missionArtifactRef         `json:"artifacts,omitempty"`
-	ProviderVerdicts      []PhaseArtifactVerdictStatus `json:"provider_verdicts,omitempty"`
-	RoutingOutcome        *PhaseRoutingOutcome         `json:"routing_outcome,omitempty"`
+	Name                  string                            `json:"name"`
+	Status                string                            `json:"status"`
+	RunID                 string                            `json:"run_id,omitempty"`
+	RunChain              []missionShowRun                  `json:"run_chain,omitempty"`
+	Provider              string                            `json:"provider,omitempty"`
+	Mode                  string                            `json:"mode,omitempty"`
+	Model                 string                            `json:"model,omitempty"`
+	Effort                string                            `json:"effort,omitempty"`
+	RuleSet               string                            `json:"rule_set,omitempty"`
+	Gate                  string                            `json:"gate,omitempty"`
+	AutoContinue          bool                              `json:"auto_continue,omitempty"`
+	AutoContinueLimit     int                               `json:"auto_continue_limit,omitempty"`
+	AutoContinueAttempt   int                               `json:"auto_continue_attempt,omitempty"`
+	AutoContinueSource    string                            `json:"auto_continue_source,omitempty"`
+	OnInsufficient        string                            `json:"on_insufficient,omitempty"`
+	ReworkTarget          string                            `json:"rework_target,omitempty"`
+	InsufficientRouting   string                            `json:"insufficient_routing,omitempty"`
+	BudgetExhaustedPolicy string                            `json:"budget_exhausted_policy,omitempty"`
+	Evaluator             *missionEvaluatorView             `json:"evaluator,omitempty"`
+	EvaluatorActivity     string                            `json:"evaluator_activity,omitempty"`
+	Inputs                []missionShowInput                `json:"inputs,omitempty"`
+	Outputs               []missionShowOutput               `json:"outputs,omitempty"`
+	RuntimeState          string                            `json:"runtime_state,omitempty"`
+	TaskState             string                            `json:"task_state,omitempty"`
+	Summary               string                            `json:"summary,omitempty"`
+	FailureSummary        string                            `json:"failure_summary,omitempty"`
+	FailureTriage         *schema.FailureTriageSummary      `json:"failure_triage,omitempty"`
+	StallRecovery         *schema.StallRecoverySummary      `json:"stall_recovery,omitempty"`
+	InlineIntervention    *schema.InlineInterventionSummary `json:"inline_intervention,omitempty"`
+	Warnings              []string                          `json:"warnings,omitempty"`
+	ErrorCode             string                            `json:"error_code,omitempty"`
+	ErrorMessage          string                            `json:"error_message,omitempty"`
+	InputTokens           int                               `json:"input_tokens,omitempty"`
+	OutputTokens          int                               `json:"output_tokens,omitempty"`
+	TotalTokens           int                               `json:"total_tokens,omitempty"`
+	TokenUsageReliable    bool                              `json:"token_usage_reliable,omitempty"`
+	TokenBudgetTotal      int                               `json:"token_budget_total,omitempty"`
+	TokenBudgetRemaining  int                               `json:"token_budget_remaining,omitempty"`
+	TokenBudgetStatus     string                            `json:"token_budget_status,omitempty"`
+	TokenBudgetReason     string                            `json:"token_budget_reason,omitempty"`
+	Verification          *missionVerificationView          `json:"verification,omitempty"`
+	VerificationResults   []VerificationGateResult          `json:"verification_results,omitempty"`
+	VerificationSummary   string                            `json:"verification_summary,omitempty"`
+	Artifacts             []missionArtifactRef              `json:"artifacts,omitempty"`
+	ProviderVerdicts      []PhaseArtifactVerdictStatus      `json:"provider_verdicts,omitempty"`
+	RoutingOutcome        *PhaseRoutingOutcome              `json:"routing_outcome,omitempty"`
 }
 
 type missionShowRun struct {
@@ -260,6 +264,15 @@ func (a *App) buildMissionShowReport(ctx context.Context, store *Store, missionR
 			VerificationSummary:   phase.VerificationSummary,
 			ProviderVerdicts:      append([]PhaseArtifactVerdictStatus(nil), phase.ProviderVerdicts...),
 			RoutingOutcome:        phase.RoutingOutcome,
+			TaskState:             "",
+			FailureSummary:        "",
+			FailureTriage:         phase.FailureTriage,
+			StallRecovery:         phase.StallRecovery,
+			InlineIntervention:    phase.InlineIntervention,
+		}
+		if phase.HasDiagnosticSummary() {
+			item.TaskState = strings.TrimSpace(phase.TaskState)
+			item.FailureSummary = strings.TrimSpace(phase.FailureSummary)
 		}
 		autoContinue := buildMissionPhaseAutoContinueSummary(missionSnapshot, phaseDef, nil)
 		item.AutoContinue = autoContinue.Enabled
@@ -320,13 +333,20 @@ func (a *App) buildMissionShowReport(ctx context.Context, store *Store, missionR
 			item.Summary = run.Result.SummaryMD
 			item.Warnings = append(item.Warnings, run.Result.Warnings...)
 		}
+		if strings.TrimSpace(phase.FailureSummary) != "" {
+			item.FailureSummary = strings.TrimSpace(phase.FailureSummary)
+		}
 		if evaluator := missionEvaluatorViewForStoredPhase(phase); evaluator != nil {
 			item.Evaluator = evaluator
 		} else if haveMissionConfig {
 			evaluator := missionEvaluatorViewForPhase(cfg, missionSnapshot, phaseDef, run)
 			item.Evaluator = &evaluator
 		}
-		item.EvaluatorActivity = missionRunPhaseEvaluatorSummary(ctx, store, phase, phaseDef, missionSnapshot, cfg, haveMissionConfig).Summary
+		if phase.HasDiagnosticSummary() {
+			item.EvaluatorActivity = ""
+		} else {
+			item.EvaluatorActivity = missionRunPhaseEvaluatorSummary(ctx, store, phase, phaseDef, missionSnapshot, cfg, haveMissionConfig).Summary
+		}
 		item.RunChain, err = missionShowRunChain(ctx, store, run)
 		if err != nil {
 			return report, err
@@ -583,6 +603,18 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 		}
 		if strings.TrimSpace(phase.Summary) != "" {
 			writeLabeledBlock(a.stdout, s, "summary:", summaryForDisplay(phase.Summary))
+		}
+		if strings.TrimSpace(phase.FailureSummary) != "" {
+			writeLabeledBlock(a.stdout, s, "failure_summary:", phase.FailureSummary)
+		}
+		if phase.FailureTriage != nil {
+			_, _ = fmt.Fprintf(a.stdout, "     Failure triage: %s\n", missionShowFailureTriageSummary(phase.FailureTriage))
+		}
+		if phase.StallRecovery != nil {
+			_, _ = fmt.Fprintf(a.stdout, "     Stall recovery: %s\n", missionShowStallRecoverySummary(phase.StallRecovery))
+		}
+		if phase.InlineIntervention != nil {
+			_, _ = fmt.Fprintf(a.stdout, "     Inline intervention: %s\n", missionShowInlineInterventionSummary(phase.InlineIntervention))
 		}
 		if usageLine := renderTokenUsageLine(phase.InputTokens, phase.OutputTokens, phase.TotalTokens, phase.TokenUsageReliable); usageLine != "" {
 			_, _ = fmt.Fprintf(a.stdout, "     Tokens: %s\n", usageLine)
@@ -912,6 +944,63 @@ func missionShowActionHint(missionRun *MissionRun, phases []missionShowPhase) st
 		return "provider quota threshold paused this mission. Wait for quota to recover, then use `orxtr mission continue` to resume, or `orxtr mission abort` to stop"
 	}
 	return ""
+}
+
+func missionShowFailureTriageSummary(summary *schema.FailureTriageSummary) string {
+	if summary == nil {
+		return ""
+	}
+	parts := []string{missionShowValue(summary.Response, "unknown")}
+	if detail := strings.TrimSpace(summary.BlockedClassification); detail != "" {
+		parts = append(parts, detail)
+	}
+	if summary.Confidence > 0 {
+		parts = append(parts, fmt.Sprintf("confidence=%.2f", summary.Confidence))
+	}
+	if detail := strings.TrimSpace(summary.Detail); detail != "" {
+		parts = append(parts, summarizeInline(detail, 160))
+	}
+	if fallback := strings.TrimSpace(summary.FallbackReason); fallback != "" {
+		parts = append(parts, "fallback="+fallback)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func missionShowStallRecoverySummary(summary *schema.StallRecoverySummary) string {
+	if summary == nil {
+		return ""
+	}
+	parts := []string{missionShowValue(summary.Response, "unknown")}
+	if action := strings.TrimSpace(summary.AppliedAction); action != "" {
+		parts = append(parts, "applied="+action)
+	}
+	if summary.Confidence > 0 {
+		parts = append(parts, fmt.Sprintf("confidence=%.2f", summary.Confidence))
+	}
+	if detail := strings.TrimSpace(summary.Detail); detail != "" {
+		parts = append(parts, summarizeInline(detail, 160))
+	}
+	if fallback := strings.TrimSpace(summary.FallbackReason); fallback != "" {
+		parts = append(parts, "fallback="+fallback)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func missionShowInlineInterventionSummary(summary *schema.InlineInterventionSummary) string {
+	if summary == nil {
+		return ""
+	}
+	parts := []string{missionShowValue(summary.Trigger, "unknown")}
+	if len(summary.DeniedTools) > 0 {
+		parts = append(parts, "denied="+strings.Join(summary.DeniedTools, "/"))
+	}
+	if action := strings.TrimSpace(summary.ActionTaken); action != "" {
+		parts = append(parts, "action="+action)
+	}
+	if detail := strings.TrimSpace(summary.Detail); detail != "" {
+		parts = append(parts, summarizeInline(detail, 160))
+	}
+	return strings.Join(parts, ", ")
 }
 
 func missionShowDetachedReconciliationHint(missionRun *MissionRun, phases []missionShowPhase) string {

@@ -7,11 +7,12 @@ import (
 )
 
 type mockProvider struct {
-	detectFn       func(context.Context) (Capabilities, error)
-	doctorDetectFn func(context.Context) (Capabilities, error)
-	preflightFn    func(context.Context) error
-	startFn        func(RunSpec, EventSink) (Handle, error)
-	resumeFn       func(RunSpec, string, EventSink) (Handle, error)
+	detectFn            func(context.Context) (Capabilities, error)
+	doctorDetectFn      func(context.Context) (Capabilities, error)
+	preflightFn         func(context.Context) error
+	preflightWithSpecFn func(context.Context, PreflightSpec) error
+	startFn             func(RunSpec, EventSink) (Handle, error)
+	resumeFn            func(RunSpec, string, EventSink) (Handle, error)
 }
 
 func (m *mockProvider) Name() string { return "mock" }
@@ -35,6 +36,13 @@ func (m *mockProvider) Preflight(ctx context.Context) error {
 		return m.preflightFn(ctx)
 	}
 	return nil
+}
+
+func (m *mockProvider) PreflightWithSpec(ctx context.Context, spec PreflightSpec) error {
+	if m.preflightWithSpecFn != nil {
+		return m.preflightWithSpecFn(ctx, spec)
+	}
+	return m.Preflight(ctx)
 }
 
 func (m *mockProvider) Start(ctx context.Context, spec RunSpec, sink EventSink) (Handle, error) {

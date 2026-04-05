@@ -509,7 +509,7 @@ func (a *App) runMissionValidate(ctx context.Context, args []string) int {
 	phaseBudgets := []missionValidationPhaseBudget(nil)
 	cfg := Config{}
 	haveConfig := false
-	resolvedCfg, resolvedWorkspace, resolvedProviders, err := a.validateMissionEnvironment(ctx, missionPath, m)
+	resolvedCfg, resolvedWorkspace, resolvedProviders, permissionWarnings, err := a.validateMissionEnvironment(ctx, missionPath, m)
 	if err != nil {
 		return a.renderError(err)
 	}
@@ -540,7 +540,7 @@ func (a *App) runMissionValidate(ctx context.Context, args []string) int {
 		VerificationGatePreconditions: missionValidationVerificationGatePreconditions(m),
 		PhaseGateTypes:                missionValidationPhaseGateTypes(m),
 		Providers:                     providers,
-		Warnings:                      missionValidationWarnings(workspace, m),
+		Warnings:                      append(missionValidationWarnings(workspace, m), permissionWarnings...),
 		PhaseBudgets:                  phaseBudgets,
 	}
 	if haveConfig {
@@ -1231,6 +1231,10 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 	if err != nil {
 		return a.renderError(err)
 	}
+	permissionWarnings, err := missionPermissionWarnings(cfg, m)
+	if err != nil {
+		return a.renderError(err)
+	}
 	isolationMode = resolveMissionStartIsolationMode(ctx, isolationMode, workspace)
 
 	store, err := openStore()
@@ -1256,6 +1260,9 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 		for _, warning := range executionPlan.Warnings {
 			_, _ = fmt.Fprintf(a.stdout, "warning: %s\n", warning)
 		}
+		for _, warning := range permissionWarnings {
+			_, _ = fmt.Fprintf(a.stdout, "warning: %s\n", warning)
+		}
 	}
 	defer func() {
 		if executionPlan == nil || executionPlan.IsolationMode != schema.IsolationWorktree || strings.TrimSpace(executionPlan.MissionRunID) == "" {
@@ -1272,7 +1279,7 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 		Mission:           m,
 		MissionPath:       missionPath,
 		MissionHash:       missionHash,
-		StartWarnings:     executionPlan.Warnings,
+		StartWarnings:     append(append([]string(nil), executionPlan.Warnings...), permissionWarnings...),
 		Config:            cfg,
 		Workspace:         executionPlan.Workspace,
 		SourceWorkspace:   executionPlan.SourceWorkspace,
@@ -2495,6 +2502,21 @@ func (a *App) runMissionResume(ctx context.Context, action string, args []string
 	if err != nil {
 		return a.renderError(err)
 	}
+	if action == "continue" && missionRun.Status == MissionRunPausedFailure {
+		current := currentMissionPhase(missionRun)
+		if current != nil && strings.TrimSpace(current.TaskState) == schema.TaskBlocked && missionSnapshot != nil && missionRun.CurrentPhase >= 0 && missionRun.CurrentPhase < len(missionSnapshot.Phases) {
+			eval, check, checkErr := missionPhasePermissionCheck(cfg, missionSnapshot.Phases[missionRun.CurrentPhase])
+			if checkErr != nil {
+				return a.renderError(checkErr)
+			}
+			switch check.Status {
+			case schema.PermissionCheckInsufficient, schema.PermissionCheckUnknown, schema.PermissionCheckUnsupported:
+				if !jsonOut {
+					_, _ = fmt.Fprintf(a.stdout, "warning: %s\n", missionPhasePermissionWarning(missionSnapshot.Phases[missionRun.CurrentPhase], eval, check))
+				}
+			}
+		}
+	}
 	if action == "continue" && missionContinueRunningAllowed(missionRun) {
 		progress := a.commandProgressReporter(jsonOut, false)
 		continued, err := phasepkg.ContinueMissionRun(ctx, store, phasepkg.ResumeInput{
@@ -3030,10 +3052,10 @@ func phasedMissionAllowOutsideGit(m *Mission, cfg Config) bool {
 	return true
 }
 
-func (a *App) validateMissionEnvironment(ctx context.Context, missionPath string, m *Mission) (Config, WorkspaceInfo, []string, error) {
+func (a *App) validateMissionEnvironment(ctx context.Context, missionPath string, m *Mission) (Config, WorkspaceInfo, []string, []string, error) {
 	cwd, err := osGetwd()
 	if err != nil {
-		return Config{}, WorkspaceInfo{}, nil, Wrap(CodeInternal, "resolve current directory", err)
+		return Config{}, WorkspaceInfo{}, nil, nil, Wrap(CodeInternal, "resolve current directory", err)
 	}
 
 	workspaceBase := missionWorkspaceBase(cwd, missionPath)
@@ -3043,31 +3065,44 @@ func (a *App) validateMissionEnvironment(ctx context.Context, missionPath string
 	}
 	cfg, err := LoadConfig(configRoot, ConfigOverrides{})
 	if err != nil {
-		return Config{}, WorkspaceInfo{}, nil, err
+		return Config{}, WorkspaceInfo{}, nil, nil, err
 	}
 
 	workspace, err := ResolveWorkspace(workspaceBase, phasedMissionAllowOutsideGit(m, cfg))
 	if err != nil {
-		return Config{}, WorkspaceInfo{}, nil, err
+		return Config{}, WorkspaceInfo{}, nil, nil, err
 	}
 
+	providers, warnings, err := a.validateMissionProviders(ctx, cfg, workspace, m)
+	if err != nil {
+		return Config{}, WorkspaceInfo{}, nil, nil, err
+	}
+	if err := validateMissionSeedArtifacts(m, workspace.WorkspaceRoot); err != nil {
+		return Config{}, WorkspaceInfo{}, nil, nil, err
+	}
+
+	return cfg, workspace, providers, warnings, nil
+}
+
+func (a *App) validateMissionProviders(ctx context.Context, cfg Config, workspace WorkspaceInfo, m *Mission) ([]string, []string, error) {
 	providerPhases := make(map[string]string)
 	providerModels := make(map[string]string)
 	providers := make([]string, 0, len(m.Phases))
+	warnings := make([]string, 0)
 	for _, phase := range m.Phases {
 		providerName := execution.PickString(phase.Provider, cfg.DefaultProvider)
 		if providerName == "" {
 			providerName = schema.ProviderCodex
 		}
 		if strings.TrimSpace(providerName) == "" {
-			return Config{}, WorkspaceInfo{}, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q does not resolve a provider", phase.Name), nil)
+			return nil, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q does not resolve a provider", phase.Name), nil)
 		}
 		mode := strings.TrimSpace(phase.Mode)
 		if strings.TrimSpace(mode) == "" {
-			return Config{}, WorkspaceInfo{}, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q must set mode = \"inspect\" or \"mutate\"", phase.Name), nil)
+			return nil, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q must set mode = \"inspect\" or \"mutate\"", phase.Name), nil)
 		}
 		if err := execution.ValidateModeForWorkspace(mode, workspace); err != nil {
-			return Config{}, WorkspaceInfo{}, nil, err
+			return nil, nil, err
 		}
 		if _, seen := providerPhases[providerName]; !seen {
 			providerPhases[providerName] = phase.Name
@@ -3083,7 +3118,7 @@ func (a *App) validateMissionEnvironment(ctx context.Context, missionPath string
 		if missionpkg.DriftUsesEvaluator(driftPolicy) {
 			evaluatorProvider := missionpkg.ResolveDriftEvaluatorProvider(driftPolicy, providerName)
 			if strings.TrimSpace(evaluatorProvider) == "" {
-				return Config{}, WorkspaceInfo{}, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q drift policy does not resolve an evaluator provider", phase.Name), nil)
+				return nil, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q drift policy does not resolve an evaluator provider", phase.Name), nil)
 			}
 			if _, seen := providerPhases[evaluatorProvider]; !seen {
 				providerPhases[evaluatorProvider] = phase.Name + " drift evaluator"
@@ -3094,7 +3129,7 @@ func (a *App) validateMissionEnvironment(ctx context.Context, missionPath string
 		if evaluatorResolution.Config.Enabled {
 			evaluatorProvider := strings.TrimSpace(evaluatorResolution.Config.Provider)
 			if evaluatorProvider == "" {
-				return Config{}, WorkspaceInfo{}, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q evaluator does not resolve a provider", phase.Name), nil)
+				return nil, nil, Wrap(CodeConfigInvalid, fmt.Sprintf("phase %q evaluator does not resolve a provider", phase.Name), nil)
 			}
 			if _, seen := providerPhases[evaluatorProvider]; !seen {
 				providerPhases[evaluatorProvider] = phase.Name + " evaluator"
@@ -3108,17 +3143,25 @@ func (a *App) validateMissionEnvironment(ctx context.Context, missionPath string
 		applyProviderModel(&detectCfg, providerName, providerModels[providerName])
 		provider, err := a.providerFor(detectCfg, providerName)
 		if err != nil {
-			return Config{}, WorkspaceInfo{}, nil, err
+			return nil, nil, err
 		}
 		if _, err := provider.Detect(ctx); err != nil {
-			return Config{}, WorkspaceInfo{}, nil, Wrap(ErrorCode(err), fmt.Sprintf("validate provider %q for phase %q", providerName, providerPhases[providerName]), err)
+			return nil, nil, Wrap(ErrorCode(err), fmt.Sprintf("validate provider %q for phase %q", providerName, providerPhases[providerName]), err)
 		}
 	}
-	if err := validateMissionSeedArtifacts(m, workspace.WorkspaceRoot); err != nil {
-		return Config{}, WorkspaceInfo{}, nil, err
+	for _, phase := range m.Phases {
+		eval, check, err := missionPhasePermissionCheck(cfg, phase)
+		if err != nil {
+			return nil, nil, err
+		}
+		switch check.Status {
+		case schema.PermissionCheckInsufficient:
+			return nil, nil, missionPhasePermissionError(phase, eval, check)
+		case schema.PermissionCheckUnknown, schema.PermissionCheckUnsupported:
+			warnings = append(warnings, missionPhasePermissionWarning(phase, eval, check))
+		}
 	}
-
-	return cfg, workspace, providers, nil
+	return providers, dedupeMissionValidationWarnings(warnings), nil
 }
 
 func missionValidationWarnings(workspace WorkspaceInfo, m *Mission) []string {

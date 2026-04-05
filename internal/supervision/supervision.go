@@ -183,6 +183,11 @@ func ExecutePreparedRun(ctx context.Context, store *storepkg.Store, cfg schema.C
 	lastProviderFailure := providerFailure{}
 	lastActivityAt := nowFn()
 	var deadlineExceeded atomic.Bool
+	var requestInlineInterrupt func()
+	inlineDeniedTools := make([]string, 0, 4)
+	inlineDeniedCount := 0
+	inlineInterventionTriggered := false
+	inlineRequiredCaps := requiredCapabilitiesForInlineIntervention(store, run, deps.LoadMissionSnapshot)
 	eventSink := func(event schema.ProviderEvent) error {
 		runMu.Lock()
 		prevRuntime := run.RuntimeState
@@ -214,8 +219,38 @@ func ExecutePreparedRun(ctx context.Context, store *storepkg.Store, cfg schema.C
 		update.EventType = event.Type
 		update.SessionID = event.SessionID
 		update.Payload = event.Payload
+		var inlineSummary *schema.InlineInterventionSummary
+		if deniedTool, denied := detectDeniedTool(event); denied {
+			inlineDeniedCount++
+			found := false
+			for _, existing := range inlineDeniedTools {
+				if existing == deniedTool {
+					found = true
+					break
+				}
+			}
+			if !found {
+				inlineDeniedTools = append(inlineDeniedTools, deniedTool)
+			}
+			if !inlineInterventionTriggered && inlineDeniedCount >= inlineToolDenialThreshold && deniedToolsBlockRequirements(inlineRequiredCaps, inlineDeniedTools) {
+				inlineInterventionTriggered = true
+				inlineSummary = &schema.InlineInterventionSummary{
+					Trigger:     "tool_denial_consecutive",
+					DeniedTools: append([]string(nil), inlineDeniedTools...),
+					ActionTaken: "run_aborted",
+					Detail:      "provider repeatedly denied required mutation tools; interrupting before further fallback churn",
+				}
+			}
+		}
 		runMu.Unlock()
 		progress(update)
+		if inlineSummary != nil {
+			_ = persistInlineInterventionSummary(context.Background(), store, run, *inlineSummary)
+			_ = appendInlineInterventionDecision(store, run, *inlineSummary, deps.AppendDecision, nowFn)
+			if requestInlineInterrupt != nil {
+				requestInlineInterrupt()
+			}
+		}
 		return nil
 	}
 
@@ -310,6 +345,7 @@ func ExecutePreparedRun(ctx context.Context, store *storepkg.Store, cfg schema.C
 			}()
 		})
 	}
+	requestInlineInterrupt = requestInterrupt
 	if deps.FileExists(cancelRequestedPath) {
 		requestInterrupt()
 	}
@@ -441,6 +477,11 @@ func ExecutePreparedRun(ctx context.Context, store *storepkg.Store, cfg schema.C
 		run.ModifiedByRun = pathPolicy.FilterRunChangePaths(deps.ActuallyChangedPaths(run.Mode, gitBefore, gitAfter))
 	}
 	deps.FinalizeRun(run, exit, result, resultErr, turnCompleted.Load(), turnFailed.Load(), interrupted.Load())
+	if inlineInterventionTriggered {
+		run.TaskState = schema.TaskBlocked
+		run.ErrorCode = errs.CodeProviderRuntime
+		run.ErrorMessage = "provider repeatedly denied required tools during inline supervision"
+	}
 	if deadlineExceeded.Load() || runCtx.Err() == context.DeadlineExceeded {
 		markRunTimeout(store, run)
 	}

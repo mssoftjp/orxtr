@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -724,4 +725,181 @@ func TestExecutePreparedRunAdditionalLifecycleBranches(t *testing.T) {
 			t.Fatal("ExecutePreparedRun(run.completed append fail) error = nil, want failure")
 		}
 	})
+}
+
+func TestExecutePreparedRunInlineInterventionAccumulatesDeniedEventsAcrossFallback(t *testing.T) {
+	now := time.Date(2026, 3, 20, 9, 0, 0, 0, time.UTC)
+	store := openSupervisionTestStore(t, now)
+	defer func() { _ = store.Close() }()
+
+	baseFinalize := func(now time.Time) func(*schema.RunRecord, schema.ExitStatus, *schema.ProviderResult, error, bool, bool, bool) {
+		return func(run *schema.RunRecord, exit schema.ExitStatus, result *schema.ProviderResult, resultErr error, turnCompleted, turnFailed, interrupted bool) {
+			live.FinalizeRun(run, exit, result, resultErr, turnCompleted, turnFailed, interrupted, "E_RESULT_INVALID", func(error) string { return "E_RESULT_INVALID" })
+			run.UpdatedAt = schema.NowRFC3339(now)
+			run.EndedAt = run.UpdatedAt
+		}
+	}
+
+	workspaceRoot := filepath.Join(t.TempDir(), "workspace")
+	run := &schema.RunRecord{
+		RunID:         "run_inline_denial_accumulates",
+		WorkspaceID:   "ws_inline_denial_accumulates",
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		Provider:      schema.ProviderCodex,
+		Mode:          schema.ModeMutate,
+		RuleSet:       "base",
+		RuntimeState:  schema.RuntimeQueued,
+		TaskState:     schema.TaskInProgress,
+		MissionRunID:  "mr_inline_denial_accumulates",
+		PhaseIndex:    0,
+		CreatedAt:     schema.NowRFC3339(now),
+		UpdatedAt:     schema.NowRFC3339(now),
+		PromptHash:    "inline-denial-accumulates",
+	}
+	if err := store.CreatePreparedRun(context.Background(), run, schema.CompileResult{
+		Prompt:      []byte("prompt"),
+		ContextJSON: []byte(`{"provider":"codex"}`),
+		PromptHash:  run.PromptHash,
+	}, map[string]any{"provider": "codex"}, nil); err != nil {
+		t.Fatalf("CreatePreparedRun(): %v", err)
+	}
+	if err := store.UpsertMissionRun(context.Background(), &schema.MissionRun{
+		MissionRunID: run.MissionRunID,
+		WorkspaceID:  run.WorkspaceID,
+		Status:       schema.MissionRunRunning,
+		Phases: []schema.PhaseStatus{
+			{Name: "implement"},
+		},
+	}); err != nil {
+		t.Fatalf("UpsertMissionRun(): %v", err)
+	}
+
+	interruptRequested := make(chan struct{}, 1)
+	waitReleased := make(chan struct{})
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	err := ExecutePreparedRun(ctx, store, schema.Config{}, run, ExecuteDeps{
+		ProviderFor: func(schema.Config, string) (providerapi.Provider, error) {
+			return &mockProvider{
+				startFn: func(spec providerapi.RunSpec, sink providerapi.EventSink) (providerapi.Handle, error) {
+					go func() {
+						time.Sleep(20 * time.Millisecond)
+						_ = sink(schema.ProviderEvent{TS: schema.NowRFC3339(now), Type: "provider.turn.started", SessionID: "inline-denials"})
+						_ = sink(schema.ProviderEvent{
+							TS:        schema.NowRFC3339(now.Add(100 * time.Millisecond)),
+							Type:      "provider.item.completed",
+							SessionID: "inline-denials",
+							Payload: map[string]any{
+								"tool_name": "Edit",
+								"is_error":  true,
+								"error":     "tool use denied by policy",
+							},
+						})
+						_ = sink(schema.ProviderEvent{
+							TS:        schema.NowRFC3339(now.Add(200 * time.Millisecond)),
+							Type:      "provider.message.delta",
+							SessionID: "inline-denials",
+							Payload: map[string]any{
+								"text": "thinking through a fallback path",
+							},
+						})
+						_ = sink(schema.ProviderEvent{
+							TS:        schema.NowRFC3339(now.Add(300 * time.Millisecond)),
+							Type:      "provider.turn.started",
+							SessionID: "inline-denials",
+							Payload: map[string]any{
+								"tool_name": "Write",
+								"is_error":  true,
+								"error":     "tool use denied by policy",
+							},
+						})
+					}()
+					return mockHandle{
+						interruptFn: func(time.Duration) error {
+							select {
+							case interruptRequested <- struct{}{}:
+							default:
+							}
+							close(waitReleased)
+							return nil
+						},
+						waitFn: func() schema.ExitStatus {
+							<-waitReleased
+							return schema.ExitStatus{ExitCode: 130}
+						},
+					}, nil
+				},
+				resumeFn: func(providerapi.RunSpec, string, providerapi.EventSink) (providerapi.Handle, error) {
+					return nil, nil
+				},
+			}, nil
+		},
+		Now:             func() time.Time { return now },
+		PID:             func() int { return 999 },
+		WriteFileAtomic: func(path string, data []byte, perm os.FileMode) error { return os.WriteFile(path, data, perm) },
+		LoadAndValidateResult: func(string) (*schema.ProviderResult, error) {
+			return nil, os.ErrNotExist
+		},
+		ApplyProviderEvent: live.ApplyProviderEvent,
+		MarkStalled:        live.MarkStalled,
+		FinalizeRun:        baseFinalize(now),
+		ChangedPaths:       live.ChangedPaths,
+		ReadJSON:           func(string, any) error { return nil },
+		FileExists:         func(path string) bool { _, err := os.Stat(path); return err == nil },
+		LoadMissionSnapshot: func(*storepkg.Store, *schema.RunRecord) (*schema.Mission, error) {
+			return &schema.Mission{
+				Phases: []schema.Phase{
+					{
+						Name:     "implement",
+						Mode:     schema.ModeMutate,
+						Requires: []schema.PermissionCapability{schema.PermCapFileEdit},
+					},
+				},
+			}, nil
+		},
+		AppendDecision: func(store *storepkg.Store, run *schema.RunRecord, d schema.SupervisoryDecision) error {
+			return mission.AppendDecision(store.PathsForRun(run).DecisionsJSONL, d)
+		},
+	})
+	if err != nil {
+		t.Fatalf("ExecutePreparedRun(): %v", err)
+	}
+
+	select {
+	case <-interruptRequested:
+	default:
+		t.Fatal("inline intervention did not request interrupt")
+	}
+
+	current, err := store.GetRun(context.Background(), run.RunID)
+	if err != nil {
+		t.Fatalf("GetRun(): %v", err)
+	}
+	if current.RuntimeState != schema.RuntimeInterrupted || current.TaskState != schema.TaskBlocked {
+		t.Fatalf("run state = %s/%s, want interrupted/blocked", current.RuntimeState, current.TaskState)
+	}
+	if !strings.Contains(current.ErrorMessage, "provider repeatedly denied required tools") {
+		t.Fatalf("ErrorMessage = %q", current.ErrorMessage)
+	}
+
+	missionRun, err := store.GetMissionRun(context.Background(), run.MissionRunID)
+	if err != nil {
+		t.Fatalf("GetMissionRun(): %v", err)
+	}
+	if missionRun.Phases[0].InlineIntervention == nil {
+		t.Fatal("InlineIntervention summary was not persisted")
+	}
+	if got := missionRun.Phases[0].InlineIntervention.DeniedTools; !reflect.DeepEqual(got, []string{"Edit", "Write"}) {
+		t.Fatalf("DeniedTools = %#v, want Edit+Write", got)
+	}
+
+	decisions, err := os.ReadFile(store.PathsForRun(current).DecisionsJSONL)
+	if err != nil {
+		t.Fatalf("ReadFile(decisions): %v", err)
+	}
+	if !strings.Contains(string(decisions), `"type":"inline_intervention"`) {
+		t.Fatalf("decisions missing inline intervention entry: %s", decisions)
+	}
 }

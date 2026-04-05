@@ -210,6 +210,12 @@ func applyPhaseRunSnapshot(missionRun *schema.MissionRun, phaseIndex int, run *s
 	phase.EndedAt = strings.TrimSpace(run.EndedAt)
 	phase.ErrorCode = strings.TrimSpace(run.ErrorCode)
 	phase.ErrorMessage = strings.TrimSpace(run.ErrorMessage)
+	phase.TaskState = strings.TrimSpace(run.TaskState)
+	if live.IsDone(run) {
+		phase.FailureSummary = ""
+	} else {
+		phase.FailureSummary = strings.TrimSpace(summarizeRunFailure(run))
+	}
 	phase.TurnCount = run.TurnCount
 	phase.ChangedPaths = append([]string(nil), run.ChangedPaths...)
 	if run.ExitCode != nil {
@@ -243,6 +249,8 @@ func clearPhaseRunSnapshot(missionRun *schema.MissionRun, phaseIndex int, clearR
 	phase.ExitCode = nil
 	phase.TurnCount = 0
 	phase.ChangedPaths = nil
+	phase.TaskState = ""
+	phase.FailureSummary = ""
 }
 
 func ResumeMission(ctx context.Context, store *storepkg.Store, input ResumeInput, deps ExecutorDeps) (*schema.MissionRun, error) {
@@ -621,6 +629,7 @@ func executeMissionPhases(ctx context.Context, store *storepkg.Store, input Exec
 		missionRun.Phases[i].Status = schema.PhaseStatusRunning
 		missionRun.Phases[i].RunID = ""
 		clearPhaseRunSnapshot(missionRun, i, true)
+		missionRun.Phases[i].ClearDiagnostics()
 		missionRun.Phases[i].Artifacts = nil
 		clearPhaseVerification(missionRun, i)
 		missionRun.CompletedAt = ""
@@ -3156,6 +3165,7 @@ func resetMissionPhaseTail(missionRun *schema.MissionRun, startIndex int) {
 		missionRun.Phases[i].Status = schema.PhaseStatusPending
 		missionRun.Phases[i].RunID = ""
 		clearPhaseRunSnapshot(missionRun, i, true)
+		missionRun.Phases[i].ClearDiagnostics()
 		missionRun.Phases[i].Artifacts = nil
 		missionRun.Phases[i].ProviderVerdicts = nil
 		missionRun.Phases[i].RoutingOutcome = nil

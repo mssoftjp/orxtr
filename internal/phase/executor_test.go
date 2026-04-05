@@ -9793,11 +9793,11 @@ func TestExecuteMissionAutoRetriesPhaseFailureFromFailureTriage(t *testing.T) {
 		NewFailureTriageEvaluator: func(schema.Config) (failureTriageAssessor, error) {
 			return fakeFailureTriageAssessor{result: &evaluator.FailureTriageCallResult{
 				Assessment: &evaluator.FailureTriageResult{
-					FailureType:       "recoverable",
-					Diagnosis:         "the provider crash looks transient and should be retried",
-					RecommendedAction: "retry",
-					RetryHint:         "continue from the current workspace state",
-					Confidence:        0.88,
+					FailureType: "recoverable",
+					Diagnosis:   "the provider crash looks transient and should be retried",
+					Response:    "retry",
+					RetryHint:   "continue from the current workspace state",
+					Confidence:  0.88,
 				},
 			}}, nil
 		},

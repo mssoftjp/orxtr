@@ -130,6 +130,7 @@ func projectProviderVerdicts(run *schema.RunRecord) []schema.PhaseArtifactVerdic
 
 func maybeAutoRetryFailedPhaseRun(ctx context.Context, store *storepkg.Store, missionRun *schema.MissionRun, run *schema.RunRecord, m *schema.Mission, phaseDef schema.Phase, phaseIndex int, cfg schema.Config, workspace schema.WorkspaceInfo, deps ExecutorDeps, nowFn func() time.Time) (*schema.RunRecord, bool, bool, error) {
 	decision := maybeAssessFailurePause(ctx, store, run, m, phaseDef, cfg, deps)
+	applyFailureTriageSummary(missionRun, phaseIndex, decision)
 	appendFailureTriageDecision(store, run, deps, nowFn, decision)
 	route := failureTriageRouteForRun(run, decision)
 	if route.Action != "retry" {

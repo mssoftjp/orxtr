@@ -11,6 +11,8 @@ type EventSink = providerapi.EventSink
 type Provider = providerapi.Provider
 type DoctorDetectCapable = providerapi.DoctorDetectCapable
 type PreflightCapable = providerapi.PreflightCapable
+type PreflightWithSpecCapable = providerapi.PreflightWithSpecCapable
+type PreflightSpec = providerapi.PreflightSpec
 type Handle = providerapi.Handle
 
 func ProviderModel(cfg Config, name string) string {

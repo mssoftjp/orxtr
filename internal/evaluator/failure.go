@@ -8,32 +8,42 @@ import (
 )
 
 type FailureTriageInput struct {
-	MissionGoal                 string
-	PhaseName                   string
-	Provider                    string
-	RuntimeState                string
-	TaskState                   string
-	ErrorCode                   string
-	ProviderErrorCode           string
-	ErrorMessage                string
-	FailureSummary              string
-	SummaryMD                   string
-	NextAction                  string
-	Warnings                    []string
-	ChangedPaths                []string
-	ReportedOutputs             []string
-	OutputEvidence              []PhaseOutputEvidence
-	StderrExcerpt               string
-	DeterministicClassification string
-	RecoveryClass               string
+	MissionGoal                   string
+	PhaseName                     string
+	Provider                      string
+	Mode                          string
+	Requires                      []string
+	RuntimeState                  string
+	TaskState                     string
+	ErrorCode                     string
+	ProviderErrorCode             string
+	ErrorMessage                  string
+	FailureSummary                string
+	SummaryMD                     string
+	NextAction                    string
+	Warnings                      []string
+	ChangedPaths                  []string
+	ReportedOutputs               []string
+	OutputEvidence                []PhaseOutputEvidence
+	StderrExcerpt                 string
+	DeterministicClassification   string
+	RecoveryClass                 string
+	PermissionMode                string
+	EffectiveCapabilities         []string
+	EffectiveAllowedTools         []string
+	AllowedToolsSource            string
+	DeniedToolsInRun              []string
+	ConfigChangedSinceLastAttempt bool
+	ProviderErrorSummary          string
 }
 
 type FailureTriageResult struct {
-	FailureType       string  `json:"failure_type"`
-	Diagnosis         string  `json:"diagnosis"`
-	RecommendedAction string  `json:"recommended_action"`
-	RetryHint         string  `json:"retry_hint,omitempty"`
-	Confidence        float64 `json:"confidence"`
+	Response              string  `json:"response"`
+	FailureType           string  `json:"failure_type"`
+	Diagnosis             string  `json:"diagnosis"`
+	BlockedClassification string  `json:"blocked_classification,omitempty"`
+	RetryHint             string  `json:"retry_hint,omitempty"`
+	Confidence            float64 `json:"confidence"`
 }
 
 type FailureTriageCallResult struct {
@@ -56,6 +66,11 @@ func BuildFailureTriagePrompt(input FailureTriageInput) string {
 	if provider := strings.TrimSpace(input.Provider); provider != "" {
 		b.WriteString("Provider: ")
 		b.WriteString(provider)
+		b.WriteString("\n")
+	}
+	if mode := strings.TrimSpace(input.Mode); mode != "" {
+		b.WriteString("Mode: ")
+		b.WriteString(mode)
 		b.WriteString("\n")
 	}
 	if runtimeState := strings.TrimSpace(input.RuntimeState); runtimeState != "" {
@@ -97,6 +112,28 @@ func BuildFailureTriagePrompt(input FailureTriageInput) string {
 		b.WriteString("Failure summary: ")
 		b.WriteString(summary)
 		b.WriteString("\n")
+	}
+	appendList(&b, "Phase requires", input.Requires)
+	if permissionMode := strings.TrimSpace(input.PermissionMode); permissionMode != "" {
+		b.WriteString("Permission mode: ")
+		b.WriteString(permissionMode)
+		b.WriteString("\n")
+	}
+	appendList(&b, "Effective capabilities", input.EffectiveCapabilities)
+	appendList(&b, "Effective allowed tools", input.EffectiveAllowedTools)
+	if source := strings.TrimSpace(input.AllowedToolsSource); source != "" {
+		b.WriteString("Allowed tools source: ")
+		b.WriteString(source)
+		b.WriteString("\n")
+	}
+	appendList(&b, "Denied tools in run", input.DeniedToolsInRun)
+	if summary := strings.TrimSpace(input.ProviderErrorSummary); summary != "" {
+		b.WriteString("Provider error summary: ")
+		b.WriteString(summary)
+		b.WriteString("\n")
+	}
+	if input.ConfigChangedSinceLastAttempt {
+		b.WriteString("Config changed since last attempt: true\n")
 	}
 
 	if summary := strings.TrimSpace(input.SummaryMD); summary != "" {
@@ -154,10 +191,17 @@ func BuildFailureTriagePrompt(input FailureTriageInput) string {
 	b.WriteString(`- "recoverable"` + "\n")
 	b.WriteString(`- "platform"` + "\n")
 	b.WriteString(`- "ambiguous"` + "\n\n")
-	b.WriteString("Valid recommended_action values:\n")
+	b.WriteString("Valid response values:\n")
 	b.WriteString(`- "retry"` + "\n")
 	b.WriteString(`- "pause"` + "\n")
 	b.WriteString(`- "escalate"` + "\n\n")
+	b.WriteString("Valid blocked_classification values:\n")
+	b.WriteString(`- "settings"` + "\n")
+	b.WriteString(`- "policy"` + "\n")
+	b.WriteString(`- "environment"` + "\n")
+	b.WriteString(`- "external_dependency"` + "\n")
+	b.WriteString(`- "code_or_repo"` + "\n")
+	b.WriteString(`- "unknown"` + "\n\n")
 	b.WriteString("## Response Requirements\n")
 	b.WriteString("Return an orxtr structured result with:\n")
 	b.WriteString(`- task_state = "done"` + "\n")
@@ -166,7 +210,7 @@ func BuildFailureTriagePrompt(input FailureTriageInput) string {
 	b.WriteString("- warnings = []\n")
 	b.WriteString("- summary_md = a short human-readable summary of the failure triage in 1-3 sentences\n")
 	b.WriteString("Set evaluator_payload to serialized JSON with this shape:\n")
-	b.WriteString(`{"failure_type":"recoverable","diagnosis":"...","recommended_action":"pause","retry_hint":"...","confidence":0.0}`)
+	b.WriteString(`{"response":"pause","failure_type":"recoverable","diagnosis":"...","blocked_classification":"unknown","retry_hint":"...","confidence":0.0}`)
 	b.WriteString("\n")
 	b.WriteString("Do not put JSON in summary_md.\n")
 	b.WriteString("Do not wrap the JSON in markdown fences inside evaluator_payload.\n")
@@ -182,17 +226,23 @@ func ParseFailureTriageResult(raw string) (*FailureTriageResult, error) {
 	}
 	parsed.FailureType = strings.TrimSpace(parsed.FailureType)
 	parsed.Diagnosis = strings.TrimSpace(parsed.Diagnosis)
-	parsed.RecommendedAction = strings.TrimSpace(parsed.RecommendedAction)
+	parsed.Response = strings.TrimSpace(parsed.Response)
+	parsed.BlockedClassification = strings.TrimSpace(parsed.BlockedClassification)
 	parsed.RetryHint = strings.TrimSpace(parsed.RetryHint)
+	switch parsed.Response {
+	case "retry", "pause", "escalate":
+	default:
+		return nil, evaluatorResultError(fmt.Sprintf("failure triage response %q is invalid", parsed.Response), nil)
+	}
 	switch parsed.FailureType {
 	case "transient", "recoverable", "platform", "ambiguous":
 	default:
 		return nil, evaluatorResultError(fmt.Sprintf("failure triage failure_type %q is invalid", parsed.FailureType), nil)
 	}
-	switch parsed.RecommendedAction {
-	case "retry", "pause", "escalate":
+	switch parsed.BlockedClassification {
+	case "", "settings", "policy", "environment", "external_dependency", "code_or_repo", "unknown":
 	default:
-		return nil, evaluatorResultError(fmt.Sprintf("failure triage recommended_action %q is invalid", parsed.RecommendedAction), nil)
+		return nil, evaluatorResultError(fmt.Sprintf("failure triage blocked_classification %q is invalid", parsed.BlockedClassification), nil)
 	}
 	if parsed.Confidence < 0 || parsed.Confidence > 1 {
 		return nil, evaluatorResultError("failure triage confidence must be between 0 and 1", nil)

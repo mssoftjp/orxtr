@@ -50,6 +50,19 @@ type PreflightCapable interface {
 	Preflight(ctx context.Context) error
 }
 
+type PreflightSpec struct {
+	Mode                 string
+	EffectivePermissions map[string]any
+}
+
+type PreflightWithSpecCapable interface {
+	PreflightWithSpec(ctx context.Context, spec PreflightSpec) error
+}
+
+type PermissionResolutionCapable interface {
+	ResolvePermissions(mode string) schema.PermissionEvaluation
+}
+
 type Handle interface {
 	PIDs() (supervisorPID int, providerPID int)
 	Interrupt(grace time.Duration) error

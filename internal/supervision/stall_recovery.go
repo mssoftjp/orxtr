@@ -194,6 +194,9 @@ func ApplyStallDecision(ctx context.Context, store *storepkg.Store, observed *sc
 	if err := appendStallDecision(store, current, decision, deps); err != nil {
 		return nil, false, err
 	}
+	if err := persistStallRecoverySummary(ctx, store, current, decision, decision.Action != "wait"); err != nil {
+		return nil, false, err
+	}
 	if decision.Action == "wait" {
 		return current, true, nil
 	}

@@ -105,41 +105,45 @@ type missionExecutionReportSummary struct {
 }
 
 type missionExecutionReportPhase struct {
-	Index                int                          `json:"index"`
-	Name                 string                       `json:"name"`
-	Status               string                       `json:"status"`
-	RunID                string                       `json:"run_id,omitempty"`
-	Provider             string                       `json:"provider,omitempty"`
-	Mode                 string                       `json:"mode,omitempty"`
-	Model                string                       `json:"model,omitempty"`
-	Effort               string                       `json:"effort,omitempty"`
-	TaskState            string                       `json:"task_state,omitempty"`
-	Summary              string                       `json:"summary,omitempty"`
-	AttemptCount         int                          `json:"attempt_count,omitempty"`
-	AttemptCountKind     string                       `json:"attempt_count_kind,omitempty"`
-	StartedAt            string                       `json:"started_at,omitempty"`
-	EndedAt              string                       `json:"ended_at,omitempty"`
-	DurationMS           int                          `json:"duration_ms,omitempty"`
-	ErrorCode            string                       `json:"error_code,omitempty"`
-	ErrorMessage         string                       `json:"error_message,omitempty"`
-	ExitCode             *int                         `json:"exit_code,omitempty"`
-	TurnCount            int                          `json:"turn_count,omitempty"`
-	InputTokens          int                          `json:"input_tokens,omitempty"`
-	OutputTokens         int                          `json:"output_tokens,omitempty"`
-	TotalTokens          int                          `json:"total_tokens,omitempty"`
-	TokenUsageReliable   bool                         `json:"token_usage_reliable,omitempty"`
-	TokenBudgetTotal     int                          `json:"token_budget_total,omitempty"`
-	TokenBudgetRemaining int                          `json:"token_budget_remaining,omitempty"`
-	TokenBudgetStatus    string                       `json:"token_budget_status,omitempty"`
-	TokenBudgetReason    string                       `json:"token_budget_reason,omitempty"`
-	VerificationSummary  string                       `json:"verification_summary,omitempty"`
-	VerificationStatus   string                       `json:"verification_status,omitempty"`
-	VerificationReason   string                       `json:"verification_reason,omitempty"`
-	VerificationResults  []VerificationGateResult     `json:"verification_results,omitempty"`
-	ProviderVerdicts     []PhaseArtifactVerdictStatus `json:"provider_verdicts,omitempty"`
-	RoutingOutcome       *PhaseRoutingOutcome         `json:"routing_outcome,omitempty"`
-	Artifacts            []missionArtifactRef         `json:"artifacts,omitempty"`
-	ChangedPaths         []string                     `json:"changed_paths,omitempty"`
+	Index                int                               `json:"index"`
+	Name                 string                            `json:"name"`
+	Status               string                            `json:"status"`
+	RunID                string                            `json:"run_id,omitempty"`
+	Provider             string                            `json:"provider,omitempty"`
+	Mode                 string                            `json:"mode,omitempty"`
+	Model                string                            `json:"model,omitempty"`
+	Effort               string                            `json:"effort,omitempty"`
+	TaskState            string                            `json:"task_state,omitempty"`
+	Summary              string                            `json:"summary,omitempty"`
+	FailureSummary       string                            `json:"failure_summary,omitempty"`
+	FailureTriage        *schema.FailureTriageSummary      `json:"failure_triage,omitempty"`
+	StallRecovery        *schema.StallRecoverySummary      `json:"stall_recovery,omitempty"`
+	InlineIntervention   *schema.InlineInterventionSummary `json:"inline_intervention,omitempty"`
+	AttemptCount         int                               `json:"attempt_count,omitempty"`
+	AttemptCountKind     string                            `json:"attempt_count_kind,omitempty"`
+	StartedAt            string                            `json:"started_at,omitempty"`
+	EndedAt              string                            `json:"ended_at,omitempty"`
+	DurationMS           int                               `json:"duration_ms,omitempty"`
+	ErrorCode            string                            `json:"error_code,omitempty"`
+	ErrorMessage         string                            `json:"error_message,omitempty"`
+	ExitCode             *int                              `json:"exit_code,omitempty"`
+	TurnCount            int                               `json:"turn_count,omitempty"`
+	InputTokens          int                               `json:"input_tokens,omitempty"`
+	OutputTokens         int                               `json:"output_tokens,omitempty"`
+	TotalTokens          int                               `json:"total_tokens,omitempty"`
+	TokenUsageReliable   bool                              `json:"token_usage_reliable,omitempty"`
+	TokenBudgetTotal     int                               `json:"token_budget_total,omitempty"`
+	TokenBudgetRemaining int                               `json:"token_budget_remaining,omitempty"`
+	TokenBudgetStatus    string                            `json:"token_budget_status,omitempty"`
+	TokenBudgetReason    string                            `json:"token_budget_reason,omitempty"`
+	VerificationSummary  string                            `json:"verification_summary,omitempty"`
+	VerificationStatus   string                            `json:"verification_status,omitempty"`
+	VerificationReason   string                            `json:"verification_reason,omitempty"`
+	VerificationResults  []VerificationGateResult          `json:"verification_results,omitempty"`
+	ProviderVerdicts     []PhaseArtifactVerdictStatus      `json:"provider_verdicts,omitempty"`
+	RoutingOutcome       *PhaseRoutingOutcome              `json:"routing_outcome,omitempty"`
+	Artifacts            []missionArtifactRef              `json:"artifacts,omitempty"`
+	ChangedPaths         []string                          `json:"changed_paths,omitempty"`
 }
 
 type missionExecutionReportRouting struct {
@@ -422,6 +426,11 @@ func buildMissionExecutionReportPhases(ctx context.Context, store *Store, missio
 			Mode:                 strings.TrimSpace(phaseDef.Mode),
 			Model:                strings.TrimSpace(execution.PickString(phaseDef.Model, ProviderModel(cfg, providerName))),
 			Effort:               strings.TrimSpace(execution.PickString(phaseDef.Effort, ProviderEffort(cfg, providerName))),
+			TaskState:            "",
+			FailureSummary:       "",
+			FailureTriage:        phase.FailureTriage,
+			StallRecovery:        phase.StallRecovery,
+			InlineIntervention:   phase.InlineIntervention,
 			AttemptCount:         missionPhaseAttemptCount(missionRun, phase, i),
 			AttemptCountKind:     missionReportAttemptCountKind,
 			StartedAt:            phase.StartedAt,
@@ -446,6 +455,10 @@ func buildMissionExecutionReportPhases(ctx context.Context, store *Store, missio
 			ProviderVerdicts:     append([]PhaseArtifactVerdictStatus(nil), phase.ProviderVerdicts...),
 			RoutingOutcome:       phase.RoutingOutcome,
 			ChangedPaths:         append([]string(nil), phase.ChangedPaths...),
+		}
+		if phase.HasDiagnosticSummary() {
+			item.TaskState = strings.TrimSpace(phase.TaskState)
+			item.FailureSummary = strings.TrimSpace(phase.FailureSummary)
 		}
 		for _, artifact := range artifacts {
 			if artifact.RunID == phase.RunID || (artifact.PhaseName != "" && artifact.PhaseName == item.Name) {

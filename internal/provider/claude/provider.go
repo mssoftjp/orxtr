@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	errs "github.com/mssoftjp/orxtr/internal/errs"
+	"github.com/mssoftjp/orxtr/internal/permx"
 	providerapi "github.com/mssoftjp/orxtr/internal/providerapi"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
 )
@@ -119,10 +120,15 @@ func (p *Provider) BuildArgs(spec providerapi.RunSpec, sessionID string) ([]stri
 }
 
 func (p *Provider) ModeArgs(mode string) []string {
+	eval := p.ResolvePermissions(mode)
 	if mode == schema.ModeMutate {
-		return claudeModeArgs(p.cfg.Providers.Claude.PermissionMutate, p.cfg.Providers.Claude.AllowedToolsMutate, false)
+		return claudeModeArgs(eval.PermissionMode, eval.EffectiveAllowedTools, false)
 	}
-	return claudeModeArgs(p.cfg.Providers.Claude.PermissionInspect, p.cfg.Providers.Claude.AllowedToolsInspect, true)
+	return claudeModeArgs(eval.PermissionMode, eval.EffectiveAllowedTools, true)
+}
+
+func (p *Provider) ResolvePermissions(mode string) schema.PermissionEvaluation {
+	return permx.ClaudePermissionEvaluation(p.cfg, mode)
 }
 
 func claudeModeArgs(permissionMode string, allowedTools []string, alwaysRestrict bool) []string {

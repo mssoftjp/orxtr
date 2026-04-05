@@ -1336,6 +1336,23 @@ func missionRunPhaseEvaluatorSummary(ctx context.Context, store *Store, phase Ph
 		summary.Resolution = &resolution
 		summary.ConfiguredSummary = resolution.Summary
 	}
+	if phase.HasDiagnosticSummary() {
+		summary.Summary = summarizePhaseDiagnosticSummary(phase)
+		if phase.FailureTriage != nil {
+			summary.LatestType = "failure_triage_assessment"
+			summary.LatestResponse = strings.TrimSpace(phase.FailureTriage.Response)
+			summary.LatestConfidence = phase.FailureTriage.Confidence
+			summary.FailureTriages = 1
+		} else if phase.StallRecovery != nil {
+			summary.LatestType = "stall_recovery_assessment"
+			summary.LatestResponse = strings.TrimSpace(phase.StallRecovery.Response)
+			summary.LatestConfidence = phase.StallRecovery.Confidence
+		} else if phase.InlineIntervention != nil {
+			summary.LatestType = "inline_intervention"
+			summary.LatestResponse = strings.TrimSpace(phase.InlineIntervention.ActionTaken)
+		}
+		return summary
+	}
 	if store == nil || strings.TrimSpace(phase.RunID) == "" {
 		return summary
 	}
@@ -1465,6 +1482,23 @@ func summarizeFailureTriageEvaluator(decision SupervisoryDecision) string {
 		parts = append(parts, "fallback")
 	}
 	return strings.Join(parts, ", ")
+}
+
+func summarizePhaseDiagnosticSummary(phase PhaseStatus) string {
+	parts := make([]string, 0, 3)
+	if phase.FailureTriage != nil {
+		parts = append(parts, "failure triage: "+strings.TrimSpace(phase.FailureTriage.Response))
+	}
+	if phase.StallRecovery != nil {
+		parts = append(parts, "stall recovery: "+strings.TrimSpace(phase.StallRecovery.Response))
+	}
+	if phase.InlineIntervention != nil {
+		parts = append(parts, "inline intervention: "+strings.TrimSpace(phase.InlineIntervention.ActionTaken))
+	}
+	if len(parts) == 0 && strings.TrimSpace(phase.FailureSummary) != "" {
+		return strings.TrimSpace(phase.FailureSummary)
+	}
+	return strings.Join(parts, "; ")
 }
 
 func summarizePhaseCompletionEvaluator(decision SupervisoryDecision, proceed *bool, routing *SupervisoryDecision) string {
