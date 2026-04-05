@@ -1643,18 +1643,6 @@ func shortCommitID(commit string) string {
 	return commit[:12]
 }
 
-func providerAuthRecoveryHint(message string) string {
-	lower := strings.ToLower(strings.TrimSpace(message))
-	switch {
-	case strings.Contains(lower, "codex"):
-		return "Re-login with `codex auth`, then retry. Run `orxtr doctor --deep` to verify execution health before rerunning."
-	case strings.Contains(lower, "claude"):
-		return "Re-login with `claude login`, then retry. Run `orxtr doctor --deep` to verify execution health before rerunning."
-	default:
-		return ""
-	}
-}
-
 func (a *App) renderMissionRuns(items []missionRunListItem, jsonOut bool) {
 	if jsonOut {
 		_ = json.NewEncoder(a.stdout).Encode(items)

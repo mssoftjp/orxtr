@@ -590,14 +590,6 @@ func missionGitPromotionPolicy(workspaceRoot, missionPath string) pathpolicy.Pol
 	}
 }
 
-func missionGitPathExcluded(policy pathpolicy.Policy, path string) bool {
-	path = filepath.ToSlash(strings.TrimSpace(path))
-	if path == "" {
-		return false
-	}
-	return !policy.IncludeInMissionPromotion(path)
-}
-
 func missionGitPathExcludedInWorkspace(workspaceRoot string, policy pathpolicy.Policy, relPath string) bool {
 	relPath = filepath.ToSlash(strings.TrimSpace(relPath))
 	_ = workspaceRoot

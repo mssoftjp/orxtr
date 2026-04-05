@@ -862,10 +862,9 @@ func truncateScreenLine(text string, width int) string {
 	if screenDisplayWidth(text) <= width {
 		return text
 	}
-	runes := []rune(text)
 	var b strings.Builder
 	current := 0
-	for _, r := range runes {
+	for _, r := range text {
 		rw := screenRuneWidth(r)
 		if current+rw+3 > width {
 			break

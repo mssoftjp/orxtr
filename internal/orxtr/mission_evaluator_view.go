@@ -54,11 +54,6 @@ func missionEvaluatorViewForStoredPhase(phase PhaseStatus) *missionEvaluatorView
 	return &view
 }
 
-func missionEvaluatorViewForResolution(resolution configx.MissionEvaluatorResolution, phaseCount int) missionEvaluatorView {
-	snapshot := configx.SnapshotMissionEvaluatorResolution(resolution, phaseCount)
-	return missionEvaluatorViewFromSnapshot(&snapshot)
-}
-
 func missionEvaluatorViewFromSnapshot(snapshot *schema.EvaluatorResolutionSnapshot) missionEvaluatorView {
 	if snapshot == nil {
 		return missionEvaluatorView{}

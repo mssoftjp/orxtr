@@ -101,23 +101,6 @@ func providerCatalogEfforts(providerName, modelValue string) []string {
 	return providerDefaultEfforts(providerName)
 }
 
-func effortDescription(value string) string {
-	switch strings.TrimSpace(value) {
-	case "low":
-		return "Lower latency, lighter reasoning"
-	case "medium":
-		return "Balanced reasoning depth"
-	case "high":
-		return "Deeper reasoning"
-	case "xhigh":
-		return "Maximum Codex reasoning depth"
-	case "max":
-		return "Maximum Claude reasoning depth"
-	default:
-		return ""
-	}
-}
-
 func providerModelOptions(providerName string, includeSkip bool) []interactiveOption {
 	options := []interactiveOption{
 		{Label: "Provider default", Value: providerSettingUseDefault},

@@ -1117,7 +1117,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.DefaultProvider = value
 				}
-				stage = 1
 				if strings.TrimSpace(opts.DefaultRuleSet) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{Label: configPromptLabel("default_rule_set"), Options: configDefaultRuleSetOptions(), AllowBack: true})
 					if err != nil || !ok {
@@ -1144,7 +1143,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.DefaultRuleSet = value
 				}
-				stage = 2
 				if strings.TrimSpace(opts.ContextMode) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{Label: configPromptLabel("context_mode"), Options: configContextModeOptions(), AllowBack: true})
 					if err != nil || !ok {
@@ -1157,7 +1155,6 @@ func (a *App) completeConfigEditInteractive(session interactiveSession, scope, p
 					}
 					opts.ContextMode = value
 				}
-				stage = 3
 				if strings.TrimSpace(opts.AllowNativeProjectInstructions) == "" {
 					value, ok, err := selectPrompt(interactiveSelectPromptView{
 						Label:     configPromptLabelWithDefault("allow_native_project_instructions", "default: warn"),

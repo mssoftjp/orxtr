@@ -77,30 +77,6 @@ func withIsolatedWorkspace(t *testing.T) string {
 	return workspaceRoot
 }
 
-func writeRunSpecFixture(t *testing.T, root, prefix string) RunSpec {
-	t.Helper()
-	if err := os.MkdirAll(root, 0o700); err != nil {
-		t.Fatalf("MkdirAll(%s): %v", root, err)
-	}
-	spec := RunSpec{
-		RunID:              prefix + "_run",
-		WorkspaceRoot:      root,
-		InvocationCWD:      root,
-		CompiledPromptPath: filepath.Join(root, prefix+".prompt.md"),
-		SchemaPath:         filepath.Join(root, prefix+".schema.json"),
-		ResultPath:         filepath.Join(root, prefix+".result.json"),
-		RawEventsPath:      filepath.Join(root, prefix+".stdout.jsonl"),
-		StderrPath:         filepath.Join(root, prefix+".stderr.log"),
-		Mode:               ModeInspect,
-	}
-	if err := os.WriteFile(spec.CompiledPromptPath, []byte("test prompt\n"), 0o600); err != nil {
-		t.Fatalf("WriteFile(prompt): %v", err)
-	}
-	if err := os.WriteFile(spec.SchemaPath, []byte(`{"type":"object"}`), 0o600); err != nil {
-		t.Fatalf("WriteFile(schema): %v", err)
-	}
-	return spec
-}
 
 func currentWorkspaceForLookupForTest() (WorkspaceInfo, error) {
 	return workspacepkg.CurrentForLookupWith(osGetwd, ResolveWorkspace, ResolveInitWorkspace)

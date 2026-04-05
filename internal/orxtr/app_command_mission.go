@@ -505,7 +505,7 @@ func (a *App) runMissionValidate(ctx context.Context, args []string) int {
 	}
 
 	workspaceRoot := ""
-	workspace := WorkspaceInfo{}
+	var workspace WorkspaceInfo
 	providers := []string(nil)
 	phaseBudgets := []missionValidationPhaseBudget(nil)
 	cfg := Config{}

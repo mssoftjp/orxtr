@@ -51,16 +51,6 @@ type screenSelectInputResult struct {
 	err error
 }
 
-type screenTextInputResult struct {
-	key screenTextKey
-	err error
-}
-
-type screenConfirmInputResult struct {
-	key screenConfirmKey
-	err error
-}
-
 type screenPageInputResult struct {
 	key screenPageKey
 	err error
@@ -690,86 +680,6 @@ func duplicateInteractiveInputFile(inputFile *os.File) (*os.File, error) {
 	return os.NewFile(uintptr(fd), inputFile.Name()), nil
 }
 
-func startScreenSelectInputReader(reader *bufio.Reader, done <-chan struct{}) <-chan screenSelectInputResult {
-	ch := make(chan screenSelectInputResult, 1)
-	input := newBufferedInteractiveInputReader(reader)
-	go func() {
-		defer close(ch)
-		for {
-			key, err := readScreenSelectInput(input)
-			select {
-			case ch <- screenSelectInputResult{key: key, err: err}:
-			case <-done:
-				return
-			}
-			if err != nil {
-				return
-			}
-		}
-	}()
-	return ch
-}
-
-func startScreenTextInputReader(reader *bufio.Reader, done <-chan struct{}) <-chan screenTextInputResult {
-	ch := make(chan screenTextInputResult, 1)
-	input := newBufferedInteractiveInputReader(reader)
-	go func() {
-		defer close(ch)
-		for {
-			key, err := readScreenTextKey(input)
-			select {
-			case ch <- screenTextInputResult{key: key, err: err}:
-			case <-done:
-				return
-			}
-			if err != nil {
-				return
-			}
-		}
-	}()
-	return ch
-}
-
-func startScreenConfirmInputReader(reader *bufio.Reader, done <-chan struct{}) <-chan screenConfirmInputResult {
-	ch := make(chan screenConfirmInputResult, 1)
-	input := newBufferedInteractiveInputReader(reader)
-	go func() {
-		defer close(ch)
-		for {
-			key, err := readScreenConfirmKey(input)
-			select {
-			case ch <- screenConfirmInputResult{key: key, err: err}:
-			case <-done:
-				return
-			}
-			if err != nil {
-				return
-			}
-		}
-	}()
-	return ch
-}
-
-func startScreenPageInputReader(reader *bufio.Reader, done <-chan struct{}) <-chan screenPageInputResult {
-	ch := make(chan screenPageInputResult, 1)
-	input := newBufferedInteractiveInputReader(reader)
-	go func() {
-		defer close(ch)
-		for {
-			key, err := readScreenPageKey(input)
-			select {
-			case ch <- screenPageInputResult{key: key, err: err}:
-			case <-done:
-				return
-			}
-			if err != nil {
-				return
-			}
-		}
-	}()
-	return ch
-}
-
 func nextScreenSelectInput(inputs <-chan screenSelectInputResult, resize <-chan struct{}) (screenSelectInput, bool, error) {
 	for {
 		select {
@@ -778,34 +688,6 @@ func nextScreenSelectInput(inputs <-chan screenSelectInputResult, resize <-chan 
 		case result, ok := <-inputs:
 			if !ok {
 				return screenSelectInput{}, false, io.EOF
-			}
-			return result.key, true, result.err
-		}
-	}
-}
-
-func nextScreenTextInput(inputs <-chan screenTextInputResult, resize <-chan struct{}) (screenTextKey, bool, error) {
-	for {
-		select {
-		case <-resize:
-			return screenTextKey{}, false, nil
-		case result, ok := <-inputs:
-			if !ok {
-				return screenTextKey{}, false, io.EOF
-			}
-			return result.key, true, result.err
-		}
-	}
-}
-
-func nextScreenConfirmInput(inputs <-chan screenConfirmInputResult, resize <-chan struct{}) (screenConfirmKey, bool, error) {
-	for {
-		select {
-		case <-resize:
-			return screenConfirmKeyUnknown, false, nil
-		case result, ok := <-inputs:
-			if !ok {
-				return screenConfirmKeyUnknown, false, io.EOF
 			}
 			return result.key, true, result.err
 		}
@@ -1226,9 +1108,7 @@ func (s *screenInteractiveSession) renderSelect(view interactiveSelectPromptView
 	page := append([]string{}, titleLines...)
 	page = append(page, summarySection...)
 	page = append(page, bodyHeader...)
-	for _, line := range optionLines[offset:end] {
-		page = append(page, line)
-	}
+	page = append(page, optionLines[offset:end]...)
 	if len(optionLines) == 0 {
 		page = append(page, "  No matching options.")
 	}

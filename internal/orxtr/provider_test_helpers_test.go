@@ -30,6 +30,3 @@ func interruptProcessGroup(cmd *exec.Cmd, done <-chan struct{}, grace time.Durat
 	return providerapi.InterruptProcessGroup(cmd, done, grace)
 }
 
-func waitProviderProcess(cmd *exec.Cmd) ExitStatus {
-	return providerapi.WaitProviderProcess(cmd, func(c *exec.Cmd) error { return execCmdWait(c) })
-}

@@ -2,6 +2,7 @@ package orxtr
 
 import (
 	"bytes"
+	"context"
 	"strings"
 	"testing"
 )
@@ -169,7 +170,7 @@ func TestCompletionHelpExitsZero(t *testing.T) {
 func TestCompletionFromMainDispatch(t *testing.T) {
 	var stdout bytes.Buffer
 	app := NewApp(&stdout, &bytes.Buffer{})
-	code := app.Run(nil, []string{"completion", "zsh"})
+	code := app.Run(context.TODO(), []string{"completion", "zsh"})
 	if code != 0 {
 		t.Fatalf("Run(completion zsh) code = %d, want 0", code)
 	}

@@ -102,10 +102,7 @@ func missionDetachedMissionStarted(missionRun *MissionRun) bool {
 		return false
 	}
 	if missionRun.PendingAction != "" {
-		if missionRun.SupervisorPID > 0 {
-			return true
-		}
-		return false
+		return missionRun.SupervisorPID > 0
 	}
 	if missionRun.SupervisorPID > 0 {
 		return true

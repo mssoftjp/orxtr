@@ -107,11 +107,9 @@ func TestFilesystemAndWorkspaceLookupBranches(t *testing.T) {
 		if err := os.MkdirAll(nested, 0o700); err != nil {
 			t.Fatalf("MkdirAll(nested): %v", err)
 		}
-		resolvedWorkspaceRoot, err := RealPath(workspaceRoot)
-		if err != nil {
+		if _, err := RealPath(workspaceRoot); err != nil {
 			t.Fatalf("RealPath(workspaceRoot): %v", err)
 		}
-		workspaceRoot = resolvedWorkspaceRoot
 		if err := os.Chdir(nested); err != nil {
 			t.Fatalf("Chdir(nested): %v", err)
 		}

@@ -44,16 +44,3 @@ func loadMissionForRunConfig(run *RunRecord) (*Mission, error) {
 	return nil, nil
 }
 
-func loadMissionForMissionRunConfig(missionRun *MissionRun) (*Mission, error) {
-	if missionRun == nil || strings.TrimSpace(missionRun.MissionPath) == "" {
-		return nil, nil
-	}
-	store, err := openStore()
-	if err == nil {
-		defer store.Close()
-		if snapshot, readErr := loadMissionSnapshotForMissionRun(store, missionRun); readErr == nil && snapshot != nil {
-			return snapshot, nil
-		}
-	}
-	return nil, nil
-}
