@@ -349,7 +349,7 @@ enabled = false
 		if cfg.Evaluator.PostRun.Enabled {
 			t.Fatalf("cfg.Evaluator.PostRun.Enabled = true, want false")
 		}
-		if cfg.Evaluator.PhaseCompletion.Enabled || !cfg.Evaluator.GateTriage.Enabled {
+		if !cfg.Evaluator.PhaseCompletion.Enabled || !cfg.Evaluator.GateTriage.Enabled {
 			t.Fatalf("cfg.Evaluator toggles = %#v", cfg.Evaluator)
 		}
 	})

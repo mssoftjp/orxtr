@@ -139,8 +139,8 @@ func Default() schema.Config {
 		ContextMode:                    "auto",
 		AllowNativeProjectInstructions: "warn",
 		MissionDefaults:                schema.MissionDefaults{},
-		StallTimeoutSeconds:            90,
-		StallRecoveryGraceSeconds:      30,
+		StallTimeoutSeconds:            300,
+		StallRecoveryGraceSeconds:      60,
 		RunTimeoutSeconds:              0,
 		HeartbeatIntervalSeconds:       1,
 		RetentionDays:                  30,
@@ -187,12 +187,12 @@ func Default() schema.Config {
 			Provider:       schema.ProviderCodex,
 			Model:          "",
 			Effort:         "high",
-			TimeoutSeconds: 15,
+			TimeoutSeconds: 300,
 			PostRun: schema.EvaluatorToggle{
 				Enabled: true,
 			},
 			PhaseCompletion: schema.EvaluatorToggle{
-				Enabled: false,
+				Enabled: true,
 			},
 			GateTriage: schema.EvaluatorToggle{
 				Enabled: true,
@@ -694,15 +694,15 @@ func RenderDefaultWorkspaceConfig() []byte {
 default_rule_set = "base"
 context_mode = "auto"
 allow_native_project_instructions = "warn"
-stall_timeout_seconds = 90
-stall_recovery_grace_seconds = 30
+stall_timeout_seconds = 300
+stall_recovery_grace_seconds = 60
 run_timeout_seconds = 0
 heartbeat_interval_seconds = 1
 retention_days = 30
 
 [mission_defaults]
 max_auto_continue = 3
-# token_budget_total = 120000
+# token_budget_total = 30000000
 
 [execution_policy]
 allow_outside_git = false
@@ -743,13 +743,13 @@ enabled = true
 provider = "codex"
 model = ""
 effort = "high"
-timeout_seconds = 15
+timeout_seconds = 300
 
 [evaluator.post_run]
 enabled = true
 
 [evaluator.phase_completion]
-enabled = false
+enabled = true
 
 [evaluator.gate_triage]
 enabled = true

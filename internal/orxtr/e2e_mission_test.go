@@ -150,13 +150,13 @@ Return a short implementation note as the implementation.md artifact.
 	if !validateReport.PhaseBudgets[0].Evaluator.Enabled || validateReport.PhaseBudgets[0].Evaluator.EnabledSource != "mission_default" || validateReport.PhaseBudgets[0].Evaluator.Provider != ProviderClaude || validateReport.PhaseBudgets[0].Evaluator.ProviderSource != "phase_provider" {
 		t.Fatalf("validate phase 0 evaluator = %+v", validateReport.PhaseBudgets[0].Evaluator)
 	}
-	if validateReport.PhaseBudgets[0].Evaluator.PhaseCompletionEnabled {
+	if !validateReport.PhaseBudgets[0].Evaluator.PhaseCompletionEnabled {
 		t.Fatalf("validate phase 0 phase completion = %+v", validateReport.PhaseBudgets[0].Evaluator)
 	}
 	if !validateReport.PhaseBudgets[1].Evaluator.Enabled || validateReport.PhaseBudgets[1].Evaluator.Provider != ProviderCodex || validateReport.PhaseBudgets[1].Evaluator.ProviderSource != "phase_provider" {
 		t.Fatalf("validate phase 1 evaluator = %+v", validateReport.PhaseBudgets[1].Evaluator)
 	}
-	if validateReport.PhaseBudgets[1].Evaluator.PhaseCompletionEnabled {
+	if !validateReport.PhaseBudgets[1].Evaluator.PhaseCompletionEnabled {
 		t.Fatalf("validate phase 1 phase completion = %+v", validateReport.PhaseBudgets[1].Evaluator)
 	}
 
@@ -202,13 +202,13 @@ Return a short implementation note as the implementation.md artifact.
 	if status.PhaseEvaluators[0].Resolution == nil || status.PhaseEvaluators[0].Resolution.EnabledSource != "mission_default" || status.PhaseEvaluators[0].Resolution.Provider != ProviderClaude || status.PhaseEvaluators[0].Resolution.ProviderSource != "run_provider" {
 		t.Fatalf("status phase 0 evaluator = %+v", status.PhaseEvaluators[0])
 	}
-	if status.PhaseEvaluators[0].Resolution.PhaseCompletionEnabled {
+	if !status.PhaseEvaluators[0].Resolution.PhaseCompletionEnabled {
 		t.Fatalf("status phase 0 phase completion = %+v", status.PhaseEvaluators[0].Resolution)
 	}
 	if status.PhaseEvaluators[1].Resolution == nil || status.PhaseEvaluators[1].Resolution.Provider != ProviderCodex || status.PhaseEvaluators[1].Resolution.ProviderSource != "run_provider" {
 		t.Fatalf("status phase 1 evaluator = %+v", status.PhaseEvaluators[1])
 	}
-	if status.PhaseEvaluators[1].Resolution.PhaseCompletionEnabled {
+	if !status.PhaseEvaluators[1].Resolution.PhaseCompletionEnabled {
 		t.Fatalf("status phase 1 phase completion = %+v", status.PhaseEvaluators[1].Resolution)
 	}
 

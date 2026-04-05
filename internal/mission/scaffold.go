@@ -68,6 +68,7 @@ Inspect the relevant code and write a concise implementation plan for this missi
 mode = "inspect"
 max_auto_continue = 3
 outputs = ["plan.md"]
+on_insufficient = "accept_with_warning"
 
 [[phases]]
 name = "implement"
@@ -188,6 +189,7 @@ Inspect the relevant code and write a concise implementation plan for this test 
 mode = "inspect"
 max_auto_continue = 3
 outputs = ["plan.md"]
+on_insufficient = "accept_with_warning"
 
 [[phases]]
 name = "implement"

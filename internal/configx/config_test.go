@@ -22,8 +22,8 @@ func TestDefaultAndRender(t *testing.T) {
 	if cfg.RunTimeoutSeconds != 0 {
 		t.Fatalf("Default().RunTimeoutSeconds = %d, want 0", cfg.RunTimeoutSeconds)
 	}
-	if cfg.StallRecoveryGraceSeconds != 30 {
-		t.Fatalf("Default().StallRecoveryGraceSeconds = %d, want 30", cfg.StallRecoveryGraceSeconds)
+	if cfg.StallRecoveryGraceSeconds != 60 {
+		t.Fatalf("Default().StallRecoveryGraceSeconds = %d, want 60", cfg.StallRecoveryGraceSeconds)
 	}
 	if cfg.Evaluator.EnabledExplicit {
 		t.Fatalf("Default().Evaluator.EnabledExplicit = true, want false")
@@ -584,8 +584,8 @@ func TestResolveMissionEvaluator(t *testing.T) {
 		if resolution.ProviderSource != EvaluatorResolutionSourcePhaseProvider {
 			t.Fatalf("ProviderSource = %q", resolution.ProviderSource)
 		}
-		if resolution.Config.PhaseCompletion.Enabled {
-			t.Fatalf("resolution.Config.PhaseCompletion.Enabled = true, want false")
+		if !resolution.Config.PhaseCompletion.Enabled {
+			t.Fatalf("resolution.Config.PhaseCompletion.Enabled = false, want true")
 		}
 		if resolution.PostRunSource != EvaluatorResolutionSourceMissionDefault || resolution.PhaseCompletionSource != EvaluatorResolutionSourceMissionDefault || resolution.GateTriageSource != EvaluatorResolutionSourceMissionDefault || resolution.FailureTriageSource != EvaluatorResolutionSourceMissionDefault {
 			t.Fatalf("toggle sources = %#v", resolution)
@@ -611,8 +611,8 @@ func TestResolveMissionEvaluator(t *testing.T) {
 		if resolution.PostRunSource != EvaluatorResolutionSourceMissionOverride {
 			t.Fatalf("PostRunSource = %q", resolution.PostRunSource)
 		}
-		if resolution.Config.PhaseCompletion.Enabled {
-			t.Fatal("resolution.Config.PhaseCompletion.Enabled = true, want false")
+		if !resolution.Config.PhaseCompletion.Enabled {
+			t.Fatal("resolution.Config.PhaseCompletion.Enabled = false, want true")
 		}
 		if resolution.PhaseCompletionSource != EvaluatorResolutionSourceMissionDefault || resolution.GateTriageSource != EvaluatorResolutionSourceMissionDefault || resolution.FailureTriageSource != EvaluatorResolutionSourceMissionDefault {
 			t.Fatalf("resolution = %#v", resolution)

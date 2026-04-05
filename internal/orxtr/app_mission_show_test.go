@@ -1080,7 +1080,7 @@ provider = "claude"
 	if shown.Phases[0].Evaluator.Provider != schema.ProviderClaude || shown.Phases[0].Evaluator.ProviderSource != "config" || shown.Phases[0].Evaluator.EnabledSource != "config" {
 		t.Fatalf("shown.Phases[0].Evaluator = %+v", shown.Phases[0].Evaluator)
 	}
-	if shown.Phases[0].Evaluator.PhaseCompletionEnabled || shown.Phases[0].Evaluator.PhaseCompletionInactiveReason != "" {
+	if shown.Phases[0].Evaluator.PhaseCompletionEnabled || shown.Phases[0].Evaluator.PhaseCompletionInactiveReason != "single_phase_mission" {
 		t.Fatalf("shown.Phases[0].Evaluator = %+v", shown.Phases[0].Evaluator)
 	}
 	if !shown.Phases[0].Evaluator.ConflictTriageEnabled || shown.Phases[0].Evaluator.ConflictTriageSource != "config" {
@@ -1092,7 +1092,7 @@ provider = "claude"
 	if code := app.Run(context.Background(), []string{"mission", "show", started.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission show stored evaluator) code = %d, stderr=%q", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Evaluator: Enabled via Claude (explicit config; Post-run check: on · Phase completion check: off · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)") {
+	if !strings.Contains(stdout.String(), "Evaluator: Enabled via Claude (explicit config; Post-run check: on · Phase completion check: off [single-phase mission] · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)") {
 		t.Fatalf("mission show stored evaluator output = %q", stdout.String())
 	}
 }

@@ -1845,7 +1845,7 @@ mode = "inspect"
 	if evaluator.PostRunEnabled || evaluator.PostRunSource != "mission_override" {
 		t.Fatalf("evaluator = %+v", evaluator)
 	}
-	if evaluator.PhaseCompletionEnabled || evaluator.PhaseCompletionInactiveReason != "" || !evaluator.GateTriageEnabled {
+	if evaluator.PhaseCompletionEnabled || evaluator.PhaseCompletionInactiveReason != "single_phase_mission" || !evaluator.GateTriageEnabled {
 		t.Fatalf("evaluator = %+v", evaluator)
 	}
 	if !evaluator.ConflictTriageEnabled || evaluator.ConflictTriageSource != "mission_default" {
@@ -1857,7 +1857,7 @@ mode = "inspect"
 	if code := app.Run(context.Background(), []string{"mission", "validate", missionPath}); code != 0 {
 		t.Fatalf("Run(mission validate evaluator resolution) code = %d, stderr=%q", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Evaluator: Enabled via Claude (implicit mission default; provider from explicit mission override; Post-run check: off [explicit mission override] · Phase completion check: off · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)") {
+	if !strings.Contains(stdout.String(), "Evaluator: Enabled via Claude (implicit mission default; provider from explicit mission override; Post-run check: off [explicit mission override] · Phase completion check: off [single-phase mission] · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)") {
 		t.Fatalf("mission validate evaluator resolution output = %q", stdout.String())
 	}
 }
@@ -1906,7 +1906,7 @@ provider = "claude"
 	if evaluator.Provider != ProviderClaude || evaluator.ProviderSource != "config" || evaluator.EnabledSource != "config" {
 		t.Fatalf("evaluator = %+v", evaluator)
 	}
-	if evaluator.PhaseCompletionEnabled || evaluator.PhaseCompletionInactiveReason != "" {
+	if evaluator.PhaseCompletionEnabled || evaluator.PhaseCompletionInactiveReason != "single_phase_mission" {
 		t.Fatalf("evaluator = %+v", evaluator)
 	}
 
@@ -1915,7 +1915,7 @@ provider = "claude"
 	if code := app.Run(context.Background(), []string{"mission", "validate", missionPath}); code != 0 {
 		t.Fatalf("Run(mission validate single phase) code = %d, stderr=%q", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Phase completion check: off") {
+	if !strings.Contains(stdout.String(), "Phase completion check: off [single-phase mission]") {
 		t.Fatalf("mission validate single-phase output = %q", stdout.String())
 	}
 }
@@ -3599,7 +3599,7 @@ mode = "inspect"
 		t.Fatalf("Run(mission status evaluator summary) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
-		`Evaluator config: Enabled via Codex (implicit mission default; provider follows run provider; Post-run check: on · Phase completion check: off · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)`,
+		`Evaluator config: Enabled via Codex (implicit mission default; provider follows run provider; all checks active)`,
 		`Evaluator: phase completion assessed (confidence: 0.88, proceed: yes)`,
 		`Evaluator: 1 post-run assessment, 1 auto-answered question`,
 	} {
@@ -3623,7 +3623,7 @@ mode = "inspect"
 	if len(payload.PhaseEvaluators) != 2 {
 		t.Fatalf("len(payload.PhaseEvaluators) = %d, want 2 (%+v)", len(payload.PhaseEvaluators), payload.PhaseEvaluators)
 	}
-	if payload.PhaseEvaluators[0].ConfiguredSummary != "Enabled via Codex (implicit mission default; provider follows run provider; Post-run check: on · Phase completion check: off · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)" {
+	if payload.PhaseEvaluators[0].ConfiguredSummary != "Enabled via Codex (implicit mission default; provider follows run provider; all checks active)" {
 		t.Fatalf("phase 0 configured summary = %+v", payload.PhaseEvaluators[0])
 	}
 	if payload.PhaseEvaluators[0].Resolution == nil || payload.PhaseEvaluators[0].Resolution.EnabledSource != "mission_default" || payload.PhaseEvaluators[0].Resolution.Provider != ProviderCodex {
@@ -3632,7 +3632,7 @@ mode = "inspect"
 	if payload.PhaseEvaluators[0].Summary != "phase completion assessed (confidence: 0.88, proceed: yes)" {
 		t.Fatalf("phase 0 evaluator summary = %+v", payload.PhaseEvaluators[0])
 	}
-	if payload.PhaseEvaluators[1].ConfiguredSummary != "Enabled via Codex (implicit mission default; provider follows run provider; Post-run check: on · Phase completion check: off · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)" {
+	if payload.PhaseEvaluators[1].ConfiguredSummary != "Enabled via Codex (implicit mission default; provider follows run provider; all checks active)" {
 		t.Fatalf("phase 1 configured summary = %+v", payload.PhaseEvaluators[1])
 	}
 	if payload.PhaseEvaluators[1].PostRunAssessments != 1 || payload.PhaseEvaluators[1].AutoResolvedQuestions != 1 {
@@ -3725,7 +3725,7 @@ provider = "claude"
 	if resolution.Provider != ProviderClaude || resolution.ProviderSource != "config" || resolution.EnabledSource != "config" {
 		t.Fatalf("resolution = %+v", resolution)
 	}
-	if resolution.PhaseCompletionEnabled || resolution.PhaseCompletionInactiveReason != "" {
+	if resolution.PhaseCompletionEnabled || resolution.PhaseCompletionInactiveReason != "single_phase_mission" {
 		t.Fatalf("resolution = %+v", resolution)
 	}
 	if !resolution.ConflictTriageEnabled || resolution.ConflictTriageSource != "config" {
@@ -3738,8 +3738,8 @@ provider = "claude"
 		t.Fatalf("Run(mission status stored evaluator) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
-		`Evaluator config: Enabled via Claude (explicit config; Post-run check: on · Phase completion check: off · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)`,
-		`Phase completion check: off`,
+		`Evaluator config: Enabled via Claude (explicit config; Post-run check: on · Phase completion check: off [single-phase mission] · Gate resolution: on · Conflict resolution: on · Failure recovery: on · Stall recovery: on)`,
+		`Phase completion check: off [single-phase mission]`,
 	} {
 		if !strings.Contains(stdout.String(), needle) {
 			t.Fatalf("mission status stored evaluator output missing %q:\n%s", needle, stdout.String())

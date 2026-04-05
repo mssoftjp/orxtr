@@ -809,7 +809,7 @@ func TestRecoverRunForReadMarksStaleActiveRunStalled(t *testing.T) {
 	}
 	defer func() { _ = store.Close() }()
 
-	staleAt := time.Now().Add(-2 * time.Minute)
+	staleAt := time.Now().Add(-6 * time.Minute)
 	run := &RunRecord{
 		RunID:         "run_stale_active",
 		WorkspaceID:   "ws_stale_active",

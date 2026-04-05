@@ -195,8 +195,10 @@ goal = "Add structured error codes to the API layer with backward-compatible JSO
 tasks = [
   "inspect existing error handling and plan the migration path",
   "implement error code types, response wrappers, and handler updates",
+  "check plan coverage",
   "review for backward compatibility and missing coverage",
   "fix review findings",
+  "integrate the candidate",
 ]
 done_criteria = [
   "all existing API tests pass without modification",
@@ -266,6 +268,7 @@ Write plan.md with:
 5. Risks where the change might break existing clients
 """
 outputs = ["plan.md"]
+on_insufficient = "accept_with_warning"
 
 [[phases]]
 name = "implement"
@@ -278,8 +281,6 @@ outputs = ["implementation_notes.md"]
 max_auto_continue = 4
 token_budget_total = 15000000
 on_budget_exhausted = "pause"
-savepoint = true
-savepoint_message = "implement: add structured error codes"
 prompt = """
 Implement the error code migration described in plan.md.
 
@@ -353,11 +354,14 @@ provider = "codex"
 model = "gpt-5.4-mini"
 effort = "high"
 mode = "mutate"
-inputs = ["check.md", "review.md"]
+inputs = ["plan.md", "implementation_notes.md", "check.md", "review.md"]
 outputs = ["final.md"]
 max_auto_continue = 4
 token_budget_total = 5000000
 on_budget_exhausted = "pause"
+savepoint = true
+savepoint_auto_accept = true
+savepoint_message = "candidate: add structured error codes"
 prompt = """
 Address the valid findings from check.md and review.md.
 Do not make changes beyond what the findings require.
@@ -365,6 +369,22 @@ Do not make changes beyond what the findings require.
 Write final.md summarizing:
 - resolved findings
 - findings intentionally left for follow-up
+"""
+
+[[phases]]
+name = "integrate"
+provider = "codex"
+model = "gpt-5.4-mini"
+effort = "medium"
+mode = "mutate"
+inputs = ["final.md"]
+outputs = ["integrate.md"]
+max_auto_continue = 3
+on_insufficient = "rework"
+rework_target = "fix"
+prompt = """
+Let orxtr perform the final integration flow.
+If integration fails, route the work back with precise guidance.
 """
 
 [[verification_gates]]
@@ -504,7 +524,7 @@ Creates incremental git commits on the candidate branch. Requires `worktree` iso
 
 ### `max_auto_continue` defaults
 
-Conservative defaults: `3` for `plan`/`check`/`review`/`integrate`, `4` for `implement`/`fix`.
+Config default (`[mission_defaults].max_auto_continue`) applies uniformly to all phases. The scaffold templates use conservative per-phase values: `3` for `plan`/`check`/`review`/`integrate`, `4` for `implement`/`fix`. Phase-level values override the config default.
 
 ## Checkpoints & Drift Detection
 
@@ -563,8 +583,8 @@ The evaluator subsystem provides semantic assessment during mission execution.
 
 - In phased missions, the evaluator is always enabled.
 - Evaluator provider follows the run/phase provider unless overridden.
-- `post_run`, `gate_triage`, `conflict_triage`, `failure_triage`, `stall_recovery` are on by default.
-- `phase_completion` is off by default; suppressed for single-phase missions.
+- `post_run`, `phase_completion`, `gate_triage`, `conflict_triage`, `failure_triage`, `stall_recovery` are on by default.
+- `phase_completion` is suppressed for single-phase missions.
 
 ### Evaluation contexts
 
@@ -601,8 +621,8 @@ allow_native_project_instructions = "warn"
 max_auto_continue = 3
 # token_budget_total = 30000000
 
-stall_timeout_seconds = 90
-stall_recovery_grace_seconds = 30
+stall_timeout_seconds = 300
+stall_recovery_grace_seconds = 60
 run_timeout_seconds = 0
 heartbeat_interval_seconds = 1
 retention_days = 30
@@ -647,13 +667,13 @@ notify_command = ""
 provider = "codex"
 model = ""
 effort = "high"
-timeout_seconds = 15
+timeout_seconds = 300
 
 [evaluator.post_run]
 enabled = true
 
 [evaluator.phase_completion]
-enabled = false
+enabled = true
 
 [evaluator.gate_triage]
 enabled = true
