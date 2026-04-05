@@ -4,7 +4,29 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "**/*.go"
+      - "**/testdata/**"
+      - ".github/workflows/ci.yml"
+      - ".golangci.yml"
+      - "Makefile"
+      - "go.mod"
+      - "go.sum"
+      - "scripts/**"
   pull_request:
+    paths:
+      - "**/*.go"
+      - "**/testdata/**"
+      - ".github/workflows/ci.yml"
+      - ".golangci.yml"
+      - "Makefile"
+      - "go.mod"
+      - "go.sum"
+      - "scripts/**"
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint:
@@ -46,4 +68,5 @@ jobs:
         run: make test
 
       - name: Coverage (hermetic, serialized)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: make cover
