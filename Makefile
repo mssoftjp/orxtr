@@ -1,4 +1,4 @@
-.PHONY: build install test cover lint deps ci release-archive
+.PHONY: build install test cover lint deps ci hooks release-archive
 
 GO ?= go
 PREFIX ?= $(HOME)/.local
@@ -40,6 +40,9 @@ deps:
 	@rm -f go.mod.bak go.sum.bak
 
 ci: lint test deps
+
+hooks:
+	git config core.hooksPath .githooks
 
 release-archive:
 	@[ -n "$(VERSION)" ] || (echo "VERSION is required, e.g. make release-archive VERSION=v0.1.0 GOOS=darwin GOARCH=arm64" >&2; exit 1)

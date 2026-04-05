@@ -197,8 +197,16 @@ See [`docs/reference/reference.md`](docs/reference/reference.md) for the complet
 
 ```bash
 make build
+make lint
 make test
 make cover
+make ci
+```
+
+Enable the repository pre-push hook so lint runs automatically before each push:
+
+```bash
+make hooks
 ```
 
 Install the current checkout into `~/.local/bin`:

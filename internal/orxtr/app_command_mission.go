@@ -607,21 +607,6 @@ func (a *App) runMissionDashboardHub(ctx context.Context, label string, includeG
 	}
 }
 
-func missionHubOptions() []interactiveOption {
-	return []interactiveOption{
-		{Label: "New", Value: "init", Desc: "Create a new mission"},
-		{Label: "Start", Value: "start", Desc: "Start a mission"},
-		{Label: "Continue", Value: "continue", Desc: "Continue a paused mission"},
-		{Label: "Status", Value: "status", Desc: "Check mission progress"},
-		{Label: "Details", Value: "show", Desc: "View full mission details"},
-		{Label: "Report", Value: "report", Desc: "View the execution report"},
-		{Label: "List", Value: "list", Desc: "List recent missions"},
-		{Label: "Promote", Value: "promote", Desc: "Merge a completed mission into the target branch"},
-		{Label: "Discard", Value: "discard", Desc: "Remove a mission worktree"},
-		{Label: "Back", Value: "back", Desc: "Go back to orxtr home"},
-	}
-}
-
 func loadMissionDashboardItems(ctx context.Context, store *Store) ([]missionRunListItem, error) {
 	if store == nil {
 		return nil, nil
@@ -743,7 +728,7 @@ func missionDashboardOptions(items []missionRunListItem, includeGlobal bool) []i
 
 func missionDashboardItemByID(items []missionRunListItem, missionRunID string) *missionRunListItem {
 	for i := range items {
-		if items[i].MissionRun != nil && strings.TrimSpace(items[i].MissionRun.MissionRunID) == strings.TrimSpace(missionRunID) {
+		if items[i].MissionRun != nil && strings.TrimSpace(items[i].MissionRunID) == strings.TrimSpace(missionRunID) {
 			return &items[i]
 		}
 	}

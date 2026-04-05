@@ -62,16 +62,6 @@ type interactivePageRenderer interface {
 
 type interactiveSessionFactory func(*App) interactiveSession
 
-func homeHubOptions() []interactiveOption {
-	return []interactiveOption{
-		{Label: "Mission", Value: "mission", Desc: "Create and run missions"},
-		{Label: "Config", Value: "config", Desc: "Edit providers and defaults"},
-		{Label: "Doctor", Value: "doctor", Desc: "Check providers and git setup"},
-		{Label: "Reference", Value: "reference", Desc: "Open the embedded guide"},
-		{Label: "Quit", Value: "quit"},
-	}
-}
-
 func (a *App) interactiveEnabled() bool {
 	if a == nil || a.nonInteractive {
 		return false
