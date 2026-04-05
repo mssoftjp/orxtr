@@ -36,11 +36,14 @@ orxtrはワークフロー全体を**ミッション**として一度定義す�
 ### リリースアーカイブから（推奨）
 
 ```bash
-tag="v0.1.0"  # 最新のリリースタグに置き換えてください
-curl -L -O "https://github.com/mssoftjp/orxtr/releases/download/${tag}/orxtr_${tag}_darwin_arm64.tar.gz"
-tar -xzf "orxtr_${tag}_darwin_arm64.tar.gz"
+base="https://github.com/mssoftjp/orxtr/releases/latest/download"
+curl -L -O "$base/checksums.txt"
+archive="$(awk '/darwin_arm64\\.tar\\.gz$/ {print $2; exit}' checksums.txt)"
+curl -L -O "$base/$archive"
+shasum -a 256 -c checksums.txt --ignore-missing
+tar -xzf "$archive"
 mkdir -p "$HOME/.local/bin"
-install -m 0755 "orxtr_${tag}_darwin_arm64" "$HOME/.local/bin/orxtr"
+install -m 0755 "${archive%.tar.gz}" "$HOME/.local/bin/orxtr"
 orxtr doctor
 ```
 
@@ -61,20 +64,32 @@ orxtr version
 
 ## クイックスタート
 
-```bash
-# 1. 環境を確認
-orxtr doctor
+orxtrをインストールしたら、AIエージェント（CodexまたはClaude Code）に次のように指示してください：
 
-# 2. ワークスペースを初期化
+> orxtrでこのタスクを進めてください。まず `orxtr doctor` で環境を確認し、
+> `orxtr init` でワークスペースをセットアップしてから、`orxtr reference` を読んでください。
+> 以下の作業内容に基づいて `mission.toml` を作成し、検証してからミッションを開始してください。
+> 最後にミッションファイルのパスと run id を報告してください。
+>
+> **目的:** authモジュールのリファクタリング
+> **完了条件:** 既存のテストがすべてパスし、新しいセッション管理が導入されていること
+
+エージェントは組み込みリファレンスを読み、ミッションTOMLのフォーマットを理解した上で、ミッションのスキャフォールド・検証・実行を自律的に行います。orxtrはミッションをフェーズドパイプライン（plan → implement → review → fix）として実行し、承認ゲートでの一時停止やチェックポイント・ドリフト検出による監視を行います。
+
+進捗はいつでも `orxtr mission show` や `orxtr mission report` で確認できます。
+
+### 手動でミッションを実行する
+
+ターミナルから直接操作することもできます：
+
+```bash
+orxtr doctor
 cd your-repo
 orxtr init
-
-# 3. ミッションを作成して実行
 orxtr mission init --goal "Refactor the auth module" auth.toml
+orxtr mission validate auth.toml
 orxtr mission start auth.toml
 ```
-
-orxtrはフェーズドミッション（plan → implement → review → fix）をスキャフォールドし、分離されたworktreeで実行し、承認ゲートで一時停止します。進捗は `orxtr mission show` や `orxtr mission report` で確認できます。
 
 ### ミッションTOMLの例
 
@@ -157,9 +172,9 @@ failure_action = "escalate"
 
 すべてのサブコマンドは `--help` に対応しています。ほとんどのmissionサブコマンドは `--json` で機械可読な出力を返します。TTY上では、`orxtr` および `orxtr mission` を引数なしで実行するとインタラクティブ画面が開きます。
 
-## AIエージェント・自動化向け
+## スクリプト・自動化向け
 
-別のエージェント、スクリプト、自動化レイヤーからorxtrを操作する場合：
+スクリプトやCIパイプラインからorxtrを統合する場合：
 
 - `--json` フラグで構造化出力を取得: `orxtr mission status --json`、`orxtr mission show --json`、`orxtr mission report --json`
 - 終了コードがアクション可能な状態に対応: `0` 成功、`20` 入力待ち、`21` ブロック、`22` リトライ可能、`30` 失敗、`40` 設定エラー

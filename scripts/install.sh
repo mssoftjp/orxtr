@@ -61,3 +61,15 @@ trap 'rm -f "$tmp_bin"' EXIT INT TERM HUP
 mkdir -p "$bindir"
 install -m 0755 "$tmp_bin" "$target"
 printf '%s\n' "$target"
+
+case ":${PATH:-}:" in
+*:"$bindir":*)
+	;;
+*)
+	cat >&2 <<EOF
+Warning: $bindir is not on your PATH.
+Add this to your shell profile:
+  export PATH="$bindir:\$PATH"
+EOF
+	;;
+esac

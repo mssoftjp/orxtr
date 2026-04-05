@@ -374,7 +374,7 @@ func TestValidate(t *testing.T) {
 					{Name: "implement", Prompt: "Edit docs", Mode: schema.ModeMutate, Inputs: []string{"plan.md"}, Outputs: []string{"summary.md"}},
 				},
 				VerificationGates: []schema.VerificationGate{
-					{Name: "readmes-changed", Command: "sh -c 'git diff --name-only -- README.md README.ja.md | grep -q .'", FailureAction: "escalate"},
+					{Name: "readmes-changed", Command: "sh -c 'git diff --name-only -- README.md docs/ja/README.md | grep -q .'", FailureAction: "escalate"},
 				},
 			},
 			wantErr: true,

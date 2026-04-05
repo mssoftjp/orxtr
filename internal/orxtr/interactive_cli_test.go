@@ -287,6 +287,58 @@ func TestRunHomeHubPresentsReferencePage(t *testing.T) {
 	}
 }
 
+func TestRunHomeHubIncludesAgentTipAndExamplePrompt(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	workspaceRoot := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(workspaceRoot, ".orxtr"), 0o700); err != nil {
+		t.Fatalf("MkdirAll(.orxtr): %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(workspaceRoot, ".orxtr", "config.toml"), RenderDefaultWorkspaceConfig(), 0o600); err != nil {
+		t.Fatalf("WriteFile(config): %v", err)
+	}
+	prevWD, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd(): %v", err)
+	}
+	defer func() { _ = os.Chdir(prevWD) }()
+	if err := os.Chdir(workspaceRoot); err != nil {
+		t.Fatalf("Chdir(): %v", err)
+	}
+
+	var stdout bytes.Buffer
+	app := NewApp(&stdout, &bytes.Buffer{})
+	app.missionReviewTTY = func() bool { return true }
+	session := &stubInteractiveSession{selectQueue: []string{"quit"}}
+	app.interactiveSessionFactory = func(*App) interactiveSession { return session }
+
+	if code := app.runHomeHub(context.Background()); code != 0 {
+		t.Fatalf("runHomeHub() code = %d, want 0", code)
+	}
+	if len(session.selectViews) != 1 {
+		t.Fatalf("Select() calls = %d, want 1", len(session.selectViews))
+	}
+	if session.selectViews[0].DetailTitle != "Active missions" {
+		t.Fatalf("detail title = %q, want Active missions", session.selectViews[0].DetailTitle)
+	}
+	text := strings.Join(session.selectViews[0].DetailLines, "\n")
+	for _, want := range []string{
+		"No active missions.",
+		"Tip",
+		"---",
+		"Easier from Codex or Claude Code.",
+		"Example prompt",
+		"--------------",
+		"Use orxtr for this task. First read `orxtr reference`.",
+		"Then create a `mission.toml` for the work below, validate it,",
+		"and start the mission. Finally report the mission file path",
+		"and run id.",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("detail lines missing %q:\n%s", want, text)
+		}
+	}
+}
+
 func TestPresentScreenPageUsesInteractiveSessionPresenter(t *testing.T) {
 	app := NewApp(&bytes.Buffer{}, &bytes.Buffer{})
 	session := &stubPageInteractiveSession{}

@@ -36,13 +36,14 @@ orxtr lets you define the full workflow once as a **mission** and takes care of 
 ### From release archive (recommended)
 
 ```bash
-tag="v0.1.0"  # replace with the latest release tag
-curl -L -O "https://github.com/mssoftjp/orxtr/releases/download/${tag}/orxtr_${tag}_darwin_arm64.tar.gz"
-curl -L -O "https://github.com/mssoftjp/orxtr/releases/download/${tag}/checksums.txt"
+base="https://github.com/mssoftjp/orxtr/releases/latest/download"
+curl -L -O "$base/checksums.txt"
+archive="$(awk '/darwin_arm64\\.tar\\.gz$/ {print $2; exit}' checksums.txt)"
+curl -L -O "$base/$archive"
 shasum -a 256 -c checksums.txt --ignore-missing
-tar -xzf "orxtr_${tag}_darwin_arm64.tar.gz"
+tar -xzf "$archive"
 mkdir -p "$HOME/.local/bin"
-install -m 0755 "orxtr_${tag}_darwin_arm64" "$HOME/.local/bin/orxtr"
+install -m 0755 "${archive%.tar.gz}" "$HOME/.local/bin/orxtr"
 orxtr doctor
 ```
 
@@ -63,20 +64,32 @@ orxtr version
 
 ## Quick Start
 
-```bash
-# 1. Check your environment
-orxtr doctor
+After installing orxtr, ask your AI agent (Codex or Claude Code):
 
-# 2. Initialize a workspace
+> Use orxtr for this task. First run `orxtr doctor` to check the environment,
+> then `orxtr init` to set up the workspace, then read `orxtr reference`.
+> Create a `mission.toml` for the work below, validate it,
+> and start the mission. Report the mission file path and run id.
+>
+> **Goal:** Refactor the auth module
+> **Done when:** All existing tests pass, new session handling is in place
+
+The agent reads the embedded reference, learns the mission TOML format, scaffolds a mission, validates it, and starts execution. orxtr then runs the mission as a phased pipeline (plan → implement → review → fix), pausing at approval gates and supervising with checkpoints and drift detection.
+
+You can check progress anytime with `orxtr mission show` and `orxtr mission report`.
+
+### Running missions manually
+
+You can also run orxtr directly from the terminal:
+
+```bash
+orxtr doctor
 cd your-repo
 orxtr init
-
-# 3. Create and run a mission
 orxtr mission init --goal "Refactor the auth module" auth.toml
+orxtr mission validate auth.toml
 orxtr mission start auth.toml
 ```
-
-orxtr scaffolds a phased mission (plan → implement → review → fix), runs it in an isolated worktree, pauses at approval gates, and lets you inspect progress with `orxtr mission show` and `orxtr mission report`.
 
 ### Example mission TOML
 
@@ -159,9 +172,9 @@ failure_action = "escalate"
 
 Every subcommand supports `--help`. Most mission subcommands accept `--json` for machine-readable output. On a TTY, bare `orxtr` and `orxtr mission` open interactive hubs.
 
-## For AI Agents & Automation
+## Scripting & Automation
 
-If you are driving orxtr from another agent, script, or automation layer:
+When integrating orxtr into scripts or CI pipelines:
 
 - Use `--json` flags for structured output: `orxtr mission status --json`, `orxtr mission show --json`, `orxtr mission report --json`
 - Exit codes map to actionable states: `0` success, `20` needs input, `21` blocked, `22` retryable, `30` failed, `40` config error

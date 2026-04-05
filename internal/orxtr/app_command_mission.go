@@ -528,11 +528,15 @@ func (a *App) runMissionDashboardHub(ctx context.Context, label string, includeG
 		if err != nil {
 			return a.renderError(err)
 		}
+		detailLines := missionDashboardDetailLines(items)
+		if includeGlobal {
+			detailLines = missionDashboardHomeDetailLines(items)
+		}
 		choice, ok, err := session.Select(interactiveSelectPromptView{
 			Label:       label,
 			Options:     missionDashboardOptions(items, includeGlobal),
 			DetailTitle: "Active missions",
-			DetailLines: missionDashboardDetailLines(items),
+			DetailLines: detailLines,
 		})
 		if err != nil {
 			return a.renderError(err)
@@ -668,6 +672,26 @@ func missionDashboardDetailLines(items []missionRunListItem) []string {
 		}
 		lines = append(lines, fmt.Sprintf("%s  %s  %s  %s  %s", missionLabelDisplay(run), missionRunStatusDisplay(run.Status), missionRunCompactPhase(run), relativeAge(run.UpdatedAt, timeNow()), provider))
 	}
+	return lines
+}
+
+func missionDashboardHomeDetailLines(items []missionRunListItem) []string {
+	lines := append([]string(nil), missionDashboardDetailLines(items)...)
+	lines = append(lines,
+		"",
+		"Tip",
+		"---",
+		"Easier from Codex or Claude Code.",
+		"Ask your agent to read `orxtr reference`, create a mission,",
+		"validate it, and start it for you.",
+		"",
+		"Example prompt",
+		"--------------",
+		"Use orxtr for this task. First read `orxtr reference`.",
+		"Then create a `mission.toml` for the work below, validate it,",
+		"and start the mission. Finally report the mission file path",
+		"and run id.",
+	)
 	return lines
 }
 
