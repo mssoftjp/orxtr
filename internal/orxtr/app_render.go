@@ -1397,6 +1397,12 @@ func renderMissionRunCompactText(w io.Writer, payload missionRunRenderPayload) {
 		_, _ = fmt.Fprintf(w, " Run:    %s", runID)
 	}
 	_, _ = fmt.Fprintln(w)
+	if payload.LatestSavepoint != nil {
+		_, _ = fmt.Fprintf(w, "  Savepoint: %s\n", missionShowSavepointCompactSummary(payload.LatestSavepoint))
+	}
+	if missionRun.PendingSavepoint != nil {
+		_, _ = fmt.Fprintf(w, "  Pending savepoint: %s\n", missionShowPendingSavepointSummary(missionRun.PendingSavepoint))
+	}
 	for _, warning := range missionRun.Warnings {
 		_, _ = fmt.Fprintf(w, "\n  Warning: %s\n", warning)
 		if hint := missionWarningHint(warning); hint != "" {

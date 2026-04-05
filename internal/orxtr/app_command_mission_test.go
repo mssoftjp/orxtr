@@ -9832,6 +9832,7 @@ mode = "mutate"
 		RunID:         "run_impl",
 		Commit:        "0123456789abcdef",
 		CreatedCommit: true,
+		Message:       "candidate: finalize",
 	}); err != nil {
 		t.Fatalf("AppendSavepoint(): %v", err)
 	}
@@ -9854,11 +9855,25 @@ mode = "mutate"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
 		"Savepoint: commit 0123456789ab after \"implement\"",
+		"Pending savepoint: #2 sp-002 after \"implement\" (recording pending) fedcba987654",
+	} {
+		if !strings.Contains(stdout.String(), needle) {
+			t.Fatalf("mission status compact output missing %q:\n%s", needle, stdout.String())
+		}
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
+		t.Fatalf("Run(mission status) code = %d, stderr=%q", code, stderr.String())
+	}
+	for _, needle := range []string{
+		"Savepoint: commit 0123456789ab after \"implement\" - candidate: finalize",
 		"Pending savepoint: #2 sp-002 after \"implement\" (recording pending) fedcba987654",
 	} {
 		if !strings.Contains(stdout.String(), needle) {

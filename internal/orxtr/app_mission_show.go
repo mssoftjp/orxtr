@@ -1104,6 +1104,17 @@ func missionShowSavepointSummary(savepoint *SavepointRecord) string {
 	return summary
 }
 
+func missionShowSavepointCompactSummary(savepoint *SavepointRecord) string {
+	if savepoint == nil {
+		return ""
+	}
+	state := "head"
+	if savepoint.CreatedCommit {
+		state = "commit"
+	}
+	return fmt.Sprintf("%s %s after %q", state, summarizeCommit(savepoint.Commit), savepoint.PhaseName)
+}
+
 func missionShowPendingSavepointSummary(pending *PendingSavepointRecord) string {
 	if pending == nil {
 		return ""
