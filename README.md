@@ -42,7 +42,7 @@ shasum -a 256 -c checksums.txt --ignore-missing
 tar -xzf "$archive"
 mkdir -p "$HOME/.local/bin"
 install -m 0755 "${archive%.tar.gz}" "$HOME/.local/bin/orxtr"
-orxtr doctor
+orxtr version
 ```
 
 Make sure `$HOME/.local/bin` is on your `PATH`:
