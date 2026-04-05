@@ -22,7 +22,7 @@ func TestCompletionGeneratesZsh(t *testing.T) {
 			t.Fatalf("zsh completion missing command %q", cmd)
 		}
 	}
-	for _, flag := range []string{"1:notify subcommand:(test)", "--kind=[Notification kind]:kind:(action_required completed failed info test)", "--title=[Notification title]", "--message=[Notification message]", "1:config subcommand:(show edit where)", "init validate start continue status show list promote discard artifacts artifact approve reject skip abort", "--template=[Mission template]", "--checkpoint-every=[Seed checkpoint review every N turns]", "--isolation=[Execution isolation mode]", "--target-branch=[Target branch for isolated execution]", "--promotion=[Integration strategy for isolated worktree missions]", "--file=[Read feedback from file]", "--delete-branch[Delete the candidate branch after discard]", "--detail[Print the latest promotion attempt detail after the summary]"} {
+	for _, flag := range []string{"1:notify subcommand:(test)", "--kind=[Notification kind]:kind:(action_required completed failed info test)", "--title=[Notification title]", "--message=[Notification message]", "1:config subcommand:(show edit where)", "init validate start continue status show list stop promote discard artifacts artifact approve reject skip abort", "--template=[Mission template]", "--checkpoint-every=[Seed checkpoint review every N turns]", "--isolation=[Execution isolation mode]", "--target-branch=[Target branch for isolated execution]", "--promotion=[Integration strategy for isolated worktree missions]", "--file=[Read feedback from file]", "--delete-branch[Delete the candidate branch after discard]", "--detail[Print the latest promotion attempt detail after the summary]"} {
 		if !strings.Contains(text, flag) {
 			t.Fatalf("zsh completion missing flag %q", flag)
 		}
@@ -69,7 +69,7 @@ func TestCompletionGeneratesBash(t *testing.T) {
 	if !strings.Contains(text, "complete -F _orx orxtr") {
 		t.Fatalf("bash completion missing complete command: %s", text[:100])
 	}
-	for _, flag := range []string{"--kind", "--title", "--message", "--limit", "--template", "--goal", "--force", "--checkpoint-every", "--drift-check", "--drift-evaluator", "--isolation", "--target-branch", "--promotion", "--file", "--delete-branch", "--detail", "--default-rule-set", "--allow-native-project-instructions", "--stall-timeout-seconds", "--retention-days", "--evaluator-model", "--evaluator-timeout-seconds", "--notify-command", "--verbose-provider-stderr", "test", "show edit where", "init validate start continue status show list promote discard artifacts artifact approve reject skip abort"} {
+	for _, flag := range []string{"--kind", "--title", "--message", "--limit", "--template", "--goal", "--force", "--checkpoint-every", "--drift-check", "--drift-evaluator", "--isolation", "--target-branch", "--promotion", "--file", "--delete-branch", "--detail", "--default-rule-set", "--allow-native-project-instructions", "--stall-timeout-seconds", "--retention-days", "--evaluator-model", "--evaluator-timeout-seconds", "--notify-command", "--verbose-provider-stderr", "test", "show edit where", "init validate start continue status show list stop promote discard artifacts artifact approve reject skip abort"} {
 		if !strings.Contains(text, flag) {
 			t.Fatalf("bash completion missing flag %q", flag)
 		}

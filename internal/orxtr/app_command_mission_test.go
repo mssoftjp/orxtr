@@ -611,7 +611,7 @@ func TestMissionStatusAndShowDisplayTokenBudget(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	app := NewApp(&stdout, &stderr)
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d, stderr=%q", code, stderr.String())
 	}
 	statusText := stdout.String()
@@ -733,7 +733,7 @@ func TestMissionStatusAndShowDisplayQuota(t *testing.T) {
 
 	var stdout bytes.Buffer
 	app := NewApp(&stdout, &bytes.Buffer{})
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d", code)
 	}
 	statusText := stdout.String()
@@ -801,7 +801,7 @@ func TestMissionStatusAndShowDisplayAutoContinueDefaults(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	app := NewApp(&stdout, &stderr)
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d, stderr=%q", code, stderr.String())
 	}
 	statusText := stdout.String()
@@ -933,7 +933,7 @@ func TestMissionStatusAndShowDisplayPendingAndPhaseTokenBudget(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	app := NewApp(&stdout, &stderr)
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d, stderr=%q", code, stderr.String())
 	}
 	statusText := stdout.String()
@@ -1019,7 +1019,7 @@ token_budget_total = 500000
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	app := NewApp(&stdout, &stderr)
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d, stderr=%q", code, stderr.String())
 	}
 	statusText := stdout.String()
@@ -1124,7 +1124,7 @@ func TestMissionStatusAndShowDisplayExplicitZeroMissionOverridesFromSnapshot(t *
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	app := NewApp(&stdout, &stderr)
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d, stderr=%q", code, stderr.String())
 	}
 	statusText := stdout.String()
@@ -3118,7 +3118,7 @@ failure_action = "escalate"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status"}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose"}); code != 0 {
 		t.Fatalf("Run(mission status verification failure) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{"Verification", "status:  failed", "gate:  lint [FAIL] exit=1 action=escalate", "Verification: escalated"} {
@@ -3380,7 +3380,7 @@ failure_action = "retry"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
@@ -3595,7 +3595,7 @@ mode = "inspect"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status evaluator summary) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
@@ -3734,7 +3734,7 @@ provider = "claude"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", started.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", started.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status stored evaluator) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
@@ -5025,7 +5025,7 @@ action = "review"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", started.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", started.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status checkpoint human) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{"Checkpoint:", "completed 1 turn in this phase"} {
@@ -6493,7 +6493,7 @@ mode = "inspect"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status auth failure) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
@@ -6600,7 +6600,7 @@ mode = "mutate"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status blocked summary) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
@@ -7875,7 +7875,7 @@ mode = "mutate"
 		t.Fatalf("WriteMissionSnapshot(): %v", err)
 	}
 
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d, stderr=%q", code, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), `Status: Running (phase 1/1 "integrate" completed, finalization pending)`) {
@@ -7954,7 +7954,7 @@ mode = "mutate"
 		t.Fatalf("UpsertMissionRun(): %v", err)
 	}
 
-	if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+	if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("runMissionStatus() code = %d, stderr=%q", code, stderr.String())
 	}
 	text := stdout.String()
@@ -8043,7 +8043,7 @@ mode = "mutate"
 	for i := 0; i < 5; i++ {
 		stdout.Reset()
 		stderr.Reset()
-		if code := app.runMissionStatus(context.Background(), []string{missionRun.MissionRunID}); code != 0 {
+		if code := app.runMissionStatus(context.Background(), []string{"--verbose", missionRun.MissionRunID}); code != 0 {
 			t.Fatalf("runMissionStatus() iteration %d code = %d, stderr=%q", i, code, stderr.String())
 		}
 		loaded, err := store.GetMissionRun(context.Background(), missionRun.MissionRunID)
@@ -8581,7 +8581,7 @@ func TestMissionStatusAndListUseRepoLookupForWorktreeMissions(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
@@ -8617,7 +8617,7 @@ func TestMissionStatusAndListUseRepoLookupForWorktreeMissions(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "list"}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "list", "--verbose"}); code != 0 {
 		t.Fatalf("Run(mission list) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{
@@ -9854,7 +9854,7 @@ mode = "mutate"
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status) code = %d, stderr=%q", code, stderr.String())
 	}
 	for _, needle := range []string{

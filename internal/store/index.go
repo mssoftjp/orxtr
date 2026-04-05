@@ -104,6 +104,8 @@ create index if not exists idx_runs_runtime_state
 
 create table if not exists mission_runs (
   mission_run_id text primary key,
+  label text,
+  label_key text,
   workspace_id text not null,
   repo_id text,
   execution_workspace_root text,
@@ -122,6 +124,9 @@ create index if not exists idx_mission_runs_workspace_updated
 
 create index if not exists idx_mission_runs_repo_updated
   on mission_runs(repo_id, updated_at desc);
+
+create index if not exists idx_mission_runs_label_key
+  on mission_runs(label_key);
 `
 	if _, err := i.DB.Exec(ddl); err != nil {
 		return errs.Wrap(errs.CodeInternal, "initialize sqlite schema", err)
@@ -159,6 +164,12 @@ create index if not exists idx_mission_runs_repo_updated
 	if err := i.ensureMissionRunColumn("repo_id", `alter table mission_runs add column repo_id text`); err != nil {
 		return err
 	}
+	if err := i.ensureMissionRunColumn("label", `alter table mission_runs add column label text`); err != nil {
+		return err
+	}
+	if err := i.ensureMissionRunColumn("label_key", `alter table mission_runs add column label_key text`); err != nil {
+		return err
+	}
 	if err := i.ensureMissionRunColumn("execution_workspace_root", `alter table mission_runs add column execution_workspace_root text`); err != nil {
 		return err
 	}
@@ -166,6 +177,9 @@ create index if not exists idx_mission_runs_repo_updated
 		return errs.Wrap(errs.CodeInternal, "initialize sqlite schema", err)
 	}
 	if _, err := i.DB.Exec(`create index if not exists idx_mission_runs_repo_updated on mission_runs(repo_id, updated_at desc)`); err != nil {
+		return errs.Wrap(errs.CodeInternal, "initialize sqlite schema", err)
+	}
+	if _, err := i.DB.Exec(`create index if not exists idx_mission_runs_label_key on mission_runs(label_key)`); err != nil {
 		return errs.Wrap(errs.CodeInternal, "initialize sqlite schema", err)
 	}
 	return nil
@@ -463,9 +477,11 @@ func (i Index) UpsertMissionRunRow(ctx context.Context, missionRun *schema.Missi
 	}
 	_, err := i.execContext(ctx, `
 insert into mission_runs (
-  mission_run_id, workspace_id, repo_id, execution_workspace_root, mission_path, mission_hash, current_phase, status, created_at, updated_at, completed_at
-) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  mission_run_id, label, label_key, workspace_id, repo_id, execution_workspace_root, mission_path, mission_hash, current_phase, status, created_at, updated_at, completed_at
+) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 on conflict(mission_run_id) do update set
+  label = excluded.label,
+  label_key = excluded.label_key,
   workspace_id = excluded.workspace_id,
   repo_id = excluded.repo_id,
   execution_workspace_root = excluded.execution_workspace_root,
@@ -475,7 +491,7 @@ on conflict(mission_run_id) do update set
   status = excluded.status,
   updated_at = excluded.updated_at,
   completed_at = excluded.completed_at
-`, missionRun.MissionRunID, missionRun.WorkspaceID, nullableString(missionRun.RepoID), nullableString(executionWorkspaceRoot), missionRun.MissionPath, missionRun.MissionHash, missionRun.CurrentPhase, missionRun.Status, missionRun.CreatedAt, missionRun.UpdatedAt, nullableString(missionRun.CompletedAt))
+`, missionRun.MissionRunID, nullableString(strings.TrimSpace(missionRun.Label)), nullableString(strings.ToLower(strings.TrimSpace(missionRun.Label))), missionRun.WorkspaceID, nullableString(missionRun.RepoID), nullableString(executionWorkspaceRoot), missionRun.MissionPath, missionRun.MissionHash, missionRun.CurrentPhase, missionRun.Status, missionRun.CreatedAt, missionRun.UpdatedAt, nullableString(missionRun.CompletedAt))
 	if err != nil {
 		return errs.Wrap(errs.CodeInternal, "upsert mission run row", err)
 	}

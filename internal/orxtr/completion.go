@@ -136,7 +136,7 @@ _orx() {
           ;;
         mission)
           if (( CURRENT <= 3 )); then
-            _arguments '1:mission subcommand:(init validate start continue status show list promote discard artifacts artifact approve reject skip abort)'
+            _arguments '1:mission subcommand:(init validate start continue status show list stop promote discard artifacts artifact approve reject skip abort)'
           else
             case "$words[2]" in
               init)
@@ -157,6 +157,8 @@ _orx() {
               start)
                 _arguments \
                   '--json[Output as JSON]' \
+                  '--yes[Skip pre-start confirmation]' \
+                  '--label=[Human-friendly mission label]:label:' \
                   '--detach[Run in background]' \
                   '--isolation=[Execution isolation mode]:isolation:(worktree inplace)' \
                   '--target-branch=[Target branch for isolated execution]:branch:' \
@@ -177,9 +179,20 @@ _orx() {
                   '--drift[Include drift history]' \
                   '*:mission_run_id:'
                 ;;
-              status|approve|skip|abort)
+              status)
                 _arguments \
                   '--json[Output as JSON]' \
+                  '--verbose[Show detailed status]' \
+                  '*:mission_run_id:'
+                ;;
+              approve|skip|abort)
+                _arguments \
+                  '--json[Output as JSON]' \
+                  '*:mission_run_id:'
+                ;;
+              stop)
+                _arguments \
+                  '--cleanup[Clean up worktree and branch when possible]' \
                   '*:mission_run_id:'
                 ;;
               promote)
@@ -211,6 +224,7 @@ _orx() {
               list)
                 _arguments \
                   '--json[Output as JSON]' \
+                  '--verbose[Show detailed list output]' \
                   '--limit=[Maximum number of mission runs to show]:number:'
                 ;;
               artifacts)
@@ -293,29 +307,35 @@ var bashCompletion = fmt.Sprintf(`_orx() {
       ;;
     mission)
       if [[ ${COMP_CWORD} -eq 2 ]]; then
-        COMPREPLY=($(compgen -W "init validate start continue status show list promote discard artifacts artifact approve reject skip abort" -- "${cur}"))
+        COMPREPLY=($(compgen -W "init validate start continue status show list stop promote discard artifacts artifact approve reject skip abort" -- "${cur}"))
       else
         case "${COMP_WORDS[2]}" in
           init)
             COMPREPLY=($(compgen -W "--template --goal --force --checkpoint-every --drift-check --drift-evaluator" -- "${cur}"))
             ;;
-          validate|status|show|approve|skip|abort|artifacts|artifact)
+          validate|show|approve|skip|abort|artifacts|artifact)
             COMPREPLY=($(compgen -W "--json" -- "${cur}"))
+            ;;
+          status)
+            COMPREPLY=($(compgen -W "--json --verbose" -- "${cur}"))
             ;;
           promote)
             COMPREPLY=($(compgen -W "--json --detail" -- "${cur}"))
             ;;
           start)
-            COMPREPLY=($(compgen -W "--json --detach --isolation --target-branch --promotion --drift-check --drift-every --drift-evaluator --drift-action --checkpoint-every --checkpoint-on --checkpoint-max-turns" -- "${cur}"))
+            COMPREPLY=($(compgen -W "--json --yes --label --detach --isolation --target-branch --promotion --drift-check --drift-every --drift-evaluator --drift-action --checkpoint-every --checkpoint-on --checkpoint-max-turns" -- "${cur}"))
             ;;
           continue|reject)
             COMPREPLY=($(compgen -W "--json --file" -- "${cur}"))
+            ;;
+          stop)
+            COMPREPLY=($(compgen -W "--cleanup" -- "${cur}"))
             ;;
           discard)
             COMPREPLY=($(compgen -W "--json --delete-branch" -- "${cur}"))
             ;;
           list)
-            COMPREPLY=($(compgen -W "--json --limit" -- "${cur}"))
+            COMPREPLY=($(compgen -W "--json --verbose --limit" -- "${cur}"))
             ;;
         esac
       fi
@@ -377,6 +397,7 @@ complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "start" -d "Start 
 complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "status" -d "Show mission-run status"
 complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "continue" -d "Resume a paused mission"
 complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "show" -d "Show the full phased mission view"
+complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "stop" -d "Stop or clean up a mission"
 complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "approve" -d "Approve the current human-approval pause"
 complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "reject" -d "Reject the current human-approval pause"
 complete -c orxtr -n "__fish_seen_subcommand_from mission" -a "skip" -d "Skip the current failed phase"
@@ -393,6 +414,10 @@ complete -c orxtr -n "__fish_seen_subcommand_from init; and string match -q 'mis
 complete -c orxtr -n "__fish_seen_subcommand_from init; and string match -q 'mission' -- (commandline -opc)" -l drift-check -d "Seed drift policy with defaults"
 complete -c orxtr -n "__fish_seen_subcommand_from init; and string match -q 'mission' -- (commandline -opc)" -l drift-evaluator -xa "codex claude" -d "Drift evaluator provider"
 complete -c orxtr -n "__fish_seen_subcommand_from validate start status show continue approve reject skip abort promote discard artifacts artifact" -l json -d "Output as JSON"
+complete -c orxtr -n "__fish_seen_subcommand_from start" -l yes -d "Skip pre-start confirmation"
+complete -c orxtr -n "__fish_seen_subcommand_from start" -l label -d "Human-friendly mission label"
+complete -c orxtr -n "__fish_seen_subcommand_from status list" -l verbose -d "Show detailed output"
+complete -c orxtr -n "__fish_seen_subcommand_from stop" -l cleanup -d "Clean up worktree and branch when possible"
 complete -c orxtr -n "__fish_seen_subcommand_from promote" -l detail -d "Print the latest promotion attempt detail after the summary"
 complete -c orxtr -n "__fish_seen_subcommand_from start" -l detach -d "Run in background"
 complete -c orxtr -n "__fish_seen_subcommand_from start" -l isolation -xa "worktree inplace" -d "Execution isolation mode"

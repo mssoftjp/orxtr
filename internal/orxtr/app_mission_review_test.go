@@ -268,7 +268,7 @@ inputs = ["review.md"]
 		t.Fatalf("UpsertMissionRun(): %v", err)
 	}
 
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status) code = %d, stderr=%q", code, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), `Evaluator: phase completion assessed (confidence: 0.92, proceed: no); review findings require manual routing`) {
@@ -404,7 +404,7 @@ outputs = ["final.md"]
 		t.Fatalf("AppendDecision(phase ai review): %v", err)
 	}
 
-	if code := app.Run(context.Background(), []string{"mission", "status", missionRun.MissionRunID}); code != 0 {
+	if code := app.Run(context.Background(), []string{"mission", "status", "--verbose", missionRun.MissionRunID}); code != 0 {
 		t.Fatalf("Run(mission status) code = %d, stderr=%q", code, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), `Evaluator: phase completion assessed (confidence: 0.91, proceed: no); quality gate auto-recovered into fix`) {

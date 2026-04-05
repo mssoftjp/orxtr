@@ -318,6 +318,100 @@ func missionStartProgressSummary(stage int, missionPath string, detach bool, iso
 	return configInteractiveSummary{Title: "Mission start", Lines: lines}
 }
 
+func missionStartPhaseChain(m *Mission) string {
+	if m == nil || len(m.Phases) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(m.Phases))
+	for _, phase := range m.Phases {
+		name := strings.TrimSpace(phase.Name)
+		if name == "" {
+			continue
+		}
+		parts = append(parts, name)
+	}
+	return strings.Join(parts, " -> ")
+}
+
+func missionStartExecutionSummary(cfg Config, m *Mission) string {
+	if m == nil || len(m.Phases) == 0 {
+		return ""
+	}
+	first := m.Phases[0]
+	providerName := strings.TrimSpace(execution.PickString(first.Provider, cfg.DefaultProvider))
+	if providerName == "" {
+		providerName = ProviderCodex
+	}
+	model := strings.TrimSpace(missionProviderModel(cfg, providerName, first.Model))
+	if model == "" {
+		return providerName
+	}
+	return providerName + "/" + model
+}
+
+func missionRunCompactPhase(run *MissionRun) string {
+	if run == nil {
+		return ""
+	}
+	current := currentMissionPhase(run)
+	if current == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s (%d/%d)", current.Name, run.CurrentPhase+1, len(run.Phases))
+}
+
+func renderMissionStartPreflight(w io.Writer, label, missionPath string, m *Mission, executionSummary string, executionPlan *missionStartExecutionPlan, existing []*MissionRun, warnings []string) {
+	_, _ = fmt.Fprintln(w)
+	_, _ = fmt.Fprintln(w, "Pre-start Check")
+	_, _ = fmt.Fprintf(w, "  Mission:   %s\n", displayPath(missionPath))
+	if strings.TrimSpace(label) != "" {
+		_, _ = fmt.Fprintf(w, "  Label:     %s\n", label)
+	}
+	if phases := missionStartPhaseChain(m); phases != "" {
+		_, _ = fmt.Fprintf(w, "  Phases:    %s\n", phases)
+	}
+	if strings.TrimSpace(executionSummary) != "" {
+		_, _ = fmt.Fprintf(w, "  Provider:  %s\n", executionSummary)
+	}
+	if executionPlan != nil {
+		isolation := strings.TrimSpace(executionPlan.IsolationMode)
+		if isolation == "" {
+			isolation = schema.IsolationInPlace
+		}
+		line := isolation
+		if isolation == schema.IsolationWorktree && strings.TrimSpace(executionPlan.TargetBranch) != "" {
+			line += " (target: " + executionPlan.TargetBranch + ")"
+		}
+		_, _ = fmt.Fprintf(w, "  Isolation: %s\n", line)
+	}
+	if len(existing) > 0 {
+		_, _ = fmt.Fprintf(w, "\n  %d existing mission(s) already use this TOML:\n", len(existing))
+		for _, run := range existing {
+			_, _ = fmt.Fprintf(w, "    %s  %s  %s  %s\n", missionLabelDisplay(run), missionRunStatusDisplay(run.Status), missionRunCompactPhase(run), relativeAge(run.UpdatedAt, timeNow()))
+		}
+	}
+	if len(warnings) > 0 {
+		for _, warning := range warnings {
+			_, _ = fmt.Fprintf(w, "\n  Warning: %s\n", warning)
+		}
+	}
+	_, _ = fmt.Fprintln(w)
+}
+
+func (a *App) confirmMissionStart(label, missionPath string, m *Mission, cfg Config, executionPlan *missionStartExecutionPlan, existing []*MissionRun, warnings []string) (bool, error) {
+	renderMissionStartPreflight(a.stdout, label, missionPath, m, missionStartExecutionSummary(cfg, m), executionPlan, existing, warnings)
+	reader := a.interactiveReader()
+	confirmed, ok, err := runInteractiveConfirmLine(reader, interactiveConfirmPromptView{Label: "Proceed and start a new mission?", DefaultYes: false},
+		func() { _, _ = fmt.Fprint(a.stdout, "Proceed and start a new mission? [y/N] ") },
+		func() {},
+		func() { _, _ = fmt.Fprintln(a.stdout, "enter y or n") },
+	)
+	if err != nil {
+		return false, err
+	}
+	return ok && confirmed, nil
+}
+
 func boolLabel(value bool) string {
 	if value {
 		return "yes"
@@ -392,6 +486,8 @@ func (a *App) runMission(ctx context.Context, args []string) int {
 		return a.runMissionSkip(ctx, args[1:])
 	case "abort":
 		return a.runMissionAbort(ctx, args[1:])
+	case "stop":
+		return a.runMissionStop(ctx, args[1:])
 	case "promote":
 		return a.runMissionPromote(ctx, args[1:])
 	case "discard":
@@ -413,15 +509,42 @@ func (a *App) runMissionHub(ctx context.Context) int {
 	if code := a.ensureInteractiveWorkspaceInitialized(ctx); code != 0 {
 		return code
 	}
+	return a.runMissionDashboardHub(ctx, "Mission", false)
+}
+
+func (a *App) runMissionDashboardHub(ctx context.Context, label string, includeGlobal bool) int {
+	if code := a.ensureInteractiveWorkspaceInitialized(ctx); code != 0 {
+		return code
+	}
 	session := a.interactiveSession()
 	defer closeInteractiveSession(session)
 	for {
-		choice, ok, err := session.Select(interactiveSelectPromptView{Label: "Mission", Options: missionHubOptions()})
+		store, err := openStore()
 		if err != nil {
 			return a.renderError(err)
 		}
-		if !ok || choice == "back" {
+		items, err := loadMissionDashboardItems(ctx, store)
+		_ = store.Close()
+		if err != nil {
+			return a.renderError(err)
+		}
+		choice, ok, err := session.Select(interactiveSelectPromptView{
+			Label:       label,
+			Options:     missionDashboardOptions(items, includeGlobal),
+			DetailTitle: "Active missions",
+			DetailLines: missionDashboardDetailLines(items),
+		})
+		if err != nil {
+			return a.renderError(err)
+		}
+		if !ok || choice == "back" || choice == "quit" {
 			return 0
+		}
+		if strings.HasPrefix(choice, "mission:") {
+			if code := a.runMissionDashboardDetail(ctx, session, strings.TrimPrefix(choice, "mission:")); code != 0 {
+				return code
+			}
+			continue
 		}
 		switch choice {
 		case "init":
@@ -444,6 +567,10 @@ func (a *App) runMissionHub(ctx context.Context) int {
 			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionShow(ctx, nil) }); code != 0 {
 				return code
 			}
+		case "stop":
+			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionStop(ctx, nil) }); code != 0 {
+				return code
+			}
 		case "report":
 			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionReport(ctx, nil) }); code != 0 {
 				return code
@@ -458,6 +585,18 @@ func (a *App) runMissionHub(ctx context.Context) int {
 			}
 		case "discard":
 			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionDiscard(ctx, nil) }); code != 0 {
+				return code
+			}
+		case "config":
+			if code := a.runConfigHub(ctx); code != 0 {
+				return code
+			}
+		case "doctor":
+			if code := a.runDoctor(ctx, nil); code != 0 {
+				return code
+			}
+		case "reference":
+			if code := a.presentReferenceHomePage(); code != 0 {
 				return code
 			}
 		}
@@ -476,6 +615,226 @@ func missionHubOptions() []interactiveOption {
 		{Label: "Promote", Value: "promote", Desc: "Merge a completed mission into the target branch"},
 		{Label: "Discard", Value: "discard", Desc: "Remove a mission worktree"},
 		{Label: "Back", Value: "back", Desc: "Go back to orxtr home"},
+	}
+}
+
+func loadMissionDashboardItems(ctx context.Context, store *Store) ([]missionRunListItem, error) {
+	if store == nil {
+		return nil, nil
+	}
+	workspace, err := workspacepkg.CurrentForLookupWith(osGetwd, ResolveWorkspace, ResolveInitWorkspace)
+	if err != nil {
+		return nil, err
+	}
+	runs, err := listMissionRunsForLookup(ctx, store, workspace, 20)
+	if err != nil {
+		return nil, err
+	}
+	active := make([]*MissionRun, 0, len(runs))
+	for _, run := range runs {
+		if missionRunIsActiveForCoTargetWarning(run) {
+			active = append(active, run)
+		}
+	}
+	if len(active) == 0 {
+		return nil, nil
+	}
+	repoView, err := buildMissionRepoView(ctx, store, workspace, active)
+	if err != nil {
+		return missionRunListItems(nil, active), nil
+	}
+	return missionRunListItemsWithExecutionSummary(ctx, store, repoView, active), nil
+}
+
+func missionDashboardDetailLines(items []missionRunListItem) []string {
+	if len(items) == 0 {
+		return []string{
+			"No active missions.",
+			"Start a new mission or initialize one with `orxtr mission init`.",
+		}
+	}
+	lines := make([]string, 0, len(items))
+	for _, item := range items {
+		run := item.MissionRun
+		if run == nil {
+			continue
+		}
+		provider := strings.TrimSpace(item.ExecutionProvider)
+		if provider == "" {
+			provider = "-"
+		}
+		if model := strings.TrimSpace(item.ExecutionModel); model != "" {
+			provider += "/" + model
+		}
+		lines = append(lines, fmt.Sprintf("%s  %s  %s  %s  %s", missionLabelDisplay(run), missionRunStatusDisplay(run.Status), missionRunCompactPhase(run), relativeAge(run.UpdatedAt, timeNow()), provider))
+	}
+	return lines
+}
+
+func missionDashboardOptions(items []missionRunListItem, includeGlobal bool) []interactiveOption {
+	options := make([]interactiveOption, 0, len(items)+8)
+	for _, item := range items {
+		run := item.MissionRun
+		if run == nil {
+			continue
+		}
+		desc := missionRunStatusDisplay(run.Status)
+		if phase := missionRunCompactPhase(run); phase != "" {
+			desc += "   " + phase
+		}
+		options = append(options, interactiveOption{
+			Label: missionLabelDisplay(run),
+			Value: "mission:" + run.MissionRunID,
+			Desc:  desc,
+		})
+	}
+	if includeGlobal {
+		options = append(options,
+			interactiveOption{Label: "New", Value: "init", Desc: "Create a new mission"},
+			interactiveOption{Label: "Start", Value: "start", Desc: "Start a new mission"},
+			interactiveOption{Label: "Continue", Value: "continue", Desc: "Resume a paused mission"},
+			interactiveOption{Label: "List", Value: "list", Desc: "List recent missions"},
+			interactiveOption{Label: "Config", Value: "config", Desc: "Edit providers and defaults"},
+			interactiveOption{Label: "Doctor", Value: "doctor", Desc: "Check providers and git setup"},
+			interactiveOption{Label: "Reference", Value: "reference", Desc: "Open the embedded guide"},
+			interactiveOption{Label: "Quit", Value: "quit"},
+		)
+		return options
+	}
+	options = append(options,
+		interactiveOption{Label: "New", Value: "init", Desc: "Create a new mission"},
+		interactiveOption{Label: "Start", Value: "start", Desc: "Start a mission"},
+		interactiveOption{Label: "Continue", Value: "continue", Desc: "Continue a paused mission"},
+		interactiveOption{Label: "Status", Value: "status", Desc: "Check mission progress"},
+		interactiveOption{Label: "Details", Value: "show", Desc: "View full mission details"},
+		interactiveOption{Label: "Stop", Value: "stop", Desc: "Stop or clean up a mission"},
+		interactiveOption{Label: "Report", Value: "report", Desc: "View the execution report"},
+		interactiveOption{Label: "List", Value: "list", Desc: "List recent missions"},
+		interactiveOption{Label: "Promote", Value: "promote", Desc: "Merge a completed mission into the target branch"},
+		interactiveOption{Label: "Discard", Value: "discard", Desc: "Remove a mission worktree"},
+		interactiveOption{Label: "Back", Value: "back", Desc: "Go back to orxtr home"},
+	)
+	return options
+}
+
+func missionDashboardItemByID(items []missionRunListItem, missionRunID string) *missionRunListItem {
+	for i := range items {
+		if items[i].MissionRun != nil && strings.TrimSpace(items[i].MissionRun.MissionRunID) == strings.TrimSpace(missionRunID) {
+			return &items[i]
+		}
+	}
+	return nil
+}
+
+func missionDashboardDetailOptions(run *MissionRun) []interactiveOption {
+	options := []interactiveOption{
+		{Label: "Status", Value: "status", Desc: "Show compact mission status"},
+		{Label: "Details", Value: "show", Desc: "Show full mission detail"},
+	}
+	switch {
+	case run == nil:
+	case run.Status == MissionRunRunning:
+		options = append(options, interactiveOption{Label: "Stop", Value: "stop", Desc: "Cancel the active run and abort the mission"})
+	case strings.HasPrefix(run.Status, "paused_"):
+		options = append(options,
+			interactiveOption{Label: "Continue", Value: "continue", Desc: "Resume the paused mission"},
+			interactiveOption{Label: "Stop", Value: "stop", Desc: "Abort this mission"},
+		)
+	case run.Status == MissionRunCompleted || run.Status == MissionRunFailed:
+		if run.IsolationMode == schema.IsolationWorktree {
+			options = append(options, interactiveOption{Label: "Stop", Value: "stop", Desc: "Clean up this mission worktree"})
+		}
+	}
+	if run != nil && missionPromoteAllowedWithMode(run, false) == nil {
+		options = append(options, interactiveOption{Label: "Promote", Value: "promote", Desc: "Promote this mission to the target branch"})
+	}
+	if run != nil && missionDiscardAllowed(run) == nil {
+		options = append(options, interactiveOption{Label: "Discard", Value: "discard", Desc: "Discard this mission worktree"})
+	}
+	options = append(options, interactiveOption{Label: "Back", Value: "back", Desc: "Return to the mission dashboard"})
+	return options
+}
+
+func missionDashboardDetailLinesForItem(item missionRunListItem) []string {
+	run := item.MissionRun
+	if run == nil {
+		return nil
+	}
+	lines := []string{
+		"Status: " + missionRunStatusDisplay(run.Status),
+		"Phase: " + missionShowValue(missionRunCompactPhase(run), "-"),
+		"Elapsed: " + relativeAge(run.UpdatedAt, timeNow()),
+	}
+	provider := strings.TrimSpace(item.ExecutionProvider)
+	if provider != "" {
+		if model := strings.TrimSpace(item.ExecutionModel); model != "" {
+			provider += "/" + model
+		}
+		lines = append(lines, "Provider: "+provider)
+	}
+	current := currentMissionPhase(run)
+	if current != nil && strings.TrimSpace(current.ErrorCode) != "" {
+		lines = append(lines, "Error: "+current.ErrorCode)
+	}
+	return lines
+}
+
+func (a *App) runMissionDashboardDetail(ctx context.Context, session interactiveSession, missionRunID string) int {
+	for {
+		store, err := openStore()
+		if err != nil {
+			return a.renderError(err)
+		}
+		items, err := loadMissionDashboardItems(ctx, store)
+		item := missionDashboardItemByID(items, missionRunID)
+		_ = store.Close()
+		if err != nil {
+			return a.renderError(err)
+		}
+		if item == nil || item.MissionRun == nil {
+			session.Summary("Mission unavailable", []string{"The selected mission is no longer active.", "Use `orxtr mission list` to review recent missions."})
+			return 0
+		}
+		run := item.MissionRun
+		choice, ok, err := session.Select(interactiveSelectPromptView{
+			Label:       missionLabelDisplay(run),
+			Options:     missionDashboardDetailOptions(run),
+			AllowBack:   true,
+			DetailTitle: "Mission",
+			DetailLines: missionDashboardDetailLinesForItem(*item),
+		})
+		if err != nil {
+			return a.renderError(err)
+		}
+		if !ok || choice == "back" || choice == interactiveBackValue {
+			return 0
+		}
+		switch choice {
+		case "status":
+			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionStatus(ctx, []string{run.MissionRunID}) }); code != 0 {
+				return code
+			}
+		case "show":
+			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionShow(ctx, []string{run.MissionRunID}) }); code != 0 {
+				return code
+			}
+		case "continue":
+			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionContinue(ctx, []string{run.MissionRunID}) }); code != 0 {
+				return code
+			}
+		case "stop":
+			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionStop(ctx, []string{run.MissionRunID}) }); code != 0 {
+				return code
+			}
+		case "promote":
+			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionPromote(ctx, []string{run.MissionRunID}) }); code != 0 {
+				return code
+			}
+		case "discard":
+			if code := a.runInteractiveHubCommand(session, func() int { return a.runMissionDiscard(ctx, []string{run.MissionRunID}) }); code != 0 {
+				return code
+			}
+		}
 	}
 }
 
@@ -1007,10 +1366,11 @@ func writeMissionInitContent(missionPath string, content []byte) (*Mission, stri
 
 func (a *App) runMissionStart(ctx context.Context, args []string) int {
 	fs := a.newFlagSet("mission start")
-	var jsonOut, detach bool
+	var jsonOut, detach, assumeYes bool
 	var isolationMode string
 	var targetBranch string
 	var promotionStrategy string
+	var label string
 	var driftCheck bool
 	var driftEvery int
 	var driftEvaluator string
@@ -1020,6 +1380,9 @@ func (a *App) runMissionStart(ctx context.Context, args []string) int {
 	var checkpointMaxTurns int
 	fs.BoolVar(&jsonOut, "json", false, "Output result as JSON")
 	fs.BoolVar(&detach, "detach", false, "Run the phased mission in background")
+	fs.BoolVar(&assumeYes, "yes", false, "Skip pre-start confirmation")
+	fs.BoolVar(&assumeYes, "y", false, "Skip pre-start confirmation")
+	fs.StringVar(&label, "label", "", "Persistent human-friendly mission label")
 	fs.StringVar(&isolationMode, "isolation", "", "Execution isolation mode: worktree (default in git repos) or inplace")
 	fs.StringVar(&targetBranch, "target-branch", "", "Target branch for isolated worktree execution")
 	fs.StringVar(&promotionStrategy, "promotion", "", "Integration strategy for isolated worktree missions: merge, squash, or ff-only")
@@ -1173,15 +1536,15 @@ func (a *App) runMissionStart(ctx context.Context, args []string) int {
 					stage = 8
 				}
 			}
-			return a.runMissionStartWithOptions(ctx, missionPath, jsonOut, detach, isolationMode, targetBranch, promotionStrategy, driftCheck, driftEvery, driftEvaluator, driftAction, checkpointPatterns, checkpointEvery, checkpointMaxTurns)
+			return a.runMissionStartWithOptions(ctx, missionPath, jsonOut, detach, assumeYes, label, isolationMode, targetBranch, promotionStrategy, driftCheck, driftEvery, driftEvaluator, driftAction, checkpointPatterns, checkpointEvery, checkpointMaxTurns)
 		}
 		a.printCommandHelp("mission start", fs)
 		return 40
 	}
-	return a.runMissionStartWithOptions(ctx, fs.Args()[0], jsonOut, detach, isolationMode, targetBranch, promotionStrategy, driftCheck, driftEvery, driftEvaluator, driftAction, checkpointPatterns, checkpointEvery, checkpointMaxTurns)
+	return a.runMissionStartWithOptions(ctx, fs.Args()[0], jsonOut, detach, assumeYes, label, isolationMode, targetBranch, promotionStrategy, driftCheck, driftEvery, driftEvaluator, driftAction, checkpointPatterns, checkpointEvery, checkpointMaxTurns)
 }
 
-func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPath string, jsonOut, detach bool, isolationMode, targetBranch, promotionStrategy string, driftCheck bool, driftEvery int, driftEvaluator, driftAction string, checkpointPatterns stringListFlag, checkpointEvery, checkpointMaxTurns int) int {
+func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPath string, jsonOut, detach, assumeYes bool, requestedLabel, isolationMode, targetBranch, promotionStrategy string, driftCheck bool, driftEvery int, driftEvaluator, driftAction string, checkpointPatterns stringListFlag, checkpointEvery, checkpointMaxTurns int) int {
 	missionPath, err := resolveMissionCLIPath(requestedMissionPath)
 	if err != nil {
 		return a.renderError(err)
@@ -1242,6 +1605,21 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 		return a.renderError(err)
 	}
 	defer func() { _ = store.Close() }()
+	scopeRuns, err := listMissionRunsForLookup(ctx, store, workspace, 0)
+	if err != nil {
+		return a.renderError(err)
+	}
+	label := strings.TrimSpace(requestedLabel)
+	if label != "" {
+		if err := validateMissionLabel(label); err != nil {
+			return a.renderError(err)
+		}
+		if missionRunLabelConflicts(scopeRuns, label, "") {
+			return a.renderError(Wrap(CodeConfigInvalid, fmt.Sprintf("mission label %q is already in use in this workspace scope", label), nil))
+		}
+	} else {
+		label = nextAutoMissionLabel(scopeRuns, missionPath)
+	}
 	if isolationMode == schema.IsolationWorktree {
 		inventory, err := sweepMissionRepoWorktrees(ctx, store, workspace, workspace.WorkspaceRoot, cfg)
 		if err != nil {
@@ -1256,11 +1634,23 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 	if err != nil {
 		return a.renderError(err)
 	}
-	if !jsonOut {
-		for _, warning := range executionPlan.Warnings {
-			_, _ = fmt.Fprintf(a.stdout, "warning: %s\n", warning)
+	existingSameMission := activeMissionRunsForPath(scopeRuns, missionPath, executionPlan.MissionRunID)
+	startWarnings := append([]string(nil), executionPlan.Warnings...)
+	startWarnings = append(startWarnings, permissionWarnings...)
+	if len(existingSameMission) > 0 {
+		startWarnings = append(startWarnings, fmt.Sprintf("%d existing mission(s) already use this mission file", len(existingSameMission)))
+	}
+	if !jsonOut && a.interactiveEnabled() && !a.nonInteractive && !assumeYes && len(startWarnings) > 0 {
+		confirmed, err := a.confirmMissionStart(label, missionPath, m, cfg, executionPlan, existingSameMission, startWarnings)
+		if err != nil {
+			return a.renderError(err)
 		}
-		for _, warning := range permissionWarnings {
+		if !confirmed {
+			_, _ = fmt.Fprintln(a.stdout, "Aborted. No mission started.")
+			return 0
+		}
+	} else if !jsonOut && len(startWarnings) > 0 {
+		for _, warning := range startWarnings {
 			_, _ = fmt.Fprintf(a.stdout, "warning: %s\n", warning)
 		}
 	}
@@ -1279,7 +1669,8 @@ func (a *App) runMissionStartWithOptions(ctx context.Context, requestedMissionPa
 		Mission:           m,
 		MissionPath:       missionPath,
 		MissionHash:       missionHash,
-		StartWarnings:     append(append([]string(nil), executionPlan.Warnings...), permissionWarnings...),
+		Label:             label,
+		StartWarnings:     startWarnings,
 		Config:            cfg,
 		Workspace:         executionPlan.Workspace,
 		SourceWorkspace:   executionPlan.SourceWorkspace,
@@ -1571,7 +1962,9 @@ func resolveMissionStartIsolationMode(ctx context.Context, raw string, workspace
 func (a *App) runMissionStatus(ctx context.Context, args []string) int {
 	fs := a.newFlagSet("mission status")
 	var jsonOut bool
+	var verbose bool
 	fs.BoolVar(&jsonOut, "json", false, "Output result as JSON")
+	fs.BoolVar(&verbose, "verbose", false, "Show detailed mission status")
 	if code, handled := a.parseFlagSet(fs, args); handled {
 		return code
 	}
@@ -1594,7 +1987,10 @@ func (a *App) runMissionStatus(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	if err := a.renderMissionRunWithOptions(store, missionRun, jsonOut, missionRenderOptions{ReadRecoveryApplied: readRecovered}); err != nil {
+	if err := a.renderMissionRunWithOptions(store, missionRun, jsonOut, missionRenderOptions{
+		ReadRecoveryApplied: readRecovered,
+		Compact:             !verbose,
+	}); err != nil {
 		return a.renderError(err)
 	}
 	return 0
@@ -2099,8 +2495,19 @@ func (a *App) runMissionAbort(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	if err := missionAbortAllowed(missionRun); err != nil {
+	aborted, err := abortMissionRun(ctx, store, missionRun)
+	if err != nil {
 		return a.renderError(err)
+	}
+	if err := a.renderMissionRun(store, aborted, jsonOut); err != nil {
+		return a.renderError(err)
+	}
+	return missionRunExitCode(aborted.Status)
+}
+
+func abortMissionRun(ctx context.Context, store *Store, missionRun *MissionRun) (*MissionRun, error) {
+	if err := missionAbortAllowed(missionRun); err != nil {
+		return nil, err
 	}
 	if missionRun.Status == MissionRunPausedCheckpoint {
 		if _, err := missionpkg.UpdateLatestCheckpointResponseLocalFirst(
@@ -2111,22 +2518,183 @@ func (a *App) runMissionAbort(ctx context.Context, args []string) int {
 			nil,
 			missionpkg.ArtifactDeps{},
 		); err != nil {
-			return a.renderError(err)
+			return nil, err
 		}
 	}
-	aborted, err := phasepkg.AbortMission(ctx, store, missionRun, phasepkg.ExecutorDeps{
+	return phasepkg.AbortMission(ctx, store, missionRun, phasepkg.ExecutorDeps{
 		Now: timeNow,
 		MaterializeMissionReport: func(ctx context.Context, store *Store, missionRun *MissionRun) error {
 			return materializeMissionReportBestEffort(ctx, store, missionRun, false)
 		},
 	})
+}
+
+func missionStopPickerOptions(runs []*MissionRun) []interactiveOption {
+	options := make([]interactiveOption, 0, len(runs))
+	for _, run := range runs {
+		if run == nil || run.PromotionStatus == schema.PromotionDiscarded {
+			continue
+		}
+		label := missionLabelDisplay(run)
+		desc := missionRunStatusDisplay(run.Status)
+		if phase := missionRunCompactPhase(run); phase != "" {
+			desc += "  " + phase
+		}
+		options = append(options, interactiveOption{Label: label, Value: label, Desc: desc})
+	}
+	return options
+}
+
+func (a *App) confirmMissionStop(message string) (bool, error) {
+	reader := a.interactiveReader()
+	confirmed, ok, err := runInteractiveConfirmLine(reader, interactiveConfirmPromptView{Label: message, DefaultYes: false},
+		func() { _, _ = fmt.Fprintf(a.stdout, "%s [y/N] ", message) },
+		func() {},
+		func() { _, _ = fmt.Fprintln(a.stdout, "enter y or n") },
+	)
+	if err != nil {
+		return false, err
+	}
+	return ok && confirmed, nil
+}
+
+func missionStopSummary(run *MissionRun) string {
+	if run == nil {
+		return ""
+	}
+	parts := []string{missionLabelDisplay(run), missionRunStatusDisplay(run.Status)}
+	if phase := missionRunCompactPhase(run); phase != "" {
+		parts = append(parts, phase)
+	}
+	return strings.Join(parts, "  ")
+}
+
+func (a *App) runMissionStop(ctx context.Context, args []string) int {
+	fs := a.newFlagSet("mission stop")
+	var cleanup bool
+	fs.BoolVar(&cleanup, "cleanup", false, "Also remove the worktree and branch when possible")
+	if code, handled := a.parseFlagSet(fs, args); handled {
+		return code
+	}
+	if len(fs.Args()) > 1 {
+		a.printCommandHelp("mission stop", fs)
+		return 40
+	}
+
+	store, err := openStore()
 	if err != nil {
 		return a.renderError(err)
 	}
-	if err := a.renderMissionRun(store, aborted, jsonOut); err != nil {
+	defer func() { _ = store.Close() }()
+
+	ref := ""
+	if len(fs.Args()) == 1 {
+		ref = strings.TrimSpace(fs.Args()[0])
+	}
+	if ref == "" && a.interactiveEnabled() {
+		_, runs, err := missionLookupRuns(ctx, store)
+		if err != nil {
+			return a.renderError(err)
+		}
+		options := missionStopPickerOptions(runs)
+		if len(options) == 0 {
+			return a.renderError(Wrap(CodeRunNotFound, "no mission runs found", nil))
+		}
+		session := a.interactiveSession()
+		defer closeInteractiveSession(session)
+		selected, ok, err := session.Select(interactiveSelectPromptView{Label: "Which mission should stop?", Options: options})
+		if err != nil {
+			return a.renderError(err)
+		}
+		if !ok {
+			return 0
+		}
+		ref = selected
+	}
+
+	missionRun, err := loadSelectedMissionRun(ctx, store, ref)
+	if err != nil {
 		return a.renderError(err)
 	}
-	return missionRunExitCode(aborted.Status)
+	if a.interactiveEnabled() && !a.nonInteractive {
+		_, _ = fmt.Fprintln(a.stdout, missionStopSummary(missionRun))
+		confirmed, err := a.confirmMissionStop("Stop this mission?")
+		if err != nil {
+			return a.renderError(err)
+		}
+		if !confirmed {
+			_, _ = fmt.Fprintln(a.stdout, "Aborted. Mission unchanged.")
+			return 0
+		}
+	}
+
+	stopped := missionRun
+	switch missionRun.Status {
+	case MissionRunRunning:
+		var cancelErr error
+		current := currentMissionPhase(missionRun)
+		if current == nil || strings.TrimSpace(current.RunID) == "" {
+			cancelErr = Wrap(CodeRunNotResumable, "mission is running without an attached phase run; forcing stop through reconciliation", nil)
+		} else {
+			run, runErr := store.GetRun(ctx, current.RunID)
+			if runErr != nil {
+				return a.renderError(runErr)
+			}
+			_, cancelErr = cancelActiveRunAndWait(ctx, store, run, 30*time.Second)
+		}
+		recovered, _, recoverErr := recoverMissionRunForReadResult(ctx, store, missionRun, true)
+		if recoverErr != nil {
+			if cancelErr != nil {
+				return a.renderError(cancelErr)
+			}
+			return a.renderError(recoverErr)
+		}
+		stopped = recovered
+		if stopped.Status == MissionRunRunning {
+			stopped, err = pauseMissionRunForReadRecovery(ctx, store, stopped, missionRunRecoveryReasonForSupervisorError(stopped))
+			if err != nil {
+				if cancelErr != nil {
+					return a.renderError(cancelErr)
+				}
+				return a.renderError(err)
+			}
+		}
+		if stopped.Status != MissionRunCompleted && stopped.Status != MissionRunFailed {
+			stopped, err = abortMissionRun(ctx, store, stopped)
+			if err != nil {
+				return a.renderError(err)
+			}
+		}
+	case MissionRunPausedApproval, MissionRunPausedFindingsRouting, MissionRunPausedQuota, MissionRunPausedCheckpoint, MissionRunPausedDrift, MissionRunPausedSavepoint, MissionRunPausedFailure:
+		stopped, err = abortMissionRun(ctx, store, missionRun)
+		if err != nil {
+			return a.renderError(err)
+		}
+	case MissionRunCompleted, MissionRunFailed:
+		stopped = missionRun
+	default:
+		return a.renderError(Wrap(CodeRunNotResumable, fmt.Sprintf("mission stop is not allowed from status %q", missionRun.Status), nil))
+	}
+
+	if !cleanup && a.interactiveEnabled() && !a.nonInteractive && stopped.IsolationMode == schema.IsolationWorktree && missionDiscardAllowed(stopped) == nil {
+		confirmed, err := a.confirmMissionStop("Clean up worktree and branch?")
+		if err != nil {
+			return a.renderError(err)
+		}
+		cleanup = confirmed
+	}
+	if cleanup && stopped.IsolationMode == schema.IsolationWorktree && missionDiscardAllowed(stopped) == nil {
+		result, err := discardMissionRun(ctx, store, stopped, true)
+		if err != nil {
+			return a.renderError(err)
+		}
+		stopped = result.MissionRun
+	}
+
+	if err := a.renderMissionRun(store, stopped, false); err != nil {
+		return a.renderError(err)
+	}
+	return missionRunExitCode(stopped.Status)
 }
 
 func (a *App) runMissionPromote(ctx context.Context, args []string) int {
@@ -2250,8 +2818,10 @@ func (a *App) runMissionDiscard(ctx context.Context, args []string) int {
 func (a *App) runMissionList(ctx context.Context, args []string) int {
 	fs := a.newFlagSet("mission list")
 	var jsonOut bool
+	var verbose bool
 	limit := 20
 	fs.BoolVar(&jsonOut, "json", false, "Output result as JSON")
+	fs.BoolVar(&verbose, "verbose", false, "Show detailed mission list")
 	fs.IntVar(&limit, "limit", limit, "Maximum number of mission runs to show")
 	if code, handled := a.parseFlagSet(fs, args); handled {
 		return code
@@ -2284,14 +2854,14 @@ func (a *App) runMissionList(ctx context.Context, args []string) int {
 	}
 	items := missionRunListItemsWithExecutionSummary(ctx, store, repoView, runs)
 	if !jsonOut {
-		if presented, err := a.presentScreenPage(buildMissionRunListScreenPage(buildMissionRunListTextView(items))); presented {
+		if presented, err := a.presentScreenPage(buildMissionRunListScreenPage(buildMissionRunListTextView(items, verbose), verbose)); presented {
 			if err != nil {
 				return a.renderError(err)
 			}
 			return 0
 		}
 	}
-	a.renderMissionRuns(items, jsonOut)
+	a.renderMissionRuns(items, jsonOut, verbose)
 	return 0
 }
 
@@ -2590,7 +3160,7 @@ func loadSelectedMissionRunWithReadRecovery(ctx context.Context, store *Store, m
 	var missionRun *MissionRun
 	var err error
 	if strings.TrimSpace(missionRunID) != "" {
-		missionRun, err = store.GetMissionRun(ctx, missionRunID)
+		missionRun, err = resolveMissionRunRef(ctx, store, missionRunID)
 		if err != nil {
 			return nil, false, err
 		}
@@ -3565,12 +4135,21 @@ func splitMissionResumeArgs(args []string, filePath string) (string, []string) {
 		return "", nil
 	}
 	if len(args) == 1 {
-		if filePath != "" || strings.HasPrefix(args[0], "mr_") {
+		if filePath != "" || looksLikeExplicitMissionRef(args[0]) {
 			return args[0], nil
 		}
 		return "", args
 	}
 	return args[0], args[1:]
+}
+
+func looksLikeExplicitMissionRef(value string) bool {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return false
+	}
+	lower := strings.ToLower(value)
+	return strings.HasPrefix(lower, "mr_") || strings.Contains(value, "#")
 }
 
 func resolveMissionResumeFeedback(filePath string, args []string) (string, error) {

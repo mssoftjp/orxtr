@@ -184,11 +184,18 @@ func TestAppRunUsesInteractiveSessionFactoryForHomeHub(t *testing.T) {
 		}
 	}
 	foundReference := false
+	foundInit := false
 	for _, option := range session.selectViews[0].Options {
+		if option.Value == "init" && strings.Contains(strings.ToLower(option.Desc), "create a new mission") {
+			foundInit = true
+		}
 		if option.Value == "reference" && strings.Contains(option.Desc, "embedded guide") {
 			foundReference = true
 			break
 		}
+	}
+	if !foundInit {
+		t.Fatalf("home hub missing init entry: %#v", session.selectViews[0].Options)
 	}
 	if !foundReference {
 		t.Fatalf("home hub missing reference entry: %#v", session.selectViews[0].Options)
@@ -1043,11 +1050,12 @@ func TestBuildDoctorRunningPageDeepIncludesUsageWarning(t *testing.T) {
 	}
 }
 
-func TestBuildMissionRunListTextViewIncludesPhaseMissionAndMeta(t *testing.T) {
+func TestBuildMissionRunListTextViewIncludesPhaseLabelAndMeta(t *testing.T) {
 	view := buildMissionRunListTextView([]missionRunListItem{
 		{
 			MissionRun: &MissionRun{
 				MissionRunID:    "mr_123",
+				Label:           "mission#1",
 				Status:          MissionRunPausedFailure,
 				UpdatedAt:       time.Now().Add(-2 * time.Minute).UTC().Format(time.RFC3339),
 				MissionPath:     "/tmp/workspace/mission.toml",
@@ -1064,7 +1072,7 @@ func TestBuildMissionRunListTextViewIncludesPhaseMissionAndMeta(t *testing.T) {
 			ExecutionModel:         "gpt-5.4-mini",
 			ExecutionEffort:        "high",
 		},
-	})
+	}, true)
 	if view.Empty {
 		t.Fatalf("buildMissionRunListTextView().Empty = true")
 	}
@@ -1078,8 +1086,8 @@ func TestBuildMissionRunListTextViewIncludesPhaseMissionAndMeta(t *testing.T) {
 	if !strings.Contains(row.Phase, "2/2 check") {
 		t.Fatalf("row.Phase = %q", row.Phase)
 	}
-	if !strings.Contains(row.Mission, "/tmp/workspace/mission.toml") {
-		t.Fatalf("row.Mission = %q", row.Mission)
+	if row.Label != "mission#1" {
+		t.Fatalf("row.Label = %q", row.Label)
 	}
 	meta := strings.Join(row.Meta, " | ")
 	for _, want := range []string{"provider: codex", "model: gpt-5.4-mini", "effort: high", "target: main", "candidate: feature/x", "worktree: retained"} {
@@ -1093,16 +1101,17 @@ func TestBuildMissionRunListScreenPageIncludesRowsAndCount(t *testing.T) {
 	page := buildMissionRunListScreenPage(missionRunListTextView{
 		Rows: []missionRunListTextRow{
 			{
-				Updated: "2m",
-				Status:  "Paused - Failure",
-				Phase:   "2/2 check",
-				Mission: "/tmp/workspace/mission.toml",
-				Meta:    []string{"target: main", "worktree: retained"},
+				Label:    "mission#1",
+				Elapsed:  "2m",
+				Status:   "Paused - Failure",
+				Phase:    "2/2 check",
+				Provider: "codex/gpt-5.4-mini",
+				Meta:     []string{"target: main", "worktree: retained"},
 			},
 		},
-	})
+	}, true)
 	text := strings.Join(buildScreenInteractivePage(page, 80), "\n")
-	for _, want := range []string{"Mission list", "Overview", "count: 1", "Mission runs", "2m", "Paused - Failure", "target: main"} {
+	for _, want := range []string{"Mission list", "Overview", "count: 1", "Mission runs", "mission#1", "2m", "Paused - Failure", "target: main"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("buildMissionRunListScreenPage() missing %q:\n%s", want, text)
 		}
@@ -2074,9 +2083,26 @@ func TestMissionStartIsolationOptionsForSavepointMissionRestrictsToWorktree(t *t
 }
 
 func TestAppRunOpensHomeHubOnTTY(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	workspaceRoot := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(workspaceRoot, ".orxtr"), 0o700); err != nil {
+		t.Fatalf("MkdirAll(.orxtr): %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(workspaceRoot, ".orxtr", "config.toml"), RenderDefaultWorkspaceConfig(), 0o600); err != nil {
+		t.Fatalf("WriteFile(config): %v", err)
+	}
+	prevWD, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd(): %v", err)
+	}
+	defer func() { _ = os.Chdir(prevWD) }()
+	if err := os.Chdir(workspaceRoot); err != nil {
+		t.Fatalf("Chdir(): %v", err)
+	}
+
 	var stdout bytes.Buffer
 	app := NewApp(&stdout, &bytes.Buffer{})
-	app.stdin = strings.NewReader("5\n")
+	app.stdin = strings.NewReader("8\n")
 	app.missionReviewTTY = func() bool { return true }
 
 	if code := app.Run(context.Background(), nil); code != 0 {

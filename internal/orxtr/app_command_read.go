@@ -263,12 +263,19 @@ func (a *App) runCancel(ctx context.Context, args []string) int {
 	if err != nil {
 		return a.renderError(err)
 	}
-	if !IsActive(run.RuntimeState) {
-		return a.renderError(Wrap(CodeRunNotFound, "no active run to cancel", nil))
+	if _, err := cancelActiveRunAndWait(ctx, store, run, 0); err != nil {
+		return a.renderError(err)
+	}
+	return 0
+}
+
+func cancelActiveRunAndWait(ctx context.Context, store *Store, run *RunRecord, timeout time.Duration) (*RunRecord, error) {
+	if run == nil || !IsActive(run.RuntimeState) {
+		return nil, Wrap(CodeRunNotFound, "no active run to cancel", nil)
 	}
 	cancelPath := rundir.CancelRequestedPath(store.PathsForRun(run).RunDir)
 	if err := WriteFileAtomic(cancelPath, []byte(nowRFC3339(timeNow())+"\n"), 0o600); err != nil {
-		return a.renderError(Wrap(CodeInternal, "write cancel request", err))
+		return nil, Wrap(CodeInternal, "write cancel request", err)
 	}
 	if run.SupervisorPID > 0 {
 		_ = syscall.Kill(run.SupervisorPID, syscall.SIGINT)
@@ -276,14 +283,20 @@ func (a *App) runCancel(ctx context.Context, args []string) int {
 	if run.ProviderPID > 0 {
 		_ = syscall.Kill(-run.ProviderPID, syscall.SIGINT)
 	}
+	waitCtx := ctx
+	var cancel context.CancelFunc
+	if timeout > 0 {
+		waitCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 	for {
-		current, currentErr := store.GetRun(ctx, run.RunID)
+		current, currentErr := store.GetRun(waitCtx, run.RunID)
 		if currentErr != nil {
-			return a.renderError(currentErr)
+			return nil, currentErr
 		}
-		current, currentErr = supervision.RecoverRunForRead(ctx, store, current, readDeps())
+		current, currentErr = supervision.RecoverRunForRead(waitCtx, store, current, readDeps())
 		if currentErr != nil {
-			return a.renderError(currentErr)
+			return nil, currentErr
 		}
 		if !IsActive(current.RuntimeState) {
 			if cancelRecoveryState(current) {
@@ -293,14 +306,14 @@ func (a *App) runCancel(ctx context.Context, args []string) int {
 				if current.EndedAt == "" {
 					current.EndedAt = current.UpdatedAt
 				}
-				if err := store.UpsertRun(ctx, current); err != nil {
-					return a.renderError(err)
+				if err := store.UpsertRun(waitCtx, current); err != nil {
+					return nil, err
 				}
 			}
-			return 0
+			return current, nil
 		}
-		if err := waitForRunSnapshotChange(ctx, store, current, 250*time.Millisecond); err != nil {
-			return a.renderError(err)
+		if err := waitForRunSnapshotChange(waitCtx, store, current, 250*time.Millisecond); err != nil {
+			return current, err
 		}
 	}
 }

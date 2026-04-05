@@ -27,10 +27,14 @@ type boldStyler interface {
 
 type missionRunRenderPayload struct {
 	*MissionRun
+	Label                         string                            `json:"label,omitempty"`
 	Mission                       *Mission                          `json:"mission,omitempty"`
 	ReadRecoveryApplied           bool                              `json:"read_recovery_applied,omitempty"`
 	ReconciliationSummary         string                            `json:"reconciliation_summary,omitempty"`
 	ActionHint                    string                            `json:"action_hint,omitempty"`
+	NextActions                   []string                          `json:"next_actions,omitempty"`
+	CurrentProvider               string                            `json:"current_provider,omitempty"`
+	CurrentModel                  string                            `json:"current_model,omitempty"`
 	CurrentErrorCode              string                            `json:"current_error_code,omitempty"`
 	CurrentErrorMessage           string                            `json:"current_error_message,omitempty"`
 	CurrentStderrTail             string                            `json:"current_stderr_tail,omitempty"`
@@ -60,11 +64,12 @@ type missionRunListItem struct {
 }
 
 type missionRunListTextRow struct {
-	Updated string
-	Status  string
-	Phase   string
-	Mission string
-	Meta    []string
+	Label    string
+	Status   string
+	Phase    string
+	Elapsed  string
+	Provider string
+	Meta     []string
 }
 
 type missionRunListTextView struct {
@@ -90,6 +95,7 @@ type runListTextView struct {
 
 type missionRenderOptions struct {
 	ReadRecoveryApplied bool
+	Compact             bool
 }
 
 func runOutcomeReason(run *RunRecord) string {
@@ -639,7 +645,7 @@ func (a *App) printUsageTo(w io.Writer) {
 	_, _ = fmt.Fprintln(w, s.Bold("Deprecated:"))
 	printCmd("cancel", "Cancel a legacy run (use `mission abort` for missions)")
 	_, _ = fmt.Fprintln(w)
-	_, _ = fmt.Fprintf(w, "%s\n", s.Dim("On a TTY, bare `orxtr`, `orxtr mission`, and `orxtr config` open interactive hubs. Use `--non-interactive` before or after the subcommand to suppress prompts."))
+	_, _ = fmt.Fprintf(w, "%s\n", s.Dim("On a TTY, bare `orxtr` and `orxtr mission` open the mission dashboard; `orxtr config` opens the config hub. Use `--non-interactive` before or after the subcommand to suppress prompts."))
 	_, _ = fmt.Fprintf(w, "%s\n", s.Dim("Run 'orxtr <command> --help' for command-specific flags and examples."))
 	_, _ = fmt.Fprintf(w, "%s\n", s.Dim(referenceHelpHint))
 }
@@ -909,8 +915,12 @@ func (a *App) renderMissionRunWithOptions(store *Store, missionRun *MissionRun, 
 	if jsonOut {
 		return a.writeJSON(payload)
 	}
-	if presented, err := a.presentScreenPage(buildMissionRunScreenPage(store, payload)); presented {
+	if presented, err := a.presentScreenPage(buildMissionRunScreenPage(store, payload, opts.Compact)); presented {
 		return err
+	}
+	if opts.Compact {
+		renderMissionRunCompactText(a.stdout, payload)
+		return nil
 	}
 	renderMissionRunText(a.stdout, store, payload, a.style)
 	return nil
@@ -920,6 +930,9 @@ func renderMissionRunText(w io.Writer, store *Store, payload missionRunRenderPay
 	missionRun := payload.MissionRun
 	if missionRun == nil {
 		return
+	}
+	if payload.Label != "" {
+		_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Label"), payload.Label)
 	}
 	_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Mission"), displayPath(missionRun.MissionPath))
 	_, _ = fmt.Fprintf(w, "%s: %s\n", s.Bold("Status"), missionRunStatusSummary(missionRun))
@@ -1129,7 +1142,7 @@ func renderMissionRunText(w io.Writer, store *Store, payload missionRunRenderPay
 	}
 }
 
-func buildMissionRunScreenPage(store *Store, payload missionRunRenderPayload) screenInteractivePage {
+func buildMissionRunScreenPage(store *Store, payload missionRunRenderPayload, compact bool) screenInteractivePage {
 	if payload.MissionRun == nil {
 		return screenInteractivePage{
 			Title:       "Mission status",
@@ -1140,7 +1153,11 @@ func buildMissionRunScreenPage(store *Store, payload missionRunRenderPayload) sc
 		}
 	}
 	var buf bytes.Buffer
-	renderMissionRunText(&buf, store, payload, termstyle.New(&buf, "never"))
+	if compact {
+		renderMissionRunCompactText(&buf, payload)
+	} else {
+		renderMissionRunText(&buf, store, payload, termstyle.New(&buf, "never"))
+	}
 	text := strings.TrimRight(buf.String(), "\n")
 	body := []string{}
 	if text != "" {
@@ -1160,6 +1177,7 @@ func missionRunRenderPayloadForDisplay(store *Store, missionRun *MissionRun, opt
 	if missionRun == nil {
 		return payload
 	}
+	payload.Label = strings.TrimSpace(missionRun.Label)
 	payload.Verification = buildMissionVerificationView(missionRun.VerificationSummary, missionRun.VerificationResults, nil)
 	var missionSnapshot *Mission
 	var cfg Config
@@ -1206,6 +1224,8 @@ func missionRunRenderPayloadForDisplay(store *Store, missionRun *MissionRun, opt
 					run = recovered
 				}
 				paths := store.PathsForRun(run)
+				payload.CurrentProvider = strings.TrimSpace(run.Provider)
+				payload.CurrentModel = strings.TrimSpace(run.Model)
 				payload.CurrentErrorCode = strings.TrimSpace(run.ErrorCode)
 				payload.CurrentErrorMessage = runOutcomeReason(run)
 				if stderrTail := readStderrTail(paths.StderrLog, 8); stderrTail != "" && shouldShowStderrTail(BuildEnvelope(run, paths)) {
@@ -1226,6 +1246,7 @@ func missionRunRenderPayloadForDisplay(store *Store, missionRun *MissionRun, opt
 		}
 	}
 	payload.ActionHint = missionShowActionHint(missionRun, phases)
+	payload.NextActions = missionNextActions(missionRun)
 	payload.ReconciliationSummary = missionRunReconciliationSummary(missionRun, phases)
 	return payload
 }
@@ -1263,6 +1284,128 @@ func missionRunReconciliationSummary(missionRun *MissionRun, phases []missionSho
 		}
 	}
 	return ""
+}
+
+func missionNextActions(missionRun *MissionRun) []string {
+	if missionRun == nil {
+		return nil
+	}
+	id := missionLabelDisplay(missionRun)
+	switch missionRun.Status {
+	case MissionRunPausedApproval:
+		return []string{"orxtr mission approve " + id, `orxtr mission reject ` + id + ` "feedback"`, "orxtr mission abort " + id}
+	case MissionRunPausedFindingsRouting:
+		return []string{"orxtr mission continue " + id, `orxtr mission reject ` + id + ` "feedback"`, "orxtr mission abort " + id}
+	case MissionRunPausedCheckpoint:
+		return []string{"orxtr mission continue " + id, "orxtr mission abort " + id}
+	case MissionRunPausedDrift:
+		return []string{"orxtr mission continue --accept-suggestion " + id, "orxtr mission continue --ignore-drift " + id, "orxtr mission abort " + id}
+	case MissionRunPausedSavepoint:
+		return []string{"orxtr mission continue " + id, "orxtr mission abort " + id}
+	case MissionRunPausedFailure:
+		return []string{"orxtr mission continue " + id, "orxtr mission skip " + id, "orxtr mission abort " + id}
+	case MissionRunPausedQuota:
+		return []string{"orxtr mission continue " + id, "orxtr mission abort " + id}
+	case MissionRunRunning:
+		if missionRun.Detached && missionRun.SupervisorPID == 0 {
+			return []string{"orxtr mission continue " + id}
+		}
+	case MissionRunCompleted, MissionRunFailed:
+		if missionRun.IsolationMode == schema.IsolationWorktree && missionRun.PromotionStatus != schema.PromotionDiscarded && missionRun.PromotionStatus != schema.PromotionPromoted {
+			return []string{"orxtr mission stop --cleanup " + id}
+		}
+	}
+	return nil
+}
+
+func missionPhaseProgressLine(missionRun *MissionRun) string {
+	if missionRun == nil || len(missionRun.Phases) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(missionRun.Phases))
+	for _, phase := range missionRun.Phases {
+		marker := "·"
+		switch phase.Status {
+		case PhaseStatusCompleted:
+			marker = "✔"
+		case PhaseStatusFailed:
+			marker = "✘"
+		case PhaseStatusRunning:
+			marker = "▶"
+		case PhaseStatusSkipped:
+			marker = "↷"
+		}
+		parts = append(parts, marker+" "+phase.Name)
+	}
+	return strings.Join(parts, " -> ")
+}
+
+func missionWarningHint(warning string) string {
+	text := strings.ToLower(strings.TrimSpace(warning))
+	switch {
+	case strings.Contains(text, "promotion-relevant local changes"):
+		return "`git stash` or commit before promoting."
+	case strings.Contains(text, "already target branch"):
+		return "Use `orxtr mission list` to review."
+	case strings.Contains(text, "source workspace is on"):
+		return "Switch the source workspace back to the target branch before promoting."
+	default:
+		return ""
+	}
+}
+
+func renderMissionRunCompactText(w io.Writer, payload missionRunRenderPayload) {
+	missionRun := payload.MissionRun
+	if missionRun == nil {
+		return
+	}
+	title := missionLabelDisplay(missionRun)
+	if title == "" {
+		title = displayPath(missionRun.MissionPath)
+	}
+	_, _ = fmt.Fprintf(w, "%s - %s\n\n", title, missionRunStatusDisplay(missionRun.Status))
+	if payload.ActionHint != "" {
+		_, _ = fmt.Fprintf(w, "  -> Next: %s\n", payload.ActionHint)
+		for _, action := range payload.NextActions {
+			_, _ = fmt.Fprintf(w, "     %s\n", action)
+		}
+		_, _ = fmt.Fprintln(w)
+	}
+	current := currentMissionPhase(missionRun)
+	phaseText := "-"
+	runID := ""
+	errCode := payload.CurrentErrorCode
+	if current != nil {
+		phaseText = fmt.Sprintf("%s (%d/%d)", current.Name, missionRun.CurrentPhase+1, len(missionRun.Phases))
+		runID = strings.TrimSpace(current.RunID)
+		if errCode == "" {
+			errCode = strings.TrimSpace(current.ErrorCode)
+		}
+	}
+	_, _ = fmt.Fprintf(w, "  Phase:    %-24s", phaseText)
+	if errCode != "" {
+		_, _ = fmt.Fprintf(w, " Error:  %s", errCode)
+	}
+	_, _ = fmt.Fprintln(w)
+	provider := missionShowValue(payload.CurrentProvider, "-")
+	if payload.CurrentModel != "" {
+		provider += "/" + payload.CurrentModel
+	}
+	_, _ = fmt.Fprintf(w, "  Provider: %-24s Tokens: %s\n", provider, missionShowValue(renderTokenUsageLine(missionRun.InputTokens, missionRun.OutputTokens, missionRun.TotalTokens, missionRun.TokenUsageReliable), "-"))
+	_, _ = fmt.Fprintf(w, "  Elapsed:  %-24s", relativeAge(missionRun.UpdatedAt, timeNow()))
+	if runID != "" {
+		_, _ = fmt.Fprintf(w, " Run:    %s", runID)
+	}
+	_, _ = fmt.Fprintln(w)
+	for _, warning := range missionRun.Warnings {
+		_, _ = fmt.Fprintf(w, "\n  Warning: %s\n", warning)
+		if hint := missionWarningHint(warning); hint != "" {
+			_, _ = fmt.Fprintf(w, "    -> %s\n", hint)
+		}
+	}
+	if progress := missionPhaseProgressLine(missionRun); progress != "" {
+		_, _ = fmt.Fprintf(w, "\n  Phases: %s\n", progress)
+	}
 }
 
 func missionRunPhaseAutoContinueSummaries(ctx context.Context, store *Store, missionRun *MissionRun, missionSnapshot *Mission) []missionPhaseAutoContinueSummary {
@@ -1716,26 +1859,26 @@ func shortCommitID(commit string) string {
 	return commit[:12]
 }
 
-func (a *App) renderMissionRuns(items []missionRunListItem, jsonOut bool) {
+func (a *App) renderMissionRuns(items []missionRunListItem, jsonOut bool, verbose bool) {
 	if jsonOut {
 		_ = json.NewEncoder(a.stdout).Encode(items)
 		return
 	}
-	view := buildMissionRunListTextView(items)
+	view := buildMissionRunListTextView(items, verbose)
 	if view.Empty {
 		_, _ = fmt.Fprintln(a.stdout, "no mission runs found")
 		return
 	}
-	_, _ = fmt.Fprintf(a.stdout, "  %-8s  %-24s  %-24s  %s\n", "UPDATED", "STATUS", "PHASE", "MISSION")
+	_, _ = fmt.Fprintf(a.stdout, "  %-20s  %-16s  %-20s  %-8s  %s\n", "LABEL", "STATUS", "PHASE", "ELAPSED", "PROVIDER")
 	for _, row := range view.Rows {
-		_, _ = fmt.Fprintf(a.stdout, "  %-8s  %-24s  %-24s  %s\n", row.Updated, row.Status, row.Phase, row.Mission)
-		if len(row.Meta) > 0 {
+		_, _ = fmt.Fprintf(a.stdout, "  %-20s  %-16s  %-20s  %-8s  %s\n", row.Label, row.Status, row.Phase, row.Elapsed, row.Provider)
+		if verbose && len(row.Meta) > 0 {
 			_, _ = fmt.Fprintf(a.stdout, "  %s\n", a.style.Dim("         "+strings.Join(row.Meta, "   ")))
 		}
 	}
 }
 
-func buildMissionRunListTextView(items []missionRunListItem) missionRunListTextView {
+func buildMissionRunListTextView(items []missionRunListItem, verbose bool) missionRunListTextView {
 	if len(items) == 0 {
 		return missionRunListTextView{Empty: true}
 	}
@@ -1749,12 +1892,20 @@ func buildMissionRunListTextView(items []missionRunListItem) missionRunListTextV
 		if current := currentMissionPhase(run); current != nil {
 			phase = fmt.Sprintf("%d/%d %s", run.CurrentPhase+1, len(run.Phases), current.Name)
 		}
+		provider := "-"
+		if strings.TrimSpace(item.ExecutionProvider) != "" {
+			provider = item.ExecutionProvider
+			if strings.TrimSpace(item.ExecutionModel) != "" {
+				provider += "/" + item.ExecutionModel
+			}
+		}
 		rows = append(rows, missionRunListTextRow{
-			Updated: relativeAge(run.UpdatedAt, timeNow()),
-			Status:  missionRunStatusDisplay(run.Status),
-			Phase:   summarizeInline(phase, 24),
-			Mission: displayPath(run.MissionPath),
-			Meta:    missionRunListMeta(item),
+			Label:    summarizeInline(missionLabelDisplay(run), 20),
+			Status:   summarizeInline(missionRunStatusDisplay(run.Status), 16),
+			Phase:    summarizeInline(phase, 20),
+			Elapsed:  relativeAge(run.UpdatedAt, timeNow()),
+			Provider: summarizeInline(provider, 20),
+			Meta:     missionRunListMeta(item, verbose),
 		})
 	}
 	if len(rows) == 0 {
@@ -1763,7 +1914,7 @@ func buildMissionRunListTextView(items []missionRunListItem) missionRunListTextV
 	return missionRunListTextView{Rows: rows}
 }
 
-func buildMissionRunListScreenPage(view missionRunListTextView) screenInteractivePage {
+func buildMissionRunListScreenPage(view missionRunListTextView, verbose bool) screenInteractivePage {
 	if view.Empty {
 		return screenInteractivePage{
 			Title:       "Mission list",
@@ -1775,8 +1926,8 @@ func buildMissionRunListScreenPage(view missionRunListTextView) screenInteractiv
 	}
 	body := make([]string, 0, len(view.Rows)*2)
 	for _, row := range view.Rows {
-		body = append(body, fmt.Sprintf("%-8s  %-24s  %-24s  %s", row.Updated, row.Status, row.Phase, row.Mission))
-		if len(row.Meta) > 0 {
+		body = append(body, fmt.Sprintf("%-20s  %-16s  %-20s  %-8s  %s", row.Label, row.Status, row.Phase, row.Elapsed, row.Provider))
+		if verbose && len(row.Meta) > 0 {
 			body = append(body, "  "+strings.Join(row.Meta, "   "))
 		}
 	}
@@ -1822,9 +1973,12 @@ func missionRunListItems(repoView *missionrun.RepoView, runs []*MissionRun) []mi
 	return items
 }
 
-func missionRunListMeta(item missionRunListItem) []string {
+func missionRunListMeta(item missionRunListItem, verbose bool) []string {
 	run := item.MissionRun
 	if run == nil {
+		return nil
+	}
+	if !verbose {
 		return nil
 	}
 	meta := make([]string, 0, 7)

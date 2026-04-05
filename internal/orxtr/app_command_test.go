@@ -87,7 +87,7 @@ func TestGlobalNonInteractiveFlagWorksAfterSubcommand(t *testing.T) {
 	if code := app.Run(context.Background(), []string{"mission", "--non-interactive"}); code != 40 {
 		t.Fatalf("Run(mission --non-interactive) = %d, want 40", code)
 	}
-	if got := stderr.String(); strings.Contains(got, "unknown mission subcommand") || !strings.Contains(got, "orxtr mission <init|validate|start|continue|status|show|report|list|promote|discard|artifacts|artifact|approve|reject|skip|abort> ...") {
+	if got := stderr.String(); strings.Contains(got, "unknown mission subcommand") || !strings.Contains(got, "orxtr mission <init|validate|start|continue|status|show|report|list|stop|promote|discard|artifacts|artifact|approve|reject|skip|abort> ...") {
 		t.Fatalf("stderr = %q", got)
 	}
 
@@ -161,7 +161,7 @@ func TestCommandHelpExitsZero(t *testing.T) {
 		if code := app.Run(context.Background(), []string{"mission", "--help"}); code != 0 {
 			t.Fatalf("Run(mission --help) code = %d, want 0", code)
 		}
-		if !strings.Contains(stderr.String(), "orxtr mission <init|validate|start|continue|status|show|report|list|promote|discard|artifacts|artifact|approve|reject|skip|abort> ...") {
+		if !strings.Contains(stderr.String(), "orxtr mission <init|validate|start|continue|status|show|report|list|stop|promote|discard|artifacts|artifact|approve|reject|skip|abort> ...") {
 			t.Fatalf("stderr = %q", stderr.String())
 		}
 	})

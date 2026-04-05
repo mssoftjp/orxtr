@@ -327,38 +327,7 @@ func sanitizeInteractiveSummaryLine(line string) string {
 }
 
 func (a *App) runHomeHub(ctx context.Context) int {
-	if code := a.ensureInteractiveWorkspaceInitialized(ctx); code != 0 {
-		return code
-	}
-	session := a.interactiveSession()
-	defer closeInteractiveSession(session)
-	for {
-		choice, ok, err := session.Select(interactiveSelectPromptView{Label: "orxtr", Options: homeHubOptions()})
-		if err != nil {
-			return a.renderError(err)
-		}
-		if !ok || choice == "quit" {
-			return 0
-		}
-		switch choice {
-		case "mission":
-			if code := a.runMissionHub(ctx); code != 0 {
-				return code
-			}
-		case "config":
-			if code := a.runConfigHub(ctx); code != 0 {
-				return code
-			}
-		case "doctor":
-			if code := a.runDoctor(ctx, nil); code != 0 {
-				return code
-			}
-		case "reference":
-			if code := a.presentReferenceHomePage(); code != 0 {
-				return code
-			}
-		}
-	}
+	return a.runMissionDashboardHub(ctx, "orxtr", true)
 }
 
 func (a *App) presentReferenceHomePage() int {

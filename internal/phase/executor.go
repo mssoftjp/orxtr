@@ -29,6 +29,7 @@ type ExecuteInput struct {
 	Mission           *schema.Mission
 	MissionPath       string
 	MissionHash       string
+	Label             string
 	StartWarnings     []string
 	Config            schema.Config
 	Workspace         schema.WorkspaceInfo
@@ -140,6 +141,7 @@ func PrepareMissionRun(ctx context.Context, store *storepkg.Store, input Execute
 	}
 	missionRun := &schema.MissionRun{
 		MissionRunID:           missionRunID,
+		Label:                  strings.TrimSpace(input.Label),
 		WorkspaceID:            input.Workspace.WorkspaceID,
 		WorkspaceRoot:          input.Workspace.WorkspaceRoot,
 		RepoID:                 input.Workspace.RepoID,

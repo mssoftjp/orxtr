@@ -114,8 +114,8 @@ var commandHelps = map[string]commandHelp{
 		},
 	},
 	"mission": {
-		Usage: "orxtr mission <init|validate|start|continue|status|show|report|list|promote|discard|artifacts|artifact|approve|reject|skip|abort> ...",
-		Desc:  "Manage phased missions end to end: scaffold a mission, start it, recover paused phases through `mission continue`, inspect progress, and finalize isolated execution. `approve`, `reject`, `skip`, and `abort` remain available as explicit advanced/scripted verbs.",
+		Usage: "orxtr mission <init|validate|start|continue|status|show|report|list|stop|promote|discard|artifacts|artifact|approve|reject|skip|abort> ...",
+		Desc:  "Manage phased missions end to end: scaffold a mission, start it, recover paused phases through `mission continue`, inspect progress, stop them with `mission stop`, and finalize isolated execution. `approve`, `reject`, `skip`, and `abort` remain available as explicit advanced/scripted verbs.",
 		Examples: []string{
 			`orxtr mission init feature.toml`,
 			`orxtr mission start feature.toml`,
@@ -124,6 +124,7 @@ var commandHelps = map[string]commandHelp{
 			`orxtr mission show`,
 			`orxtr mission report`,
 			`orxtr mission list --limit 5`,
+			`orxtr mission stop edit-events#2`,
 			`orxtr mission validate feature.toml`,
 			`orxtr mission status`,
 			`orxtr mission approve`,
@@ -154,10 +155,12 @@ var commandHelps = map[string]commandHelp{
 	},
 	"mission start": {
 		Usage: "orxtr mission start [flags] <mission.toml>",
-		Desc:  "Start a phased mission. In git-backed workspaces, mission execution defaults to managed worktree isolation unless you explicitly pass --isolation inplace. Foreground runs prompt for approval at human-approval gates; detached runs pause for later CLI approval. On a TTY, orxtr can prompt for the mission file, detached mode, isolation, and checkpoint/drift overrides. Checkpoint and drift flags add implicit mission-level policies when the mission TOML does not already define them.",
+		Desc:  "Start a phased mission. In git-backed workspaces, mission execution defaults to managed worktree isolation unless you explicitly pass --isolation inplace. Foreground runs prompt for approval at human-approval gates; detached runs pause for later CLI approval. On a TTY, orxtr shows a pre-start check when warnings or conflicts exist. Use `--yes` to skip that confirmation and `--label` to assign a human-friendly mission label.",
 		Examples: []string{
 			`orxtr mission start feature.toml`,
 			`orxtr mission start --json feature.toml`,
+			`orxtr mission start --label calendar-edit-v2 feature.toml`,
+			`orxtr mission start --yes feature.toml`,
 			`orxtr mission start --detach feature.toml`,
 			`orxtr mission start --isolation worktree --target-branch main feature.toml`,
 			`orxtr mission start --checkpoint-every 3 feature.toml`,
@@ -167,11 +170,13 @@ var commandHelps = map[string]commandHelp{
 		},
 	},
 	"mission status": {
-		Usage: "orxtr mission status [flags] [mission_run_id]",
-		Desc:  "Show phased mission progress, including deterministic verification results, gate-triage summaries, detached handoff status, and read-recovery details when orxtr repaired stale mission state during inspection.",
+		Usage: "orxtr mission status [flags] [mission_ref]",
+		Desc:  "Show compact phased mission progress with the next action first. Accepts a mission label or mission run ID. read-recovery details remain available in the detailed view. Use `--verbose` for the full mission status view and `--json` for the scripting payload.",
 		Examples: []string{
 			`orxtr mission status`,
+			`orxtr mission status edit-events#2`,
 			`orxtr mission status mr_abc123`,
+			`orxtr mission status --verbose`,
 			`orxtr mission status --json`,
 		},
 	},
@@ -245,6 +250,16 @@ var commandHelps = map[string]commandHelp{
 			`orxtr mission abort --json mr_abc123`,
 		},
 	},
+	"mission stop": {
+		Usage: "orxtr mission stop [flags] [mission_ref]",
+		Desc:  "Stop a mission regardless of whether it is running or paused. Running missions are canceled first, then reconciled into an abortable state. With worktree isolation, orxtr can also clean up the managed worktree and candidate branch.",
+		Examples: []string{
+			`orxtr mission stop`,
+			`orxtr mission stop edit-events#2`,
+			`orxtr mission stop mr_abc123`,
+			`orxtr mission stop --cleanup edit-events#2`,
+		},
+	},
 	"mission promote": {
 		Usage: "orxtr mission promote [flags] [mission_run_id]",
 		Desc:  "Run the manual integration fallback for a completed worktree-isolated mission by creating a trial merge against the latest target branch, rerunning verification, and finalizing the merge when integration passes.",
@@ -267,10 +282,11 @@ var commandHelps = map[string]commandHelp{
 	},
 	"mission list": {
 		Usage: "orxtr mission list [flags]",
-		Desc:  "List recent mission runs in the current workspace or repository.",
+		Desc:  "List recent mission runs in the current workspace or repository. The default view is compact and label-first; use `--verbose` for target, isolation, and worktree detail.",
 		Examples: []string{
 			`orxtr mission list`,
 			`orxtr mission list --limit 5`,
+			`orxtr mission list --verbose`,
 			`orxtr mission list --json`,
 		},
 	},

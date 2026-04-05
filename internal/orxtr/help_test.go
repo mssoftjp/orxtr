@@ -44,7 +44,7 @@ func TestHelpContainsGroupedCommands(t *testing.T) {
 }
 
 func TestPerCommandHelpIsAvailable(t *testing.T) {
-	for _, cmd := range []string{"cancel", "doctor", "notify", "notify test", "config", "config show", "config edit", "config where", "version", "completion", "reference", "mission", "mission init", "mission validate", "mission start", "mission status", "mission show", "mission report", "mission continue", "mission approve", "mission reject", "mission skip", "mission abort", "mission promote", "mission discard", "mission list", "mission artifacts", "mission artifact"} {
+	for _, cmd := range []string{"cancel", "doctor", "notify", "notify test", "config", "config show", "config edit", "config where", "version", "completion", "reference", "mission", "mission init", "mission validate", "mission start", "mission status", "mission show", "mission report", "mission continue", "mission approve", "mission reject", "mission skip", "mission abort", "mission stop", "mission promote", "mission discard", "mission list", "mission artifacts", "mission artifact"} {
 		t.Run(cmd, func(t *testing.T) {
 			help, ok := commandHelps[cmd]
 			if !ok {

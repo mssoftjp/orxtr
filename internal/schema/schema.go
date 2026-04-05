@@ -965,6 +965,7 @@ type QuotaSnapshot struct {
 
 type MissionRun struct {
 	MissionRunID             string                   `json:"mission_run_id"`
+	Label                    string                   `json:"label,omitempty"`
 	WorkspaceID              string                   `json:"workspace_id"`
 	WorkspaceRoot            string                   `json:"workspace_root"`
 	RepoID                   string                   `json:"repo_id,omitempty"`
