@@ -211,7 +211,7 @@ func (a *App) runMissionReport(ctx context.Context, args []string) int {
 	}
 	defer func() { _ = store.Close() }()
 
-	missionRun, readRecovered, err := loadSelectedMissionRunWithReadRecovery(ctx, store, strings.TrimSpace(runID))
+	missionRun, readRecovered, err := loadSelectedMissionRunReadOnly(ctx, store, strings.TrimSpace(runID))
 	if err != nil {
 		return a.renderError(err)
 	}

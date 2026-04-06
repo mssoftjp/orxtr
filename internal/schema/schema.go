@@ -745,10 +745,12 @@ type Phase struct {
 	Savepoint           bool                   `toml:"savepoint" json:"savepoint,omitempty"`
 	SavepointAutoAccept *bool                  `toml:"savepoint_auto_accept" json:"savepoint_auto_accept,omitempty"`
 	SavepointMessage    string                 `toml:"savepoint_message" json:"savepoint_message,omitempty"`
+	MaxRuns             int                    `toml:"max_runs" json:"max_runs,omitempty"`
 	MaxAutoContinue     int                    `toml:"max_auto_continue" json:"max_auto_continue,omitempty"`
 	TokenBudgetTotal    int                    `toml:"token_budget_total" json:"token_budget_total,omitempty"`
 	Checkpoint          *CheckpointPolicy      `toml:"checkpoint" json:"checkpoint,omitempty"`
 	Drift               *DriftPolicy           `toml:"drift" json:"drift,omitempty"`
+	MaxRunsSet          bool                   `toml:"-" json:"-"`
 	MaxAutoContinueSet  bool                   `toml:"-" json:"-"`
 	TokenBudgetTotalSet bool                   `toml:"-" json:"-"`
 }
@@ -1085,6 +1087,8 @@ type PhaseStatus struct {
 	Name                     string                       `json:"name"`
 	RunID                    string                       `json:"run_id,omitempty"`
 	Status                   string                       `json:"status"`
+	RunCount                 int                          `json:"run_count,omitempty"`
+	MaxRuns                  int                          `json:"max_runs,omitempty"`
 	ConfiguredEvaluator      *EvaluatorResolutionSnapshot `json:"configured_evaluator,omitempty"`
 	TaskState                string                       `json:"task_state,omitempty"`
 	FailureSummary           string                       `json:"failure_summary,omitempty"`

@@ -649,7 +649,7 @@ func resumeMissionDrift(ctx context.Context, store *storepkg.Store, input Resume
 		}
 	}
 	prompt := driftResumePrompt(latestDrift, feedback, includeSuggestion)
-	run, warningLines, err := deps.PrepareContinueRun(ctx, store, input.Config, input.Workspace, targetRun, prompt)
+	run, warningLines, err := preparePhaseContinueRunWithBudget(ctx, store, input.MissionRun, targetRun, phaseIndex, input.Config, input.Workspace, deps, prompt)
 	if err != nil {
 		return nil, err
 	}

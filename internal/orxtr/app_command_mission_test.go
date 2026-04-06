@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -6137,7 +6138,7 @@ gate = "human_approval"
 	}
 }
 
-func TestRunMissionStatusRecoversInterruptedPhaseToPausedFailure(t *testing.T) {
+func TestRunMissionStatusSurfacesInterruptedPhaseWithoutPausing(t *testing.T) {
 	workspaceRoot, missionPath, app, stdout, stderr := setupMissionCommandTestWorkspace(t, `
 goal = "Recover interrupted mission"
 tasks = ["implement"]
@@ -6210,12 +6211,15 @@ mode = "inspect"
 	if err := json.Unmarshal(stdout.Bytes(), &recovered); err != nil {
 		t.Fatalf("json.Unmarshal(status): %v", err)
 	}
-	if recovered.Status != MissionRunPausedFailure || recovered.Phases[0].Status != PhaseStatusFailed {
+	if recovered.Status != MissionRunRunning || recovered.Phases[0].Status != PhaseStatusRunning {
 		t.Fatalf("recovered = %+v", recovered)
+	}
+	if !slices.Contains(recovered.Warnings, "read recovery found an interrupted phase run; mission state was left unchanged") {
+		t.Fatalf("Warnings = %#v", recovered.Warnings)
 	}
 }
 
-func TestRunMissionStatusRecoversMissingCurrentRunToPausedFailure(t *testing.T) {
+func TestRunMissionStatusSurfacesMissingCurrentRunWithoutPausing(t *testing.T) {
 	workspaceRoot, missionPath, app, stdout, stderr := setupMissionCommandTestWorkspace(t, `
 goal = "Recover missing mission run"
 tasks = ["implement"]
@@ -6266,8 +6270,11 @@ mode = "inspect"
 	if err := json.Unmarshal(stdout.Bytes(), &recovered); err != nil {
 		t.Fatalf("json.Unmarshal(status): %v", err)
 	}
-	if recovered.Status != MissionRunPausedFailure || recovered.Phases[0].Status != PhaseStatusFailed || recovered.PendingAction != "" {
+	if recovered.Status != MissionRunRunning || recovered.Phases[0].Status != PhaseStatusRunning || recovered.PendingAction != "" {
 		t.Fatalf("recovered = %+v", recovered)
+	}
+	if !slices.Contains(recovered.Warnings, "read recovery detected a missing phase run record; mission state was left unchanged") {
+		t.Fatalf("Warnings = %#v", recovered.Warnings)
 	}
 }
 

@@ -92,18 +92,29 @@ func ParseProviderResultText(text string, opts ResultParseOptions) (*schema.Prov
 			return result, true
 		}
 	}
+	for _, candidate := range candidates {
+		if result, ok := ParseProviderResultCandidateBestEffort(candidate); ok {
+			return result, true
+		}
+	}
 	return nil, false
 }
 
 func ParseProviderResultCandidate(candidate string) (*schema.ProviderResult, bool) {
 	result, err := schema.ParseProviderResultJSON([]byte(candidate))
-	if err != nil {
-		return nil, false
+	if err == nil {
+		if err := schema.ValidateProviderResult(result); err == nil {
+			return result, true
+		}
 	}
-	if err := schema.ValidateProviderResult(result); err != nil {
-		return nil, false
+	return nil, false
+}
+
+func ParseProviderResultCandidateBestEffort(candidate string) (*schema.ProviderResult, bool) {
+	if recovered := bestEffortProviderResult(candidate); recovered != nil {
+		return recovered, true
 	}
-	return result, true
+	return nil, false
 }
 
 func ParseProviderResultFromValue(value any, nestedKeys []string, opts ResultParseOptions) *schema.ProviderResult {
@@ -159,6 +170,233 @@ func parseProviderResultValue(value any, opts ResultParseOptions) *schema.Provid
 	return nil
 }
 
+func bestEffortProviderResult(candidate string) *schema.ProviderResult {
+	candidate = strings.TrimSpace(candidate)
+	if candidate == "" {
+		return nil
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(candidate), &raw); err == nil {
+		if !hasTopLevelProviderResultKeys(raw) {
+			return nil
+		}
+		result := &schema.ProviderResult{}
+		var warnings []string
+		if value, ok := raw["task_state"]; ok {
+			_ = json.Unmarshal(value, &result.TaskState)
+			result.TaskState = strings.TrimSpace(result.TaskState)
+		}
+		if value, ok := raw["summary_md"]; ok {
+			_ = json.Unmarshal(value, &result.SummaryMD)
+		}
+		if value, ok := raw["evaluator_payload"]; ok {
+			_ = json.Unmarshal(value, &result.EvaluatorPayload)
+		}
+		if value, ok := raw["next_action"]; ok {
+			_ = json.Unmarshal(value, &result.NextAction)
+			result.NextAction = strings.TrimSpace(result.NextAction)
+		}
+		if value, ok := raw["questions"]; ok {
+			_ = json.Unmarshal(value, &result.Questions)
+		}
+		if value, ok := raw["warnings"]; ok {
+			_ = json.Unmarshal(value, &warnings)
+		}
+		if value, ok := raw["artifacts"]; ok {
+			result.Artifacts = parseStringArtifactsJSON(value)
+		}
+		if value, ok := raw["artifact_verdicts"]; ok {
+			result.ArtifactVerdicts = extractArtifactVerdictsFromJSON(value)
+		}
+		if !hasRecoverableProviderResultContent(result) {
+			return nil
+		}
+		result.Warnings = append(result.Warnings, warnings...)
+		if !validProviderTaskState(result.TaskState) {
+			result.TaskState = schema.TaskRetryable
+		}
+		if strings.TrimSpace(result.SummaryMD) == "" {
+			result.SummaryMD = "Recovered partial provider result from malformed structured output."
+		}
+		if strings.TrimSpace(result.NextAction) == "" {
+			if result.TaskState == schema.TaskRetryable {
+				result.NextAction = "retry"
+			} else {
+				result.NextAction = "none"
+			}
+		}
+		result.Warnings = append(result.Warnings, "provider_result_recovered_from_partial_json")
+		schema.NormalizeProviderResult(result)
+		if err := schema.ValidateProviderResult(result); err == nil {
+			return result
+		}
+		return nil
+	}
+
+	if !looksLikeProviderResultText(candidate) {
+		return nil
+	}
+	result := &schema.ProviderResult{
+		TaskState:  schema.TaskRetryable,
+		SummaryMD:  summarizeRawProviderOutput(candidate),
+		NextAction: "retry",
+		Warnings:   []string{"provider_result_recovered_from_raw_output"},
+	}
+	schema.NormalizeProviderResult(result)
+	if err := schema.ValidateProviderResult(result); err == nil {
+		return result
+	}
+	return nil
+}
+
+func hasTopLevelProviderResultKeys(raw map[string]json.RawMessage) bool {
+	if len(raw) == 0 {
+		return false
+	}
+	providerResultKeys := []string{
+		"task_state",
+		"summary_md",
+		"next_action",
+		"questions",
+		"warnings",
+		"artifacts",
+		"artifact_verdicts",
+		"evaluator_payload",
+	}
+	for _, key := range providerResultKeys {
+		if _, ok := raw[key]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func hasRecoverableProviderResultContent(result *schema.ProviderResult) bool {
+	if result == nil {
+		return false
+	}
+	if strings.TrimSpace(result.SummaryMD) != "" {
+		return true
+	}
+	if strings.TrimSpace(result.EvaluatorPayload) != "" {
+		return true
+	}
+	if len(result.Questions) > 0 || len(result.Warnings) > 0 {
+		return true
+	}
+	if len(result.Artifacts) > 0 || len(result.ArtifactVerdicts) > 0 {
+		return true
+	}
+	return false
+}
+
+func looksLikeProviderResultText(candidate string) bool {
+	candidate = strings.TrimSpace(candidate)
+	if candidate == "" {
+		return false
+	}
+	if !strings.Contains(candidate, "{") || !strings.Contains(candidate, "}") {
+		return false
+	}
+	providerResultKeys := []string{
+		`"task_state"`,
+		`"summary_md"`,
+		`"next_action"`,
+		`"questions"`,
+		`"warnings"`,
+		`"artifacts"`,
+		`"artifact_verdicts"`,
+		`"evaluator_payload"`,
+	}
+	for _, key := range providerResultKeys {
+		if strings.Contains(candidate, key) {
+			return true
+		}
+	}
+	return false
+}
+
+func parseStringArtifactsJSON(data json.RawMessage) map[string]string {
+	if len(data) == 0 {
+		return nil
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil
+	}
+	artifacts := make(map[string]string, len(raw))
+	for key, value := range raw {
+		var content string
+		if err := json.Unmarshal(value, &content); err != nil {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		if key == "" || strings.TrimSpace(content) == "" {
+			continue
+		}
+		artifacts[key] = content
+	}
+	if len(artifacts) == 0 {
+		return nil
+	}
+	return artifacts
+}
+
+func summarizeRawProviderOutput(candidate string) string {
+	candidate = strings.TrimSpace(candidate)
+	if candidate == "" {
+		return "Provider output was malformed; retrying with recovered state."
+	}
+	candidate = strings.Join(strings.Fields(candidate), " ")
+	if len(candidate) > 160 {
+		candidate = candidate[:157] + "..."
+	}
+	return "Recovered provider output after malformed structured result: " + candidate
+}
+
+func validProviderTaskState(taskState string) bool {
+	switch strings.TrimSpace(taskState) {
+	case schema.TaskDone, schema.TaskNeedsInput, schema.TaskBlocked, schema.TaskRetryable:
+		return true
+	default:
+		return false
+	}
+}
+
+func extractArtifactVerdictsFromJSON(data json.RawMessage) map[string]schema.ArtifactVerdict {
+	if len(data) == 0 {
+		return nil
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil
+	}
+	verdicts := make(map[string]schema.ArtifactVerdict, len(raw))
+	for key, value := range raw {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			continue
+		}
+		var verdict schema.ArtifactVerdict
+		if err := json.Unmarshal(value, &verdict); err != nil {
+			continue
+		}
+		verdict.Status = strings.TrimSpace(verdict.Status)
+		switch verdict.Status {
+		case schema.ArtifactVerdictSufficient, schema.ArtifactVerdictInsufficient, schema.ArtifactVerdictBlocked:
+		default:
+			continue
+		}
+		verdict.Summary = strings.TrimSpace(verdict.Summary)
+		verdict.Reasons = trimStringSlice(verdict.Reasons)
+		verdicts[key] = verdict
+	}
+	if len(verdicts) == 0 {
+		return nil
+	}
+	return verdicts
+}
+
 func extractStringSlice(value any) []string {
 	items, ok := value.([]any)
 	if !ok {
@@ -182,6 +420,24 @@ func extractStringSlice(value any) []string {
 	return out
 }
 
+func trimStringSlice(values []string) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		out = append(out, value)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
 func extractArtifactVerdicts(value any) map[string]schema.ArtifactVerdict {
 	if value == nil {
 		return nil
@@ -190,9 +446,5 @@ func extractArtifactVerdicts(value any) map[string]schema.ArtifactVerdict {
 	if err != nil {
 		return nil
 	}
-	result, err := schema.ParseProviderResultJSON([]byte(`{"task_state":"done","summary_md":"ok","artifact_verdicts":` + string(data) + `}`))
-	if err != nil || result == nil {
-		return nil
-	}
-	return result.ArtifactVerdicts
+	return extractArtifactVerdictsFromJSON(data)
 }

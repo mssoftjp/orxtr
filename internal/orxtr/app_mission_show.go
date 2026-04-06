@@ -47,6 +47,8 @@ type missionShowPhase struct {
 	Name                  string                            `json:"name"`
 	Status                string                            `json:"status"`
 	RunID                 string                            `json:"run_id,omitempty"`
+	RunCount              int                               `json:"run_count,omitempty"`
+	MaxRuns               int                               `json:"max_runs,omitempty"`
 	RunChain              []missionShowRun                  `json:"run_chain,omitempty"`
 	Provider              string                            `json:"provider,omitempty"`
 	Mode                  string                            `json:"mode,omitempty"`
@@ -155,7 +157,7 @@ func (a *App) runMissionShow(ctx context.Context, args []string) int {
 	if len(fs.Args()) == 1 {
 		missionRunID = strings.TrimSpace(fs.Args()[0])
 	}
-	missionRun, readRecovered, err := loadSelectedMissionRunWithReadRecovery(ctx, store, missionRunID)
+	missionRun, readRecovered, err := loadSelectedMissionRunReadOnly(ctx, store, missionRunID)
 	if err != nil {
 		return a.renderError(err)
 	}
@@ -240,6 +242,8 @@ func (a *App) buildMissionShowReport(ctx context.Context, store *Store, missionR
 			Name:                  missionShowPhaseName(phase, phaseDef),
 			Status:                phase.Status,
 			RunID:                 phase.RunID,
+			RunCount:              phase.RunCount,
+			MaxRuns:               phase.MaxRuns,
 			Provider:              strings.TrimSpace(phaseDef.Provider),
 			Mode:                  strings.TrimSpace(phaseDef.Mode),
 			Model:                 strings.TrimSpace(phaseDef.Model),
@@ -552,6 +556,9 @@ func (a *App) renderMissionShow(report missionShowReport, jsonOut bool) error {
 				Attempt:   phase.AutoContinueAttempt,
 				Source:    phase.AutoContinueSource,
 			}))
+		}
+		if phase.MaxRuns > 0 {
+			_, _ = fmt.Fprintf(a.stdout, "     Retry budget: %d/%d\n", phase.RunCount, phase.MaxRuns)
 		}
 		if phase.Evaluator != nil && strings.TrimSpace(phase.Evaluator.Summary) != "" {
 			_, _ = fmt.Fprintf(a.stdout, "     Evaluator: %s\n", phase.Evaluator.Summary)

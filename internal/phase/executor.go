@@ -175,6 +175,7 @@ func PrepareMissionRun(ctx context.Context, store *storepkg.Store, input Execute
 		missionRun.Phases[i] = schema.PhaseStatus{
 			Name:                phaseDef.Name,
 			Status:              schema.PhaseStatusPending,
+			MaxRuns:             mission.ResolvePhaseMaxRuns(phaseDef),
 			ConfiguredEvaluator: phaseConfiguredEvaluatorSnapshot(input.Config, input.Mission, configx.PhaseProviderHint(providerName)),
 			TokenBudgetTotal:    resolvedPhaseTokenBudget(input.Mission, phaseDef),
 		}
@@ -253,6 +254,28 @@ func clearPhaseRunSnapshot(missionRun *schema.MissionRun, phaseIndex int, clearR
 	phase.ChangedPaths = nil
 	phase.TaskState = ""
 	phase.FailureSummary = ""
+}
+
+func phaseRetryBudget(limitPhase schema.PhaseStatus) int {
+	if limitPhase.MaxRuns > 0 {
+		return limitPhase.MaxRuns
+	}
+	return 1
+}
+
+func phaseRunBudgetAvailable(missionRun *schema.MissionRun, phaseIndex int) bool {
+	if missionRun == nil || phaseIndex < 0 || phaseIndex >= len(missionRun.Phases) {
+		return false
+	}
+	phase := missionRun.Phases[phaseIndex]
+	return phase.RunCount < phaseRetryBudget(phase)
+}
+
+func incrementPhaseRunCount(missionRun *schema.MissionRun, phaseIndex int) {
+	if missionRun == nil || phaseIndex < 0 || phaseIndex >= len(missionRun.Phases) {
+		return
+	}
+	missionRun.Phases[phaseIndex].RunCount++
 }
 
 func ResumeMission(ctx context.Context, store *storepkg.Store, input ResumeInput, deps ExecutorDeps) (*schema.MissionRun, error) {
@@ -470,7 +493,7 @@ func resumeMissionFailure(ctx context.Context, store *storepkg.Store, input Resu
 	if instruction == "" {
 		instruction = "Resume the failed phase in the existing orxtr-managed thread and finish the requested work."
 	}
-	run, warningLines, err := deps.PrepareContinueRun(ctx, store, input.Config, input.Workspace, targetRun, execution.ManualContinuePrompt(targetRun, instruction))
+	run, warningLines, err := preparePhaseContinueRunWithBudget(ctx, store, input.MissionRun, targetRun, phaseIndex, input.Config, input.Workspace, deps, execution.ManualContinuePrompt(targetRun, instruction))
 	if err != nil {
 		return nil, err
 	}
@@ -741,6 +764,7 @@ func executeMissionPhases(ctx context.Context, store *storepkg.Store, input Exec
 			}
 			pendingAutoIteration = nil //nolint:ineffassign // one-shot: clear so later iterations don't re-tag
 		}
+		incrementPhaseRunCount(missionRun, i)
 		warnLines(warningLines, deps.Warn)
 
 		missionRun.Phases[i].RunID = run.RunID
@@ -1056,11 +1080,11 @@ func qualityGateBoundary(ctx context.Context, store *storepkg.Store, missionRun 
 	}
 	if mission.EvaluatorHealthDegraded(missionRun) {
 		appendPhaseBoundaryDecision(store, finalRun, deps, nowFn, schema.SupervisoryDecision{
-			Type:          "phase_quality_gate",
-			Response:      "human_approval",
-			Justification: "quality gate requires human approval because evaluator health is degraded",
-			PolicyRef:     "evaluator.health",
-			Detail:        mission.EvaluatorHealthDetail(missionRun),
+			Type:           "phase_quality_gate",
+			Response:       "human_approval",
+			Justification:  "quality gate requires human approval because evaluator health is degraded",
+			PolicyRef:      "evaluator.health",
+			Detail:         mission.EvaluatorHealthDetail(missionRun),
 		})
 		_, pauseErr := pauseMissionRun(ctx, store, missionRun, phaseIndex, schema.PhaseStatusCompleted, schema.MissionRunPausedApproval, "phase requires human approval because evaluator health is degraded", deps, nowFn)
 		return finalRun, nil, true, pauseErr
@@ -2186,6 +2210,14 @@ func planAutoReworkCompletedPhase(ctx context.Context, store *storepkg.Store, in
 		}
 		recordPhaseAutoReroute(missionRun, phaseIndex, payload, schema.NowRFC3339(nowFn()))
 	}
+	if !phaseRunBudgetAvailable(missionRun, payload.TargetPhaseIndex) {
+		reason := fmt.Sprintf("phase %q retry budget exhausted (%d/%d)", strings.TrimSpace(missionRun.Phases[payload.TargetPhaseIndex].Name), missionRun.Phases[payload.TargetPhaseIndex].RunCount, phaseRetryBudget(missionRun.Phases[payload.TargetPhaseIndex]))
+		updatePhaseRoutingAutoRerouteState(missionRun, phaseIndex, 0, 0, payload.ResumeGuidance, reason)
+		if _, err := pauseMissionRun(ctx, store, missionRun, phaseIndex, schema.PhaseStatusCompleted, schema.MissionRunPausedFailure, reason, deps, nowFn); err != nil {
+			return nil, false, err
+		}
+		return &missionExecutionAdvance{Stop: true}, true, nil
+	}
 	if budgetDecision := autoiteration.BudgetBeforeEvent(missionRun); budgetDecision.Blocked {
 		at := schema.NowRFC3339(nowFn())
 		autoiteration.RecordStop(missionRun, budgetDecision.Reason, budgetDecision.Detail, at)
@@ -2778,7 +2810,7 @@ func resumeMissionCheckpoint(ctx context.Context, store *storepkg.Store, input R
 		return nil, phaseInternalError("missing phase continuation preparer", nil)
 	}
 	prompt := checkpointResumePrompt(latestCheckpoint, feedback)
-	run, warningLines, err := deps.PrepareContinueRun(ctx, store, input.Config, input.Workspace, targetRun, prompt)
+	run, warningLines, err := preparePhaseContinueRunWithBudget(ctx, store, input.MissionRun, targetRun, phaseIndex, input.Config, input.Workspace, deps, prompt)
 	if err != nil {
 		return nil, err
 	}

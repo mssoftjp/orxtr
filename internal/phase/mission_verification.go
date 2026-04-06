@@ -170,7 +170,17 @@ func reviewPhaseVerification(ctx context.Context, store *storepkg.Store, mission
 			})
 
 			prompt := execution.GateRetryPromptWithTriage(currentRun, m, results, triageDecision.Assessments)
-			nextRun, warningLines, err := deps.PrepareContinueRun(ctx, store, cfg, workspace, currentRun, prompt)
+			if !phaseRunBudgetAvailable(missionRun, phaseIndex) {
+				reason := phaseRetryBudgetExhaustedReason(missionRun, phaseIndex)
+				appendVerificationDecision(store, currentRun, deps, nowFn, schema.SupervisoryDecision{
+					Response:      "verification_gate_retry_budget_exhausted",
+					Justification: reason,
+					PolicyRef:     "phase.max_runs",
+				})
+				_, pauseErr := pauseMissionRun(ctx, store, missionRun, phaseIndex, schema.PhaseStatusCompleted, schema.MissionRunPausedFailure, reason, deps, nowFn)
+				return currentRun, true, pauseErr
+			}
+			nextRun, warningLines, err := preparePhaseContinueRunWithBudget(ctx, store, missionRun, currentRun, phaseIndex, cfg, workspace, deps, prompt)
 			warnLines(warningLines, deps.Warn)
 			if err != nil {
 				_, pauseErr := pauseMissionRun(ctx, store, missionRun, phaseIndex, schema.PhaseStatusCompleted, schema.MissionRunPausedFailure, fmt.Sprintf("verification gate retry preparation failed: %v", err), deps, nowFn)

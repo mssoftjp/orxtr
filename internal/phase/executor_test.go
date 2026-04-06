@@ -585,6 +585,9 @@ func TestExecuteMissionCompletesWhenRunTokenBudgetBoundaryIsAlreadyDone(t *testi
 		InvocationCWD: workspaceRoot,
 		IsGitRepo:     true,
 	}
+	if err := store.EnsureWorkspace(ctx, workspace); err != nil {
+		t.Fatalf("EnsureWorkspace(): %v", err)
+	}
 	m := &schema.Mission{
 		Goal: "Budget enforcement",
 		Phases: []schema.Phase{{
@@ -2983,6 +2986,153 @@ func TestExecuteMissionAutoRetriesVerificationGateWithEvaluatorTriage(t *testing
 		}
 	}
 	if !sawTriage || !sawRetry || !sawPass {
+		t.Fatalf("decisions = %+v", decisions)
+	}
+}
+
+func TestExecuteMissionVerificationGateRetryHonorsMaxRuns(t *testing.T) {
+	store := openPhaseTestStore(t)
+	defer func() { _ = store.Close() }()
+
+	ctx := context.Background()
+	workspaceRoot := t.TempDir()
+	workspace := schema.WorkspaceInfo{
+		WorkspaceID:   ids.WorkspaceID(workspaceRoot),
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		IsGitRepo:     true,
+	}
+	cfg := schema.Config{
+		DefaultProvider: schema.ProviderCodex,
+		DefaultRuleSet:  "base",
+		ContextMode:     "full",
+		Evaluator: schema.EvaluatorConfig{
+			Enabled:    true,
+			Provider:   schema.ProviderCodex,
+			Model:      "gpt-5.4-mini",
+			GateTriage: schema.EvaluatorToggle{Enabled: true},
+		},
+		Providers: schema.Providers{
+			Codex: schema.CodexProviderConfig{Model: "codex-default"},
+		},
+	}
+	m := &schema.Mission{
+		Goal: "Ship a small endpoint",
+		Phases: []schema.Phase{
+			{Name: "implement", Prompt: "Implement the endpoint", Mode: schema.ModeInspect, MaxRuns: 1, MaxRunsSet: true},
+		},
+		VerificationGates: []schema.VerificationGate{
+			{Name: "test", Command: "go test ./...", FailureAction: schema.GateFailureRetry},
+		},
+	}
+
+	var continueCalls int
+	var decisions []schema.SupervisoryDecision
+
+	missionRun, err := ExecuteMission(ctx, store, ExecuteInput{
+		Mission:     m,
+		MissionPath: filepath.Join(workspaceRoot, "mission.toml"),
+		MissionHash: "mission-hash",
+		Config:      cfg,
+		Workspace:   workspace,
+	}, ExecutorDeps{
+		PrepareRun: func(_ context.Context, s *storepkg.Store, _ schema.Config, ws schema.WorkspaceInfo, input execution.PrepareInput) (*schema.RunRecord, []string, error) {
+			run := &schema.RunRecord{
+				RunID:             "run_initial_budgeted_verification",
+				WorkspaceID:       ws.WorkspaceID,
+				WorkspaceRoot:     ws.WorkspaceRoot,
+				InvocationCWD:     ws.InvocationCWD,
+				Provider:          input.ProviderName,
+				ProviderSessionID: "session-initial",
+				Mode:              input.Mode,
+				RuleSet:           input.RuleSet,
+				Model:             input.Model,
+				AutoContinue:      true,
+				AutoContinueLimit: 2,
+				RuntimeState:      schema.RuntimeQueued,
+				TaskState:         schema.TaskInProgress,
+				CreatedAt:         "2026-03-21T00:00:00Z",
+				UpdatedAt:         "2026-03-21T00:00:00Z",
+				PromptHash:        "hash_initial",
+				MissionPath:       input.MissionPath,
+				MissionRunID:      input.MissionRunID,
+				PhaseIndex:        input.PhaseIndex,
+				PhaseName:         input.PhaseName,
+			}
+			if err := s.UpsertRun(context.Background(), run); err != nil {
+				t.Fatalf("UpsertRun(initial): %v", err)
+			}
+			return run, nil, nil
+		},
+		ExecuteRunChain: func(_ context.Context, s *storepkg.Store, run *schema.RunRecord) (*schema.RunRecord, error) {
+			final := *run
+			final.RuntimeState = schema.RuntimeCompleted
+			final.TaskState = schema.TaskDone
+			final.UpdatedAt = "2026-03-21T00:01:00Z"
+			final.EndedAt = "2026-03-21T00:01:00Z"
+			final.Result = &schema.ProviderResult{
+				TaskState:  schema.TaskDone,
+				SummaryMD:  "Implementation finished",
+				NextAction: "done",
+			}
+			if err := s.UpsertRun(context.Background(), &final); err != nil {
+				t.Fatalf("UpsertRun(final): %v", err)
+			}
+			return &final, nil
+		},
+		PrepareContinueRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, *schema.RunRecord, string) (*schema.RunRecord, []string, error) {
+			continueCalls++
+			t.Fatal("PrepareContinueRun should not be called once max_runs is exhausted")
+			return nil, nil, nil
+		},
+		RunVerificationGates: func(context.Context, *schema.Mission, string, mission.GateDeps) ([]mission.GateResult, error) {
+			return []mission.GateResult{
+				{Name: "test", Command: "go test ./...", Passed: false, ExitCode: 1, FailureAction: schema.GateFailureRetry, Output: "FAIL: TestEndpoint"},
+			}, nil
+		},
+		NewGateTriageEvaluator: func(schema.Config) (gateTriageAssessor, error) {
+			return fakePhaseGateTriageAssessor{
+				gateFn: func(_ context.Context, input evaluator.GateTriageInput) (*evaluator.GateTriageCallResult, error) {
+					return &evaluator.GateTriageCallResult{
+						Triage: &evaluator.GateTriageResult{
+							Gates: []evaluator.GateTriageAssessment{{
+								Name:              "test",
+								RecommendedAction: schema.GateFailureRetry,
+								Confidence:        0.91,
+							}},
+						},
+					}, nil
+				},
+			}, nil
+		},
+		AppendDecision: func(_ *storepkg.Store, _ *schema.RunRecord, d schema.SupervisoryDecision) error {
+			decisions = append(decisions, d)
+			return nil
+		},
+		NewMissionRunID: ids.MissionRunID,
+		Now:             func() time.Time { return time.Date(2026, 3, 21, 0, 0, 0, 0, time.UTC) },
+		ProviderModel:   func(schema.Config, string) string { return "gpt-5.4-mini" },
+	})
+	if err != nil {
+		t.Fatalf("ExecuteMission(): %v", err)
+	}
+	if missionRun.Status != schema.MissionRunPausedFailure {
+		t.Fatalf("missionRun.Status = %q", missionRun.Status)
+	}
+	if continueCalls != 0 {
+		t.Fatalf("continueCalls = %d, want 0", continueCalls)
+	}
+	if missionRun.Phases[0].RunCount != 1 || missionRun.Phases[0].MaxRuns != 1 {
+		t.Fatalf("phase budget state = %+v", missionRun.Phases[0])
+	}
+	found := false
+	for _, decision := range decisions {
+		if decision.Response == "verification_gate_retry_budget_exhausted" {
+			found = true
+			break
+		}
+	}
+	if !found {
 		t.Fatalf("decisions = %+v", decisions)
 	}
 }
@@ -7890,6 +8040,86 @@ func TestResumeMissionRetriesCurrentPhase(t *testing.T) {
 	}
 }
 
+func TestResumeMissionRetriesCurrentPhaseHonorsMaxRuns(t *testing.T) {
+	store := openPhaseTestStore(t)
+	defer func() { _ = store.Close() }()
+
+	ctx := context.Background()
+	workspaceRoot := t.TempDir()
+	workspace := schema.WorkspaceInfo{
+		WorkspaceID:   ids.WorkspaceID(workspaceRoot),
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		IsGitRepo:     true,
+	}
+	m := &schema.Mission{
+		Goal: "Retry failed phase",
+		Phases: []schema.Phase{
+			{Name: "implement", Prompt: "Implement", Mode: schema.ModeInspect, MaxRuns: 2, MaxRunsSet: true},
+		},
+	}
+	missionRun := &schema.MissionRun{
+		MissionRunID: "mr_retry_budget",
+		WorkspaceID:  workspace.WorkspaceID,
+		WorkspaceRoot: workspace.WorkspaceRoot,
+		MissionPath:  filepath.Join(workspaceRoot, "mission.toml"),
+		MissionHash:  "hash",
+		CurrentPhase: 0,
+		Status:       schema.MissionRunPausedFailure,
+		Phases: []schema.PhaseStatus{{
+			Name:     "implement",
+			RunID:    "run_fail_budget",
+			Status:   schema.PhaseStatusFailed,
+			RunCount: 2,
+			MaxRuns:  2,
+		}},
+	}
+	if err := store.UpsertMissionRun(ctx, missionRun); err != nil {
+		t.Fatalf("UpsertMissionRun(): %v", err)
+	}
+	target := &schema.RunRecord{
+		RunID:           "run_fail_budget",
+		WorkspaceID:     workspace.WorkspaceID,
+		WorkspaceRoot:   workspace.WorkspaceRoot,
+		InvocationCWD:   workspace.InvocationCWD,
+		Provider:        schema.ProviderCodex,
+		Mode:            schema.ModeInspect,
+		RuntimeState:    schema.RuntimeCompleted,
+		TaskState:       schema.TaskRetryable,
+		MissionPath:     missionRun.MissionPath,
+		MissionHash:     missionRun.MissionHash,
+		MissionRunID:    missionRun.MissionRunID,
+		PhaseIndex:      0,
+		PhaseName:       "implement",
+	}
+	if err := store.UpsertRun(ctx, target); err != nil {
+		t.Fatalf("UpsertRun(target): %v", err)
+	}
+
+	_, err := ResumeMission(ctx, store, ResumeInput{
+		MissionRun:        missionRun,
+		Mission:           m,
+		Workspace:         workspace,
+		RetryCurrentPhase: true,
+	}, ExecutorDeps{
+		PrepareRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, execution.PrepareInput) (*schema.RunRecord, []string, error) {
+			t.Fatal("PrepareRun should not be used once max_runs is exhausted")
+			return nil, nil, nil
+		},
+		ExecuteRunChain: func(context.Context, *storepkg.Store, *schema.RunRecord) (*schema.RunRecord, error) {
+			t.Fatal("ExecuteRunChain should not be used once max_runs is exhausted")
+			return nil, nil
+		},
+		PrepareContinueRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, *schema.RunRecord, string) (*schema.RunRecord, []string, error) {
+			t.Fatal("PrepareContinueRun should not run once max_runs is exhausted")
+			return nil, nil, nil
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), `phase "implement" retry budget exhausted (2/2)`) {
+		t.Fatalf("ResumeMission() error = %v", err)
+	}
+}
+
 func TestResumeMissionContinuesPausedCheckpoint(t *testing.T) {
 	store := openPhaseTestStore(t)
 	defer func() { _ = store.Close() }()
@@ -7901,6 +8131,9 @@ func TestResumeMissionContinuesPausedCheckpoint(t *testing.T) {
 		WorkspaceRoot: workspaceRoot,
 		InvocationCWD: workspaceRoot,
 		IsGitRepo:     true,
+	}
+	if err := store.EnsureWorkspace(ctx, workspace); err != nil {
+		t.Fatalf("EnsureWorkspace(): %v", err)
 	}
 	m := &schema.Mission{
 		Goal: "Continue checkpointed phase",
@@ -8064,6 +8297,94 @@ func TestResumeMissionContinuesPausedCheckpoint(t *testing.T) {
 	}
 }
 
+func TestResumeMissionContinuesPausedCheckpointHonorsMaxRuns(t *testing.T) {
+	store := openPhaseTestStore(t)
+	defer func() { _ = store.Close() }()
+
+	ctx := context.Background()
+	workspaceRoot := t.TempDir()
+	workspace := schema.WorkspaceInfo{
+		WorkspaceID:   ids.WorkspaceID(workspaceRoot),
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		IsGitRepo:     true,
+	}
+	m := &schema.Mission{
+		Goal: "Continue checkpointed phase",
+		Phases: []schema.Phase{{
+			Name:       "implement",
+			Prompt:     "Implement",
+			Mode:       schema.ModeInspect,
+			MaxRuns:    2,
+			MaxRunsSet: true,
+			Checkpoint: &schema.CheckpointPolicy{EveryNTurns: 1, Action: schema.CheckpointActionReview},
+		}},
+	}
+	missionRun := &schema.MissionRun{
+		MissionRunID: "mr_checkpoint_budget",
+		WorkspaceID:  workspace.WorkspaceID,
+		WorkspaceRoot: workspace.WorkspaceRoot,
+		MissionPath:  filepath.Join(workspaceRoot, "mission.toml"),
+		MissionHash:  "hash",
+		CurrentPhase: 0,
+		Status:       schema.MissionRunPausedCheckpoint,
+		CheckpointSeq: 1,
+		Phases: []schema.PhaseStatus{{
+			Name:     "implement",
+			RunID:    "run_checkpoint_budget",
+			Status:   schema.PhaseStatusRunning,
+			RunCount: 2,
+			MaxRuns:  2,
+		}},
+	}
+	if err := store.UpsertMissionRun(ctx, missionRun); err != nil {
+		t.Fatalf("UpsertMissionRun(): %v", err)
+	}
+	run := &schema.RunRecord{
+		RunID:         "run_checkpoint_budget",
+		WorkspaceID:   workspace.WorkspaceID,
+		WorkspaceRoot: workspace.WorkspaceRoot,
+		InvocationCWD: workspace.WorkspaceRoot,
+		Provider:      schema.ProviderCodex,
+		Mode:          schema.ModeInspect,
+		RuntimeState:  schema.RuntimeCompleted,
+		TaskState:     schema.TaskNeedsInput,
+		MissionPath:   filepath.Join(workspaceRoot, "mission.toml"),
+		MissionRunID:  missionRun.MissionRunID,
+		PhaseIndex:    0,
+		PhaseName:     "implement",
+		Result: &schema.ProviderResult{TaskState: schema.TaskNeedsInput, SummaryMD: "checkpoint", NextAction: "continue"},
+	}
+	if err := store.UpsertRun(ctx, run); err != nil {
+		t.Fatalf("UpsertRun(): %v", err)
+	}
+	if err := appendCheckpointRecord(store, missionRun, schema.CheckpointRecord{Seq: 1, RunID: run.RunID, PhaseIndex: 0, PhaseName: "implement"}); err != nil {
+		t.Fatalf("appendCheckpointRecord(): %v", err)
+	}
+
+	_, err := ResumeMission(ctx, store, ResumeInput{
+		MissionRun: missionRun,
+		Mission:    m,
+		Workspace:  workspace,
+	}, ExecutorDeps{
+		PrepareRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, execution.PrepareInput) (*schema.RunRecord, []string, error) {
+			t.Fatal("PrepareRun should not be used once max_runs is exhausted")
+			return nil, nil, nil
+		},
+		ExecuteRunChainWithHook: func(context.Context, *storepkg.Store, *schema.RunRecord, RunCompletedHook) (*schema.RunRecord, error) {
+			t.Fatal("ExecuteRunChainWithHook should not be used once max_runs is exhausted")
+			return nil, nil
+		},
+		PrepareContinueRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, *schema.RunRecord, string) (*schema.RunRecord, []string, error) {
+			t.Fatal("PrepareContinueRun should not run once max_runs is exhausted")
+			return nil, nil, nil
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), `phase "implement" retry budget exhausted (2/2)`) {
+		t.Fatalf("ResumeMission() error = %v", err)
+	}
+}
+
 func TestResumeMissionAdvancesCompletedCheckpointWithoutFeedback(t *testing.T) {
 	store := openPhaseTestStore(t)
 	defer func() { _ = store.Close() }()
@@ -8075,6 +8396,9 @@ func TestResumeMissionAdvancesCompletedCheckpointWithoutFeedback(t *testing.T) {
 		WorkspaceRoot: workspaceRoot,
 		InvocationCWD: workspaceRoot,
 		IsGitRepo:     true,
+	}
+	if err := store.EnsureWorkspace(ctx, workspace); err != nil {
+		t.Fatalf("EnsureWorkspace(): %v", err)
 	}
 	m := &schema.Mission{
 		Goal: "Continue after completed checkpoint",
@@ -8757,6 +9081,94 @@ func TestResumeMissionContinuesPausedDrift(t *testing.T) {
 	}
 	if len(prompts) != 1 || !strings.Contains(prompts[0], "Drift Correction") || !strings.Contains(prompts[0], "Too many files changed") || !strings.Contains(prompts[0], "Focus on the requested endpoint only.") {
 		t.Fatalf("drift resume prompt = %+v", prompts)
+	}
+}
+
+func TestResumeMissionContinuesPausedDriftHonorsMaxRuns(t *testing.T) {
+	store := openPhaseTestStore(t)
+	defer func() { _ = store.Close() }()
+
+	ctx := context.Background()
+	workspaceRoot := t.TempDir()
+	workspace := schema.WorkspaceInfo{
+		WorkspaceID:   ids.WorkspaceID(workspaceRoot),
+		WorkspaceRoot: workspaceRoot,
+		InvocationCWD: workspaceRoot,
+		IsGitRepo:     true,
+	}
+	m := &schema.Mission{
+		Goal: "Continue drifted phase",
+		Phases: []schema.Phase{{
+			Name:       "implement",
+			Prompt:     "Implement",
+			Mode:       schema.ModeInspect,
+			MaxRuns:    2,
+			MaxRunsSet: true,
+			Drift:      &schema.DriftPolicy{Enabled: true, EvaluateEveryNTurns: 1, Mode: schema.DriftModeGate, Action: schema.DriftActionPause},
+		}},
+	}
+	missionRun := &schema.MissionRun{
+		MissionRunID: "mr_drift_budget",
+		WorkspaceID:  workspace.WorkspaceID,
+		WorkspaceRoot: workspace.WorkspaceRoot,
+		MissionPath:  filepath.Join(workspaceRoot, "mission.toml"),
+		MissionHash:  "hash",
+		CurrentPhase: 0,
+		Status:       schema.MissionRunPausedDrift,
+		DriftSeq:     1,
+		Phases: []schema.PhaseStatus{{
+			Name:     "implement",
+			RunID:    "run_drift_budget",
+			Status:   schema.PhaseStatusRunning,
+			RunCount: 2,
+			MaxRuns:  2,
+		}},
+	}
+	if err := store.UpsertMissionRun(ctx, missionRun); err != nil {
+		t.Fatalf("UpsertMissionRun(): %v", err)
+	}
+	run := &schema.RunRecord{
+		RunID:         "run_drift_budget",
+		WorkspaceID:   workspace.WorkspaceID,
+		WorkspaceRoot: workspace.WorkspaceRoot,
+		InvocationCWD: workspace.WorkspaceRoot,
+		Provider:      schema.ProviderCodex,
+		Mode:          schema.ModeInspect,
+		RuntimeState:  schema.RuntimeCompleted,
+		TaskState:     schema.TaskNeedsInput,
+		MissionPath:   filepath.Join(workspaceRoot, "mission.toml"),
+		MissionRunID:  missionRun.MissionRunID,
+		PhaseIndex:    0,
+		PhaseName:     "implement",
+		Result: &schema.ProviderResult{TaskState: schema.TaskNeedsInput, SummaryMD: "drift", NextAction: "continue"},
+	}
+	if err := store.UpsertRun(ctx, run); err != nil {
+		t.Fatalf("UpsertRun(): %v", err)
+	}
+	if err := appendDriftRecord(store, missionRun, schema.DriftRecord{Seq: 1, RunID: run.RunID, PhaseIndex: 0, PhaseName: "implement", Result: &schema.DriftResult{Explanation: "scope drift"}}); err != nil {
+		t.Fatalf("appendDriftRecord(): %v", err)
+	}
+
+	_, err := ResumeMission(ctx, store, ResumeInput{
+		MissionRun: missionRun,
+		Mission:    m,
+		Workspace:  workspace,
+	}, ExecutorDeps{
+		PrepareRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, execution.PrepareInput) (*schema.RunRecord, []string, error) {
+			t.Fatal("PrepareRun should not be used once max_runs is exhausted")
+			return nil, nil, nil
+		},
+		ExecuteRunChainWithHook: func(context.Context, *storepkg.Store, *schema.RunRecord, RunCompletedHook) (*schema.RunRecord, error) {
+			t.Fatal("ExecuteRunChainWithHook should not be used once max_runs is exhausted")
+			return nil, nil
+		},
+		PrepareContinueRun: func(context.Context, *storepkg.Store, schema.Config, schema.WorkspaceInfo, *schema.RunRecord, string) (*schema.RunRecord, []string, error) {
+			t.Fatal("PrepareContinueRun should not run once max_runs is exhausted")
+			return nil, nil, nil
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), `phase "implement" retry budget exhausted (2/2)`) {
+		t.Fatalf("ResumeMission() error = %v", err)
 	}
 }
 

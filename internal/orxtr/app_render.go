@@ -1397,6 +1397,9 @@ func renderMissionRunCompactText(w io.Writer, payload missionRunRenderPayload) {
 		_, _ = fmt.Fprintf(w, " Run:    %s", runID)
 	}
 	_, _ = fmt.Fprintln(w)
+	if current != nil && current.MaxRuns > 0 {
+		_, _ = fmt.Fprintf(w, "  Retry:    %d/%d\n", current.RunCount, current.MaxRuns)
+	}
 	if payload.LatestSavepoint != nil {
 		_, _ = fmt.Fprintf(w, "  Savepoint: %s\n", missionShowSavepointCompactSummary(payload.LatestSavepoint))
 	}

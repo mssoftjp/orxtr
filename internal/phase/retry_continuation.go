@@ -20,6 +20,31 @@ type phaseContinuationRetryPreparation struct {
 	PauseMessage string
 }
 
+func phaseRetryBudgetExhaustedReason(missionRun *schema.MissionRun, phaseIndex int) string {
+	if missionRun == nil || phaseIndex < 0 || phaseIndex >= len(missionRun.Phases) {
+		return "phase retry budget exhausted"
+	}
+	phase := missionRun.Phases[phaseIndex]
+	return fmt.Sprintf("phase %q retry budget exhausted (%d/%d)", strings.TrimSpace(phase.Name), phase.RunCount, phaseRetryBudget(phase))
+}
+
+func preparePhaseContinueRunWithBudget(ctx context.Context, store *storepkg.Store, missionRun *schema.MissionRun, currentRun *schema.RunRecord, phaseIndex int, cfg schema.Config, workspace schema.WorkspaceInfo, deps ExecutorDeps, prompt string) (*schema.RunRecord, []string, error) {
+	if deps.PrepareContinueRun == nil {
+		return nil, nil, phaseInternalError("missing phase continuation preparer", nil)
+	}
+	if missionRun != nil && phaseIndex >= 0 && phaseIndex < len(missionRun.Phases) && !phaseRunBudgetAvailable(missionRun, phaseIndex) {
+		return nil, nil, phaseStateError(phaseRetryBudgetExhaustedReason(missionRun, phaseIndex), nil)
+	}
+	nextRun, warningLines, err := deps.PrepareContinueRun(ctx, store, cfg, workspace, currentRun, prompt)
+	if err != nil {
+		return nil, nil, err
+	}
+	if missionRun != nil && phaseIndex >= 0 && phaseIndex < len(missionRun.Phases) {
+		incrementPhaseRunCount(missionRun, phaseIndex)
+	}
+	return nextRun, warningLines, nil
+}
+
 func preparePhaseContinuationRetry(ctx context.Context, store *storepkg.Store, missionRun *schema.MissionRun, currentRun *schema.RunRecord, phaseIndex int, cfg schema.Config, workspace schema.WorkspaceInfo, deps ExecutorDeps, nowFn func() time.Time, reasonLabel string, mechanism string, prompt string) (phaseContinuationRetryPreparation, error) {
 	if currentRun == nil {
 		return phaseContinuationRetryPreparation{}, nil
@@ -75,6 +100,11 @@ func preparePhaseContinuationRetry(ctx context.Context, store *storepkg.Store, m
 		nextRun.TokenBudgetTotal = execution.ResolveContinuationTokenBudget(ctx, store, currentRun)
 	}
 	if nextRun != nil {
+		if missionRun != nil && phaseIndex >= 0 && phaseIndex < len(missionRun.Phases) && !phaseRunBudgetAvailable(missionRun, phaseIndex) {
+			return phaseContinuationRetryPreparation{
+				PauseMessage: phaseRetryBudgetExhaustedReason(missionRun, phaseIndex),
+			}, nil
+		}
 		autoEvent := autoiteration.Event{
 			Mechanism:        stringsOrDefault(mechanism, schema.AutoIterationMechanismProviderContinuation),
 			SourcePhase:      currentRun.PhaseName,
@@ -85,6 +115,7 @@ func preparePhaseContinuationRetry(ctx context.Context, store *storepkg.Store, m
 		}
 		autoiteration.TagRun(nextRun, autoEvent)
 		if missionRun != nil {
+			incrementPhaseRunCount(missionRun, phaseIndex)
 			autoiteration.RecordEvent(missionRun, autoEvent)
 		}
 		if err := store.UpsertRun(ctx, nextRun); err != nil {

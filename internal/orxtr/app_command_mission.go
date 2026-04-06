@@ -1992,7 +1992,7 @@ func (a *App) runMissionStatus(ctx context.Context, args []string) int {
 	if len(fs.Args()) == 1 {
 		missionRunID = strings.TrimSpace(fs.Args()[0])
 	}
-	missionRun, readRecovered, err := loadSelectedMissionRunWithReadRecovery(ctx, store, missionRunID)
+	missionRun, readRecovered, err := loadSelectedMissionRunReadOnly(ctx, store, missionRunID)
 	if err != nil {
 		return a.renderError(err)
 	}
@@ -3189,6 +3189,30 @@ func loadSelectedMissionRunWithReadRecovery(ctx context.Context, store *Store, m
 	return recoverMissionRunForReadResult(ctx, store, runs[0], false)
 }
 
+func loadSelectedMissionRunReadOnly(ctx context.Context, store *Store, missionRunID string) (*MissionRun, bool, error) {
+	var missionRun *MissionRun
+	var err error
+	if strings.TrimSpace(missionRunID) != "" {
+		missionRun, err = resolveMissionRunRef(ctx, store, missionRunID)
+		if err != nil {
+			return nil, false, err
+		}
+		return recoverMissionRunForReadOnlyResult(ctx, store, missionRun, false)
+	}
+	workspace, err := workspacepkg.CurrentForLookupWith(osGetwd, ResolveWorkspace, ResolveInitWorkspace)
+	if err != nil {
+		return nil, false, err
+	}
+	runs, err := listMissionRunsForLookup(ctx, store, workspace, 1)
+	if err != nil {
+		return nil, false, err
+	}
+	if len(runs) == 0 {
+		return nil, false, Wrap(CodeRunNotFound, "no mission runs found", nil)
+	}
+	return recoverMissionRunForReadOnlyResult(ctx, store, runs[0], false)
+}
+
 func listMissionRunsForLookup(ctx context.Context, store *Store, workspace WorkspaceInfo, limit int) ([]*MissionRun, error) {
 	return missionrun.ListMissionRunsForRepo(ctx, store, workspace, limit, resolveRepoIDForRoot)
 }
@@ -3254,6 +3278,105 @@ func recoverMissionRunForRead(ctx context.Context, store *Store, missionRun *Mis
 func recoverMissionRunForReadWithStaleSupervisor(ctx context.Context, store *Store, missionRun *MissionRun, forceStaleSupervisor bool) (*MissionRun, error) {
 	recovered, _, err := recoverMissionRunForReadResult(ctx, store, missionRun, forceStaleSupervisor)
 	return recovered, err
+}
+
+func recoverMissionRunForReadOnlyResult(ctx context.Context, store *Store, missionRun *MissionRun, forceStaleSupervisor bool) (*MissionRun, bool, error) {
+	if store == nil || missionRun == nil {
+		return missionRun, false, nil
+	}
+	changed := false
+	readRecovered := false
+	liveSupervisor := missionRun.SupervisorPID > 0 && PIDAlive(missionRun.SupervisorPID)
+	staleSupervisor := forceStaleSupervisor || (missionRun.SupervisorPID > 0 && !liveSupervisor)
+	if staleSupervisor {
+		missionRun.SupervisorPID = 0
+		changed = true
+		readRecovered = true
+	}
+	if missionRun.Status != MissionRunRunning {
+		if changed {
+			persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+		}
+		return missionRun, readRecovered, nil
+	}
+	decision := decideMissionReadRecovery(missionRun, nil, staleSupervisor, liveSupervisor)
+	if decision.Action == missionReadRecoveryReconcile {
+		recovered, err := resumeMissionPhaseTransitionForRead(ctx, store, missionRun)
+		if err == nil && recovered != nil {
+			return recovered, true, nil
+		}
+		addReadRecoveryWarning(missionRun, "read recovery detected a stale supervisor handoff; mission state was left unchanged")
+		if changed {
+			persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+		}
+		return missionRun, true, nil
+	}
+	current := currentMissionPhase(missionRun)
+	if current == nil {
+		if changed {
+			persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+		}
+		return missionRun, readRecovered, nil
+	}
+	if decision.Action == missionReadRecoveryPause {
+		addReadRecoveryWarning(missionRun, "read recovery detected a missing phase run record; mission state was left unchanged")
+		if changed {
+			persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+		}
+		return missionRun, true, nil
+	}
+	run, err := store.GetRun(ctx, current.RunID)
+	if err != nil {
+		if ErrorCode(err) == CodeRunNotFound {
+			addReadRecoveryWarning(missionRun, "read recovery could not resolve the current phase run; mission state was left unchanged")
+			if changed {
+				persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+			}
+			return missionRun, true, nil
+		}
+		return nil, readRecovered, err
+	}
+	run, err = missionrun.ResolveLeafRun(ctx, store, run)
+	if err != nil {
+		return nil, readRecovered, err
+	}
+	if run != nil && strings.TrimSpace(run.RunID) != "" && current.RunID != run.RunID {
+		current.RunID = run.RunID
+		changed = true
+		readRecovered = true
+	}
+	run, err = supervision.RecoverRunForRead(ctx, store, run, readDeps())
+	if err != nil {
+		return nil, readRecovered, err
+	}
+	if live.IsActive(run.RuntimeState) || live.IsDone(run) {
+		if changed {
+			persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+		}
+		return missionRun, readRecovered, nil
+	}
+	decision = decideMissionReadRecovery(missionRun, run, staleSupervisor, liveSupervisor)
+	if decision.Action == missionReadRecoveryDefer {
+		if changed {
+			persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+		}
+		return missionRun, readRecovered, nil
+	}
+	addReadRecoveryWarning(missionRun, "read recovery found an interrupted phase run; mission state was left unchanged")
+	if changed {
+		persistReadOnlyMissionRunBestEffort(ctx, store, missionRun)
+	}
+	return missionRun, true, nil
+}
+
+func persistReadOnlyMissionRunBestEffort(ctx context.Context, store *Store, missionRun *MissionRun) {
+	if store == nil || missionRun == nil {
+		return
+	}
+	missionRun.UpdatedAt = nowRFC3339(timeNow())
+	if err := missionpkg.PersistMissionRunLocalFirst(ctx, store, missionRun, nil, missionpkg.ArtifactDeps{}); err != nil {
+		addReadRecoveryWarning(missionRun, "read recovery could not persist non-fatal metadata: "+err.Error())
+	}
 }
 
 func recoverMissionRunForReadResult(ctx context.Context, store *Store, missionRun *MissionRun, forceStaleSupervisor bool) (*MissionRun, bool, error) {
@@ -3343,6 +3466,22 @@ func recoverMissionRunForReadResult(ctx context.Context, store *Store, missionRu
 	}
 	paused, err := pauseMissionRunForReadRecovery(ctx, store, missionRun, decision.Reason)
 	return paused, true, err
+}
+
+func addReadRecoveryWarning(missionRun *MissionRun, warning string) {
+	if missionRun == nil {
+		return
+	}
+	warning = strings.TrimSpace(warning)
+	if warning == "" {
+		return
+	}
+	for _, existing := range missionRun.Warnings {
+		if strings.TrimSpace(existing) == warning {
+			return
+		}
+	}
+	missionRun.Warnings = append(missionRun.Warnings, warning)
 }
 
 type missionReadRecoveryAction string

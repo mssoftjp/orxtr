@@ -32,6 +32,7 @@ func Parse(data []byte) (*schema.Mission, error) {
 		MaxAutoContinue  *int `toml:"max_auto_continue"`
 		TokenBudgetTotal *int `toml:"token_budget_total"`
 		Phases           []struct {
+			MaxRuns          *int `toml:"max_runs"`
 			MaxAutoContinue  *int `toml:"max_auto_continue"`
 			TokenBudgetTotal *int `toml:"token_budget_total"`
 		} `toml:"phases"`
@@ -45,6 +46,7 @@ func Parse(data []byte) (*schema.Mission, error) {
 		if i >= len(presence.Phases) {
 			break
 		}
+		m.Phases[i].MaxRunsSet = presence.Phases[i].MaxRuns != nil
 		m.Phases[i].MaxAutoContinueSet = presence.Phases[i].MaxAutoContinue != nil
 		m.Phases[i].TokenBudgetTotalSet = presence.Phases[i].TokenBudgetTotal != nil
 	}
@@ -138,21 +140,26 @@ func validateVerificationGateExecutionCompatibility(m *schema.Mission, gate sche
 	if m == nil || len(m.Phases) == 0 {
 		return nil
 	}
-	firstPhase := m.Phases[0]
-	if strings.TrimSpace(firstPhase.Mode) != schema.ModeInspect {
-		return nil
-	}
 	if !verificationGateRequiresWorkspaceChanges(gate.Command) {
 		return nil
 	}
-	phaseName := strings.TrimSpace(firstPhase.Name)
-	if phaseName == "" {
-		phaseName = "phase 0"
+	checkPhase := func(phase schema.Phase, indexOffset int, label string) error {
+		if strings.TrimSpace(phase.Mode) != schema.ModeInspect {
+			return nil
+		}
+		phaseName := strings.TrimSpace(phase.Name)
+		if phaseName == "" {
+			phaseName = fmt.Sprintf("phase %d", indexOffset)
+		}
+		return errs.Wrap(errs.CodeConfigInvalid, fmt.Sprintf(
+			"verification_gates[%d].command requires git-diff-visible workspace changes, but the %s %q runs in inspect mode; use artifact-based verification or move the acceptance checks after a mutate phase",
+			index, label, phaseName,
+		), nil)
 	}
-	return errs.Wrap(errs.CodeConfigInvalid, fmt.Sprintf(
-		"verification_gates[%d].command requires git-diff-visible workspace changes, but the first phase %q runs in inspect mode; use artifact-based verification or remove the change-required gate",
-		index, phaseName,
-	), nil)
+	if err := checkPhase(m.Phases[0], 0, "first phase"); err != nil {
+		return err
+	}
+	return checkPhase(m.Phases[len(m.Phases)-1], len(m.Phases)-1, "final phase")
 }
 
 func verificationGateRequiresWorkspaceChanges(command string) bool {

@@ -129,6 +129,9 @@ func validatePhases(m *schema.Mission) error {
 		if strings.TrimSpace(phase.Prompt) == "" {
 			return errs.Wrap(errs.CodeConfigInvalid, fmt.Sprintf("phases[%d].prompt is required", i), nil)
 		}
+		if phase.MaxRuns < 0 || (phase.MaxRunsSet && phase.MaxRuns < 1) {
+			return errs.Wrap(errs.CodeConfigInvalid, fmt.Sprintf("phases[%d].max_runs must be >= 1", i), nil)
+		}
 		if phase.MaxAutoContinue < 0 {
 			return errs.Wrap(errs.CodeConfigInvalid, fmt.Sprintf("phases[%d].max_auto_continue must be >= 0", i), nil)
 		}
