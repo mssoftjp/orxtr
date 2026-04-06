@@ -5,8 +5,6 @@ import (
 	"os"
 	"testing"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 func TestDefaultAndTestEnv(t *testing.T) {
@@ -18,13 +16,10 @@ func TestDefaultAndTestEnv(t *testing.T) {
 	if env.OS.Getwd == nil || env.OS.CreateTemp == nil || env.OS.OpenFile == nil || env.OS.FilepathAbs == nil || env.OS.FilepathRel == nil {
 		t.Fatalf("OS shims not initialized: %#v", env.OS)
 	}
-	if env.DB.Open == nil || env.DB.RowsClose == nil || env.DB.ExecContext == nil {
-		t.Fatalf("DB shims not initialized: %#v", env.DB)
-	}
 	if env.Time.Now == nil || env.Time.Sleep == nil {
 		t.Fatalf("Time shims not initialized: %#v", env.Time)
 	}
-	if testEnv.Exec.LookPath == nil || testEnv.OS.Getwd == nil || testEnv.DB.Open == nil || testEnv.Time.Now == nil {
+	if testEnv.Exec.LookPath == nil || testEnv.OS.Getwd == nil || testEnv.Time.Now == nil {
 		t.Fatalf("Test env not initialized: %#v", testEnv)
 	}
 }
@@ -97,22 +92,6 @@ func TestDefaultEnvFunctions(t *testing.T) {
 	}
 	if _, err := env.Exec.LookPath("sh"); err != nil {
 		t.Fatalf("LookPath(): %v", err)
-	}
-
-	db, err := env.DB.Open("sqlite", ":memory:")
-	if err != nil {
-		t.Fatalf("DB.Open(): %v", err)
-	}
-	defer func() { _ = db.Close() }()
-	if _, err := env.DB.ExecContext(db, context.Background(), `create table test (value text)`); err != nil {
-		t.Fatalf("ExecContext(create): %v", err)
-	}
-	rows, err := db.Query(`select value from test`)
-	if err != nil {
-		t.Fatalf("Query(): %v", err)
-	}
-	if err := env.DB.RowsClose(rows); err != nil {
-		t.Fatalf("RowsClose(): %v", err)
 	}
 
 	before := env.Time.Now()

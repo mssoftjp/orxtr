@@ -2,7 +2,6 @@ package orxtr
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -351,10 +350,11 @@ func TestStoreLatestRunWorkspaceLockAndPIDHelpers(t *testing.T) {
 		t.Fatalf("WorkspaceLock.Close(): %v", err)
 	}
 
-	if pidAliveNullable(sql.NullInt64{}) {
+	if pidAliveNullable(nil) {
 		t.Fatal("pidAliveNullable(null) = true, want false")
 	}
-	if !pidAliveNullable(sql.NullInt64{Valid: true, Int64: int64(os.Getpid())}) {
+	currentPID := os.Getpid()
+	if !pidAliveNullable(&currentPID) {
 		t.Fatal("pidAliveNullable(self) = false, want true")
 	}
 }

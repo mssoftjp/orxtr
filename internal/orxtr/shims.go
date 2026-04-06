@@ -23,10 +23,6 @@ var (
 	filepathAbs   = defaultShimEnv.OS.FilepathAbs
 	filepathRel   = defaultShimEnv.OS.FilepathRel
 
-	sqlOpenDB      = defaultShimEnv.DB.Open
-	sqlRowsClose   = defaultShimEnv.DB.RowsClose
-	sqlExecContext = defaultShimEnv.DB.ExecContext
-
 	timeNow        = defaultShimEnv.Time.Now
 	timeSleep      = defaultShimEnv.Time.Sleep
 	validateResult = ValidateResult

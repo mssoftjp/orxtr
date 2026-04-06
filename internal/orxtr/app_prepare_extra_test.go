@@ -60,24 +60,6 @@ func TestPrepareRunBranchCoverage(t *testing.T) {
 	}
 
 	cfg.AllowNativeProjectInstructions = "warn"
-	closedStore, err := openStore()
-	if err != nil {
-		t.Fatalf("OpenStore(closedStore): %v", err)
-	}
-	if err := closedStore.Close(); err != nil {
-		t.Fatalf("Close(closedStore): %v", err)
-	}
-	if _, _, err := app.prepareRun(context.Background(), closedStore, cfg, workspace, prepareRunInput{
-		Prompt:          "prompt",
-		ProviderName:    ProviderCodex,
-		Mode:            ModeInspect,
-		RuleSet:         "base",
-		ContextMode:     "minimal",
-		AllowOutsideGit: true,
-	}); ErrorCode(err) != CodeInternal {
-		t.Fatalf("prepareRun(closed store) code = %q, want %q", ErrorCode(err), CodeInternal)
-	}
-
 	workspaceDir, _, err := contextCollector().EnsureWorkspaceRuntimeDirs(workspace.WorkspaceID)
 	if err != nil {
 		t.Fatalf("contextCollector().EnsureWorkspaceRuntimeDirs(): %v", err)

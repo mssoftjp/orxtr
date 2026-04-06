@@ -2,9 +2,9 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	eventlog "github.com/mssoftjp/orxtr/internal/eventlog"
@@ -34,11 +34,6 @@ type Dependencies struct {
 	Now                    func() time.Time
 	StructuredResultSchema func() []byte
 	OpenEventWriter        func(path string, perm os.FileMode) eventlog.Writer
-
-	// Database
-	OpenDB      func(driver, dsn string) (*sql.DB, error)
-	RowsClose   func(*sql.Rows) error
-	ExecContext func(*sql.DB, context.Context, string, ...any) (sql.Result, error)
 
 	// Process checking (for GC)
 	PIDAlive func(int) bool
@@ -70,6 +65,21 @@ type Layout struct {
 	Deps      Dependencies
 }
 
+type workspaceRecord struct {
+	WorkspaceID   string `json:"workspace_id"`
+	WorkspaceRoot string `json:"workspace_root"`
+	RepoID        string `json:"repo_id,omitempty"`
+	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
+type missionRunMeta struct {
+	WorkspaceID            string `json:"workspace_id"`
+	RepoID                 string `json:"repo_id,omitempty"`
+	ExecutionWorkspaceRoot string `json:"execution_workspace_root,omitempty"`
+	UpdatedAt              string `json:"updated_at"`
+}
+
 func (l Layout) GlobalRulesRoot() string {
 	return filepath.Join(l.StateRoot, "rules")
 }
@@ -78,8 +88,16 @@ func (l Layout) WorkspaceDir(workspaceID string) string {
 	return filepath.Join(l.StateRoot, "state", "workspaces", workspaceID)
 }
 
+func (l Layout) WorkspaceJSONPath(workspaceID string) string {
+	return filepath.Join(l.WorkspaceDir(workspaceID), "workspace.json")
+}
+
+func (l Layout) RunsDir(workspaceID string) string {
+	return filepath.Join(l.WorkspaceDir(workspaceID), "runs")
+}
+
 func (l Layout) RunDir(workspaceID, runID string) string {
-	return filepath.Join(l.WorkspaceDir(workspaceID), "runs", runID)
+	return filepath.Join(l.RunsDir(workspaceID), runID)
 }
 
 func (l Layout) MissionRunsDir(workspaceID string) string {
@@ -88,6 +106,14 @@ func (l Layout) MissionRunsDir(workspaceID string) string {
 
 func (l Layout) MissionRunDir(workspaceID, missionRunID string) string {
 	return rundir.MissionRunDir(l.WorkspaceDir(workspaceID), missionRunID)
+}
+
+func (l Layout) MissionRunIndexDir(workspaceID string) string {
+	return filepath.Join(l.WorkspaceDir(workspaceID), "mission-run-index")
+}
+
+func (l Layout) MissionRunMetaPath(workspaceID, missionRunID string) string {
+	return filepath.Join(l.MissionRunIndexDir(workspaceID), strings.TrimSpace(missionRunID)+".json")
 }
 
 func (l Layout) PathsForRun(run *schema.RunRecord) schema.RunPaths {
@@ -178,12 +204,28 @@ func (l Layout) ReadRunJSON(workspaceID, runID string, out *schema.RunRecord) er
 	return l.Deps.ReadJSON(rundir.RunJSONPath(l.RunDir(workspaceID, runID)), out)
 }
 
+func (l Layout) WriteWorkspaceJSON(workspace workspaceRecord) error {
+	return l.Deps.WriteJSONAtomic(l.WorkspaceJSONPath(workspace.WorkspaceID), workspace, 0o600)
+}
+
+func (l Layout) ReadWorkspaceJSON(workspaceID string, out *workspaceRecord) error {
+	return l.Deps.ReadJSON(l.WorkspaceJSONPath(workspaceID), out)
+}
+
 func (l Layout) WriteMissionRunJSON(run *schema.MissionRun) error {
 	return l.Deps.WriteJSONAtomic(rundir.MissionRunJSONPath(l.MissionRunDir(run.WorkspaceID, run.MissionRunID)), run, 0o600)
 }
 
 func (l Layout) ReadMissionRunJSON(workspaceID, missionRunID string, out *schema.MissionRun) error {
 	return l.Deps.ReadJSON(rundir.MissionRunJSONPath(l.MissionRunDir(workspaceID, missionRunID)), out)
+}
+
+func (l Layout) WriteMissionRunMeta(workspaceID, missionRunID string, meta missionRunMeta) error {
+	return l.Deps.WriteJSONAtomic(l.MissionRunMetaPath(workspaceID, missionRunID), meta, 0o600)
+}
+
+func (l Layout) ReadMissionRunMeta(workspaceID, missionRunID string, out *missionRunMeta) error {
+	return l.Deps.ReadJSON(l.MissionRunMetaPath(workspaceID, missionRunID), out)
 }
 
 func (l Layout) AppendNormalizedEvent(run *schema.RunRecord, event schema.ProviderEvent) error {

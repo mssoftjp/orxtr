@@ -14,6 +14,7 @@ import (
 	errs "github.com/mssoftjp/orxtr/internal/errs"
 	eventlog "github.com/mssoftjp/orxtr/internal/eventlog"
 	fsutil "github.com/mssoftjp/orxtr/internal/fsutil"
+	rundir "github.com/mssoftjp/orxtr/internal/rundir"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
 	storepkg "github.com/mssoftjp/orxtr/internal/store"
 )
@@ -252,11 +253,12 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 		createAttachedPreparedRun(t, baseStore, run)
 
 		writes := 0
-		deps := attachTestDeps(now)
-		deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
-			return &failingEventWriter{writes: &writes, failAt: 1}
-		}
-		store := storepkg.OpenWithDB(root, baseStore.DB(), deps)
+		store := openAttachTestStoreWithDepsAtRoot(t, root, now, func(deps *storepkg.Dependencies) {
+			deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
+				return &failingEventWriter{writes: &writes, failAt: 1}
+			}
+		})
+		defer func() { _ = store.Close() }()
 
 		err := Finalize(context.Background(), FinalizeDeps{
 			ValidateResult:  func(schema.ProviderResult) error { return nil },
@@ -291,11 +293,12 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 		createAttachedPreparedRun(t, baseStore, run)
 
 		writes := 0
-		deps := attachTestDeps(now)
-		deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
-			return &failingEventWriter{writes: &writes, failAt: 2}
-		}
-		store := storepkg.OpenWithDB(root, baseStore.DB(), deps)
+		store := openAttachTestStoreWithDepsAtRoot(t, root, now, func(deps *storepkg.Dependencies) {
+			deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
+				return &failingEventWriter{writes: &writes, failAt: 2}
+			}
+		})
+		defer func() { _ = store.Close() }()
 
 		err := Finalize(context.Background(), FinalizeDeps{
 			ValidateResult:  func(schema.ProviderResult) error { return nil },
@@ -330,11 +333,12 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 		createAttachedPreparedRun(t, baseStore, run)
 
 		writes := 0
-		deps := attachTestDeps(now)
-		deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
-			return &failingEventWriter{writes: &writes, failAt: 4}
-		}
-		store := storepkg.OpenWithDB(root, baseStore.DB(), deps)
+		store := openAttachTestStoreWithDepsAtRoot(t, root, now, func(deps *storepkg.Dependencies) {
+			deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
+				return &failingEventWriter{writes: &writes, failAt: 4}
+			}
+		})
+		defer func() { _ = store.Close() }()
 
 		err := Finalize(context.Background(), FinalizeDeps{
 			ValidateResult:  func(schema.ProviderResult) error { return nil },
@@ -369,11 +373,12 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 		createAttachedPreparedRun(t, baseStore, run)
 
 		writes := 0
-		deps := attachTestDeps(now)
-		deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
-			return &failingEventWriter{writes: &writes, failAt: 5}
-		}
-		store := storepkg.OpenWithDB(root, baseStore.DB(), deps)
+		store := openAttachTestStoreWithDepsAtRoot(t, root, now, func(deps *storepkg.Dependencies) {
+			deps.OpenEventWriter = func(string, os.FileMode) eventlog.Writer {
+				return &failingEventWriter{writes: &writes, failAt: 5}
+			}
+		})
+		defer func() { _ = store.Close() }()
 
 		err := Finalize(context.Background(), FinalizeDeps{
 			ValidateResult:  func(schema.ProviderResult) error { return nil },
@@ -386,7 +391,9 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 	})
 
 	t.Run("upsert failure after events", func(t *testing.T) {
-		store := openAttachTestStore(t, now)
+		root := t.TempDir()
+		store := openAttachTestStoreWithDepsAtRoot(t, root, now, nil)
+		defer func() { _ = store.Close() }()
 
 		run := &schema.RunRecord{
 			RunID:             "run_attach_finalize_upsert_fail",
@@ -404,15 +411,22 @@ func TestFinalizeEventAndUpsertFailures(t *testing.T) {
 			PromptHash:        "hash_attach_finalize_upsert_fail",
 		}
 		createAttachedPreparedRun(t, store, run)
-		if err := store.Close(); err != nil {
-			t.Fatalf("Close(): %v", err)
-		}
+		failingStore := openAttachTestStoreWithDepsAtRoot(t, root, now, func(deps *storepkg.Dependencies) {
+			origWriteJSONAtomic := deps.WriteJSONAtomic
+			deps.WriteJSONAtomic = func(path string, value any, perm os.FileMode) error {
+				if path == rundir.RunJSONPath(filepath.Join(root, "state", "workspaces", run.WorkspaceID, "runs", run.RunID)) {
+					return errors.New("write run json failed")
+				}
+				return origWriteJSONAtomic(path, value, perm)
+			}
+		})
+		defer func() { _ = failingStore.Close() }()
 
 		err := Finalize(context.Background(), FinalizeDeps{
 			ValidateResult:  func(schema.ProviderResult) error { return nil },
 			WriteJSONAtomic: fsutil.WriteJSONAtomic,
 			NowRFC3339:      schema.NowRFC3339,
-		}, store, run, nil)
+		}, failingStore, run, nil)
 		if err == nil {
 			t.Fatal("Finalize(upsert fail) error = nil, want failure")
 		}

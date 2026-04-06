@@ -3,7 +3,6 @@ package orxtr
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -162,15 +161,12 @@ func TestStoreAndRuntimeCoverageBranches(t *testing.T) {
 	t.Run("store shim and marshal failures", func(t *testing.T) {
 		t.Setenv("HOME", t.TempDir())
 
-		origOpenDB := sqlOpenDB
-		defer func() { sqlOpenDB = origOpenDB }()
-		sqlOpenDB = func(driverName, dataSourceName string) (*sql.DB, error) {
-			return nil, errors.New("open db failed")
-		}
+		origUserHomeDir := osUserHomeDir
+		defer func() { osUserHomeDir = origUserHomeDir }()
+		osUserHomeDir = func() (string, error) { return "", errors.New("user home failed") }
 		if _, err := openStore(); ErrorCode(err) != CodeInternal {
-			t.Fatalf("OpenStore(sqlOpenDB) code = %q, want %q", ErrorCode(err), CodeInternal)
+			t.Fatalf("openStore(user home fail) code = %q, want %q", ErrorCode(err), CodeInternal)
 		}
-		sqlOpenDB = origOpenDB
 	})
 
 	t.Run("recover and follow run chain branches", func(t *testing.T) {

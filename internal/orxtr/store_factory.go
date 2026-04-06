@@ -1,8 +1,6 @@
 package orxtr
 
 import (
-	"context"
-	"database/sql"
 	"os"
 	"time"
 
@@ -48,16 +46,10 @@ func storeDeps() storepkg.Dependencies {
 
 	// Shimmed infrastructure.
 	deps.Now = func() time.Time { return timeNow() }
-	deps.OpenDB = func(driver, dsn string) (*sql.DB, error) { return sqlOpenDB(driver, dsn) }
-	deps.RowsClose = func(r *sql.Rows) error { return sqlRowsClose(r) }
-	deps.ExecContext = func(db *sql.DB, ctx context.Context, q string, args ...any) (sql.Result, error) {
-		return sqlExecContext(db, ctx, q, args...)
-	}
-
 	return deps
 }
 
-func pidAliveNullable(value sql.NullInt64) bool {
+func pidAliveNullable(value *int) bool {
 	return storepkg.PIDAliveNullable(value, PIDAlive)
 }
 

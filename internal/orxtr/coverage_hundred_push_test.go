@@ -443,7 +443,6 @@ func TestStoreAndPrepareAdditionalCoverage(t *testing.T) {
 			run, err := store.GetRun(context.Background(), runID)
 			if err == nil {
 				_ = os.RemoveAll(store.RunDir(run.WorkspaceID, run.RunID))
-				_, _ = store.DB().ExecContext(context.Background(), `delete from runs where run_id = ?`, runID)
 			}
 		}
 

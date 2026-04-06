@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -16,8 +15,6 @@ import (
 	"github.com/mssoftjp/orxtr/internal/fsutil"
 	"github.com/mssoftjp/orxtr/internal/rundir"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
-
-	_ "modernc.org/sqlite"
 )
 
 // --------------- test helpers ---------------
@@ -433,10 +430,11 @@ func TestStoreLatestRunFiltersAndPidAliveNullable(t *testing.T) {
 		t.Fatalf("LatestRun(active) = %q, want run_latest_running", latestActive.RunID)
 	}
 
-	if PIDAliveNullable(sql.NullInt64{}, fsutil.PIDAlive) {
+	if PIDAliveNullable(nil, fsutil.PIDAlive) {
 		t.Fatal("PIDAliveNullable(invalid) = true, want false")
 	}
-	if !PIDAliveNullable(sql.NullInt64{Int64: int64(os.Getpid()), Valid: true}, fsutil.PIDAlive) {
+	currentPID := os.Getpid()
+	if !PIDAliveNullable(&currentPID, fsutil.PIDAlive) {
 		t.Fatal("PIDAliveNullable(current pid) = false, want true")
 	}
 }
@@ -581,26 +579,10 @@ func TestStoreOpenConfigAndWorkspaceLockLifecycle(t *testing.T) {
 		s.Root(),
 		filepath.Join(s.Root(), "rules"),
 		filepath.Join(s.Root(), "state", "workspaces"),
-		filepath.Join(s.Root(), "state", "index.sqlite"),
 	} {
 		if !fsutil.FileExists(path) {
 			t.Fatalf("expected %s to exist", path)
 		}
-	}
-
-	var busyTimeout int
-	if err := s.DB().QueryRow(`pragma busy_timeout;`).Scan(&busyTimeout); err != nil {
-		t.Fatalf("query busy_timeout: %v", err)
-	}
-	if busyTimeout != 5000 {
-		t.Fatalf("busy_timeout = %d, want 5000", busyTimeout)
-	}
-	var foreignKeys int
-	if err := s.DB().QueryRow(`pragma foreign_keys;`).Scan(&foreignKeys); err != nil {
-		t.Fatalf("query foreign_keys: %v", err)
-	}
-	if foreignKeys != 1 {
-		t.Fatalf("foreign_keys = %d, want 1", foreignKeys)
 	}
 
 	lock, err := s.WorkspaceLock("ws_more_lock")
@@ -655,10 +637,11 @@ func TestStoreEnsureWorkspaceUpsertRunUnlockedAndCreatePreparedRunError(t *testi
 		t.Fatalf("EnsureWorkspace(update): %v", err)
 	}
 
-	var storedRoot string
-	if err := s.DB().QueryRowContext(ctx, `select workspace_root from workspaces where workspace_id = ?`, "ws_more_upsert").Scan(&storedRoot); err != nil {
-		t.Fatalf("query workspace root: %v", err)
+	var workspaceMeta workspaceRecord
+	if err := s.layout().ReadWorkspaceJSON("ws_more_upsert", &workspaceMeta); err != nil {
+		t.Fatalf("ReadWorkspaceJSON(): %v", err)
 	}
+	storedRoot := workspaceMeta.WorkspaceRoot
 	if storedRoot != workspaceRootUpdated {
 		t.Fatalf("workspace_root = %q, want %q", storedRoot, workspaceRootUpdated)
 	}
@@ -695,32 +678,15 @@ func TestStoreEnsureWorkspaceUpsertRunUnlockedAndCreatePreparedRunError(t *testi
 		t.Fatalf("UpsertRunUnlocked(update): %v", err)
 	}
 
-	var sessionID sql.NullString
-	var runtimeState, taskState string
-	var resultPath sql.NullString
-	if err := s.DB().QueryRowContext(
-		ctx,
-		`select provider_session_id, runtime_state, task_state, result_path from runs where run_id = ?`,
-		run.RunID,
-	).Scan(&sessionID, &runtimeState, &taskState, &resultPath); err != nil {
-		t.Fatalf("query run row: %v", err)
-	}
-	if !sessionID.Valid || sessionID.String != "session-two" {
-		t.Fatalf("provider_session_id = %#v, want session-two", sessionID)
-	}
-	if runtimeState != schema.RuntimeCompleted || taskState != schema.TaskDone {
-		t.Fatalf("run state = %s/%s, want completed/done", runtimeState, taskState)
-	}
-	if !resultPath.Valid || resultPath.String != run.ResultPath {
-		t.Fatalf("result_path = %#v, want %q", resultPath, run.ResultPath)
-	}
-
 	var snapshot schema.RunRecord
 	if err := fsutil.ReadJSON(rundir.RunJSONPath(s.RunDir(run.WorkspaceID, run.RunID)), &snapshot); err != nil {
 		t.Fatalf("ReadJSON(run snapshot): %v", err)
 	}
 	if snapshot.ProviderSessionID != "session-two" || snapshot.RuntimeState != schema.RuntimeCompleted {
 		t.Fatalf("snapshot = %+v, want updated provider session and runtime state", snapshot)
+	}
+	if snapshot.TaskState != schema.TaskDone || snapshot.ResultPath != run.ResultPath {
+		t.Fatalf("snapshot = %+v, want updated task state and result path", snapshot)
 	}
 
 	badRun := &schema.RunRecord{
@@ -758,21 +724,6 @@ func TestStoreEnsureWorkspaceUpsertRunUnlockedAndCreatePreparedRunError(t *testi
 	}
 	if _, err := s.GetRun(ctx, badRun.RunID); errs.Code(err) != errs.CodeRunNotFound {
 		t.Fatalf("GetRun(bad run) error code = %q, want %q", errs.Code(err), errs.CodeRunNotFound)
-	}
-}
-
-func TestStoreConfigureDBClosedDB(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "closed.sqlite")
-	db, err := sql.Open("sqlite", dbPath)
-	if err != nil {
-		t.Fatalf("sql.Open(): %v", err)
-	}
-	s := OpenWithDB(t.TempDir(), db, testStoreDeps())
-	if err := db.Close(); err != nil {
-		t.Fatalf("db.Close(): %v", err)
-	}
-	if err := s.ConfigureDB(); errs.Code(err) != errs.CodeInternal {
-		t.Fatalf("ConfigureDB(closed) error code = %q, want %q", errs.Code(err), errs.CodeInternal)
 	}
 }
 
@@ -888,12 +839,13 @@ func TestStoreResyncRunsImportsDeletesAndExpires(t *testing.T) {
 	if orphan.RunID != "run_more_orphan" || orphan.WorkspaceID != "ws_more_resync" {
 		t.Fatalf("orphan identity = %s/%s, want run_more_orphan/ws_more_resync", orphan.RunID, orphan.WorkspaceID)
 	}
-	if orphan.ResultPath != rundir.ResultJSONPath(s.RunDir(orphan.WorkspaceID, orphan.RunID)) {
-		t.Fatalf("orphan ResultPath = %q, want default result path", orphan.ResultPath)
-	}
 
-	if _, err := s.GetRun(ctx, "run_more_skipped"); errs.Code(err) != errs.CodeRunNotFound {
-		t.Fatalf("GetRun(skipped) error code = %q, want %q", errs.Code(err), errs.CodeRunNotFound)
+	skipped, err := s.GetRun(ctx, "run_more_skipped")
+	if err != nil {
+		t.Fatalf("GetRun(skipped): %v", err)
+	}
+	if skipped.WorkspaceRoot != "" {
+		t.Fatalf("GetRun(skipped) = %+v, want empty workspace root to reflect stored snapshot", skipped)
 	}
 	if fsutil.FileExists(expiredDir) {
 		t.Fatalf("expired run dir %s still exists", expiredDir)
@@ -1173,76 +1125,4 @@ func TestStoreCoverageRealBranches(t *testing.T) {
 		}
 	})
 
-	t.Run("resync orphan ensure workspace and upsert failures", func(t *testing.T) {
-		s := openTestStore(t)
-		workspaceRoot := filepath.Join(t.TempDir(), "workspace")
-		if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
-			t.Fatalf("MkdirAll(workspace): %v", err)
-		}
-
-		alphaRunDir := filepath.Join(s.WorkspaceDir("aaa_source"), "runs", "run_orphan_ensure_workspace")
-		if err := os.MkdirAll(alphaRunDir, 0o700); err != nil {
-			t.Fatalf("MkdirAll(alphaRunDir): %v", err)
-		}
-		if err := fsutil.WriteJSONAtomic(rundir.RunJSONPath(alphaRunDir), schema.RunRecord{
-			RunID:         "run_orphan_ensure_workspace",
-			WorkspaceID:   "aaa_source",
-			WorkspaceRoot: workspaceRoot,
-			InvocationCWD: workspaceRoot,
-			Provider:      schema.ProviderCodex,
-			Mode:          schema.ModeInspect,
-			RuleSet:       "base",
-			RuntimeState:  schema.RuntimeCompleted,
-			TaskState:     schema.TaskDone,
-			EndedAt:       schema.NowRFC3339(time.Now()),
-			PromptHash:    "orphan-ensure-workspace",
-		}, 0o600); err != nil {
-			t.Fatalf("WriteJSONAtomic(orphan ensure workspace): %v", err)
-		}
-		if _, err := s.DB().Exec(`pragma foreign_keys = off`); err != nil {
-			t.Fatalf("pragma foreign_keys off: %v", err)
-		}
-		if _, err := s.DB().Exec(`drop table workspaces`); err != nil {
-			t.Fatalf("drop table workspaces: %v", err)
-		}
-		if err := s.ResyncRuns(context.Background(), time.Now().Add(-24*time.Hour)); errs.Code(err) != errs.CodeInternal {
-			t.Fatalf("ResyncRuns(ensure workspace fail) code = %q, want %q", errs.Code(err), errs.CodeInternal)
-		}
-		_ = s.Close()
-
-		s = openTestStore(t)
-		workspaceRoot = filepath.Join(t.TempDir(), "workspace2")
-		if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
-			t.Fatalf("MkdirAll(workspace2): %v", err)
-		}
-		alphaRunDir = filepath.Join(s.WorkspaceDir("aaa_source"), "runs", "run_orphan_upsert")
-		if err := os.MkdirAll(alphaRunDir, 0o700); err != nil {
-			t.Fatalf("MkdirAll(alphaRunDir second): %v", err)
-		}
-		if err := fsutil.WriteJSONAtomic(rundir.RunJSONPath(alphaRunDir), schema.RunRecord{
-			RunID:         "run_orphan_upsert",
-			WorkspaceID:   "zzz_blocked",
-			WorkspaceRoot: workspaceRoot,
-			InvocationCWD: workspaceRoot,
-			Provider:      schema.ProviderCodex,
-			Mode:          schema.ModeInspect,
-			RuleSet:       "base",
-			RuntimeState:  schema.RuntimeCompleted,
-			TaskState:     schema.TaskDone,
-			EndedAt:       schema.NowRFC3339(time.Now()),
-			PromptHash:    "orphan-upsert",
-		}, 0o600); err != nil {
-			t.Fatalf("WriteJSONAtomic(orphan upsert): %v", err)
-		}
-		blockedRunsDir := filepath.Join(s.WorkspaceDir("zzz_blocked"), "runs")
-		if err := os.MkdirAll(filepath.Dir(blockedRunsDir), 0o700); err != nil {
-			t.Fatalf("MkdirAll(blocked runs parent): %v", err)
-		}
-		if err := os.WriteFile(blockedRunsDir, []byte("blocked"), 0o600); err != nil {
-			t.Fatalf("WriteFile(blocked runs dir): %v", err)
-		}
-		if err := s.ResyncRuns(context.Background(), time.Now().Add(-24*time.Hour)); err == nil {
-			t.Fatal("ResyncRuns(orphan upsert fail) expected error")
-		}
-	})
 }

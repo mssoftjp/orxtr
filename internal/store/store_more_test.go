@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -13,15 +12,10 @@ import (
 	fsutil "github.com/mssoftjp/orxtr/internal/fsutil"
 	rundir "github.com/mssoftjp/orxtr/internal/rundir"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
-
-	_ "modernc.org/sqlite"
 )
 
 func TestStoreFacadeHelpers(t *testing.T) {
 	s := openTestStore(t)
-	if s.DB() == nil {
-		t.Fatal("DB() returned nil")
-	}
 	if s.Root() == "" {
 		t.Fatal("Root() returned empty path")
 	}
@@ -32,19 +26,6 @@ func TestStoreFacadeHelpers(t *testing.T) {
 	paths := s.PathsForRun(run)
 	if paths.RunDir == "" || paths.ResultJSON == "" || paths.NormalizedEvent == "" {
 		t.Fatalf("PathsForRun() = %+v", paths)
-	}
-	if err := s.ConfigureDB(); err != nil {
-		t.Fatalf("ConfigureDB(): %v", err)
-	}
-
-	db, err := sql.Open("sqlite", ":memory:")
-	if err != nil {
-		t.Fatalf("sql.Open(): %v", err)
-	}
-	defer func() { _ = db.Close() }()
-	opened := OpenWithDB("/tmp/orxtr-store-open-with-db", db, Dependencies{})
-	if opened.DB() != db || opened.Root() != "/tmp/orxtr-store-open-with-db" {
-		t.Fatalf("OpenWithDB() = %#v", opened)
 	}
 	if err := (*Store)(nil).Close(); err != nil {
 		t.Fatalf("nil Close() = %v", err)
@@ -109,10 +90,11 @@ func TestStoreAppendEventAndHelpers(t *testing.T) {
 	if err := custom.removeAll(filepath.Join(custom.stateRoot, "x")); err != nil {
 		t.Fatalf("removeAll() = %v", err)
 	}
-	if !custom.pidAliveNullable(sql.NullInt64{Valid: true, Int64: 99}) {
+	pid := 99
+	if !custom.pidAliveNullable(&pid) {
 		t.Fatal("pidAliveNullable() = false, want true")
 	}
-	if custom.pidAliveNullable(sql.NullInt64{}) {
+	if custom.pidAliveNullable(nil) {
 		t.Fatal("pidAliveNullable(invalid) = true, want false")
 	}
 }
@@ -266,6 +248,113 @@ func TestGetMissionRunFallsBackToWorkspaceRuntimeSnapshotWhenStateRootJSONIsStal
 	}
 }
 
+func TestListMissionRunsFallsBackToWorkspaceRuntimeSnapshotWhenStateRootJSONMissing(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	workspaceRoot := t.TempDir()
+	missionRun := &schema.MissionRun{
+		MissionRunID:           "mr_store_list_runtime_fallback",
+		WorkspaceID:            "ws_store_list_runtime_fallback",
+		WorkspaceRoot:          workspaceRoot,
+		ExecutionWorkspaceRoot: workspaceRoot,
+		RepoID:                 "repo_store_list_runtime_fallback",
+		MissionPath:            filepath.Join(workspaceRoot, "mission.toml"),
+		MissionHash:            "hash_store_list_runtime_fallback",
+		Status:                 "running",
+		CreatedAt:              "2026-04-01T00:00:00Z",
+		UpdatedAt:              "2026-04-01T00:00:00Z",
+	}
+	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
+		t.Fatalf("MkdirAll(): %v", err)
+	}
+	if err := s.UpsertMissionRun(ctx, missionRun); err != nil {
+		t.Fatalf("UpsertMissionRun(): %v", err)
+	}
+
+	runtimeSnapshot := *missionRun
+	runtimeSnapshot.Status = "completed"
+	runtimeSnapshot.CompletedAt = "2026-04-01T00:05:00Z"
+	runtimeSnapshot.UpdatedAt = runtimeSnapshot.CompletedAt
+	if err := s.UpsertMissionRunIndex(ctx, &runtimeSnapshot); err != nil {
+		t.Fatalf("UpsertMissionRunIndex(): %v", err)
+	}
+	runtimeStatePath := filepath.Join(workspaceRoot, ".orxtr", "runtime", "missions", missionRun.MissionRunID, "state", "mission-run.json")
+	if err := fsutil.WriteJSONAtomic(runtimeStatePath, &runtimeSnapshot, 0o600); err != nil {
+		t.Fatalf("WriteJSONAtomic(runtime snapshot): %v", err)
+	}
+	if err := os.Remove(rundir.MissionRunJSONPath(s.MissionRunDir(missionRun.WorkspaceID, missionRun.MissionRunID))); err != nil {
+		t.Fatalf("Remove(state-root mission-run.json): %v", err)
+	}
+
+	runs, err := s.ListMissionRuns(ctx, missionRun.WorkspaceID, 10)
+	if err != nil {
+		t.Fatalf("ListMissionRuns(): %v", err)
+	}
+	if len(runs) != 1 || runs[0].Status != "completed" || runs[0].CompletedAt != runtimeSnapshot.CompletedAt {
+		t.Fatalf("ListMissionRuns() = %+v, want runtime snapshot", runs)
+	}
+
+	repoRuns, err := s.ListMissionRunsByRepo(ctx, missionRun.RepoID, 10)
+	if err != nil {
+		t.Fatalf("ListMissionRunsByRepo(): %v", err)
+	}
+	if len(repoRuns) != 1 || repoRuns[0].Status != "completed" || repoRuns[0].CompletedAt != runtimeSnapshot.CompletedAt {
+		t.Fatalf("ListMissionRunsByRepo() = %+v, want runtime snapshot", repoRuns)
+	}
+}
+
+func TestListMissionRunsFallsBackToWorkspaceRuntimeSnapshotWhenStateRootJSONIsStale(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	workspaceRoot := t.TempDir()
+	missionRun := &schema.MissionRun{
+		MissionRunID:           "mr_store_list_runtime_stale",
+		WorkspaceID:            "ws_store_list_runtime_stale",
+		WorkspaceRoot:          workspaceRoot,
+		ExecutionWorkspaceRoot: workspaceRoot,
+		RepoID:                 "repo_store_list_runtime_stale",
+		MissionPath:            filepath.Join(workspaceRoot, "mission.toml"),
+		MissionHash:            "hash_store_list_runtime_stale",
+		Status:                 "running",
+		CreatedAt:              "2026-04-01T00:00:00Z",
+		UpdatedAt:              "2026-04-01T00:00:00Z",
+	}
+	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
+		t.Fatalf("MkdirAll(): %v", err)
+	}
+	if err := s.UpsertMissionRun(ctx, missionRun); err != nil {
+		t.Fatalf("UpsertMissionRun(insert): %v", err)
+	}
+
+	runtimeSnapshot := *missionRun
+	runtimeSnapshot.Status = "completed"
+	runtimeSnapshot.CompletedAt = "2026-04-01T00:10:00Z"
+	runtimeSnapshot.UpdatedAt = runtimeSnapshot.CompletedAt
+	if err := s.UpsertMissionRunIndex(ctx, &runtimeSnapshot); err != nil {
+		t.Fatalf("UpsertMissionRunIndex(): %v", err)
+	}
+	runtimeStatePath := filepath.Join(workspaceRoot, ".orxtr", "runtime", "missions", missionRun.MissionRunID, "state", "mission-run.json")
+	if err := fsutil.WriteJSONAtomic(runtimeStatePath, &runtimeSnapshot, 0o600); err != nil {
+		t.Fatalf("WriteJSONAtomic(runtime snapshot): %v", err)
+	}
+
+	runs, err := s.ListMissionRuns(ctx, missionRun.WorkspaceID, 10)
+	if err != nil {
+		t.Fatalf("ListMissionRuns(): %v", err)
+	}
+	if len(runs) != 1 || runs[0].Status != "completed" || runs[0].CompletedAt != runtimeSnapshot.CompletedAt {
+		t.Fatalf("ListMissionRuns() = %+v, want runtime snapshot", runs)
+	}
+
+	repoRuns, err := s.ListMissionRunsByRepo(ctx, missionRun.RepoID, 10)
+	if err != nil {
+		t.Fatalf("ListMissionRunsByRepo(): %v", err)
+	}
+	if len(repoRuns) != 1 || repoRuns[0].Status != "completed" || repoRuns[0].CompletedAt != runtimeSnapshot.CompletedAt {
+		t.Fatalf("ListMissionRunsByRepo() = %+v, want runtime snapshot", repoRuns)
+	}
+}
+
 func TestStoreOpenErrorPaths(t *testing.T) {
 	sentinel := errors.New("boom")
 	if _, err := Open(t.TempDir(), Dependencies{
@@ -276,10 +365,13 @@ func TestStoreOpenErrorPaths(t *testing.T) {
 
 	root := t.TempDir()
 	if _, err := Open(root, Dependencies{
-		EnsureDir: func(path string, perm os.FileMode) error { return os.MkdirAll(path, perm) },
-		OpenDB:    func(string, string) (*sql.DB, error) { return nil, sentinel },
-	}); err == nil {
-		t.Fatal("Open(open db fail) error = nil, want failure")
+		EnsureDir:       func(path string, perm os.FileMode) error { return os.MkdirAll(path, perm) },
+		WriteJSONAtomic: func(string, any, os.FileMode) error { return sentinel },
+		ReadJSON:        fsutil.ReadJSON,
+		ReadDir:         os.ReadDir,
+		FileExists:      fsutil.FileExists,
+	}); err != nil {
+		t.Fatalf("Open(simple filesystem store): %v", err)
 	}
 }
 

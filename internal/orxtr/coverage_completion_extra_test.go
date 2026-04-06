@@ -3,8 +3,6 @@ package orxtr
 import (
 	"bytes"
 	"context"
-	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"github.com/mssoftjp/orxtr/internal/rundir"
 	"io"
@@ -12,69 +10,18 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 )
 
-type failExecConnector struct {
-	failAt int32
-	count  atomic.Int32
-}
-
-func (c *failExecConnector) Connect(context.Context) (driver.Conn, error) {
-	return &failExecConn{connector: c}, nil
-}
-
-func (c *failExecConnector) Driver() driver.Driver { return failExecDriver{connector: c} }
-
-type failExecDriver struct {
-	connector *failExecConnector
-}
-
-func (d failExecDriver) Open(string) (driver.Conn, error) {
-	return &failExecConn{connector: d.connector}, nil
-}
-
-type failExecConn struct {
-	connector *failExecConnector
-}
-
-func (c *failExecConn) Prepare(string) (driver.Stmt, error) {
-	return nil, errors.New("prepare not supported")
-}
-func (c *failExecConn) Close() error              { return nil }
-func (c *failExecConn) Begin() (driver.Tx, error) { return nil, errors.New("begin not supported") }
-
-func (c *failExecConn) ExecContext(context.Context, string, []driver.NamedValue) (driver.Result, error) {
-	if c.connector.count.Add(1) == c.connector.failAt {
-		return nil, errors.New("forced exec failure")
-	}
-	return driver.RowsAffected(0), nil
-}
-
-func (c *failExecConn) QueryContext(context.Context, string, []driver.NamedValue) (driver.Rows, error) {
-	return nil, errors.New("query not supported")
-}
-
 func TestOpenStoreAndWorkspaceLockMoreBranches(t *testing.T) {
-	t.Run("open store configure and schema failures", func(t *testing.T) {
+	t.Run("open store state root failure", func(t *testing.T) {
 		t.Setenv("HOME", t.TempDir())
-		origOpenDB := sqlOpenDB
-		defer func() { sqlOpenDB = origOpenDB }()
-
-		sqlOpenDB = func(driverName, dataSourceName string) (*sql.DB, error) {
-			return sql.OpenDB(&failExecConnector{failAt: 1}), nil
-		}
+		origUserHomeDir := osUserHomeDir
+		defer func() { osUserHomeDir = origUserHomeDir }()
+		osUserHomeDir = func() (string, error) { return "", errors.New("home failed") }
 		if _, err := openStore(); ErrorCode(err) != CodeInternal {
-			t.Fatalf("OpenStore(configure fail) code = %q, want %q", ErrorCode(err), CodeInternal)
-		}
-
-		sqlOpenDB = func(driverName, dataSourceName string) (*sql.DB, error) {
-			return sql.OpenDB(&failExecConnector{failAt: 4}), nil
-		}
-		if _, err := openStore(); ErrorCode(err) != CodeInternal {
-			t.Fatalf("OpenStore(init schema fail) code = %q, want %q", ErrorCode(err), CodeInternal)
+			t.Fatalf("openStore(state root fail) code = %q, want %q", ErrorCode(err), CodeInternal)
 		}
 	})
 
@@ -216,16 +163,14 @@ func TestRunWrapperErrorAndWatchBranches(t *testing.T) {
 
 	t.Run("status show cancel init sync-native wrapper errors", func(t *testing.T) {
 		t.Setenv("HOME", t.TempDir())
-		origOpenDB := sqlOpenDB
+		origUserHomeDir := osUserHomeDir
 		origGetwd := osGetwd
 		defer func() {
-			sqlOpenDB = origOpenDB
+			osUserHomeDir = origUserHomeDir
 			osGetwd = origGetwd
 		}()
 
-		sqlOpenDB = func(driverName, dataSourceName string) (*sql.DB, error) {
-			return nil, errors.New("open store failed")
-		}
+		osUserHomeDir = func() (string, error) { return "", errors.New("open store failed") }
 		app := NewApp(io.Discard, io.Discard)
 		if code := app.runStatus(context.Background(), []string{"run_missing"}); code != 40 && code != 1 {
 			t.Fatalf("runStatus(open store fail) = %d, want rendered error", code)
@@ -239,8 +184,6 @@ func TestRunWrapperErrorAndWatchBranches(t *testing.T) {
 		if code := app.runSyncNative(context.Background(), nil); code != 40 && code != 1 {
 			t.Fatalf("runSyncNative(open store fail) = %d, want rendered error", code)
 		}
-
-		sqlOpenDB = origOpenDB
 		t.Setenv("PWD", "")
 		osGetwd = func() (string, error) { return "", errors.New("getwd failed") }
 		if code := app.runInit(context.Background(), nil); code != 40 && code != 1 {

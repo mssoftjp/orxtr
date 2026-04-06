@@ -2,14 +2,11 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-
-	_ "modernc.org/sqlite"
 
 	errs "github.com/mssoftjp/orxtr/internal/errs"
 	live "github.com/mssoftjp/orxtr/internal/live"
@@ -17,12 +14,9 @@ import (
 	schema "github.com/mssoftjp/orxtr/internal/schema"
 )
 
-// Store provides persistence for orxtr runs.
-// It combines a SQLite index for fast queries with JSON/JSONL files
-// for human-readable inspection and recovery.
+// Store provides persistence for orxtr runs using on-disk JSON/JSONL state.
 type Store struct {
 	stateRoot string
-	db        *sql.DB
 	deps      Dependencies
 }
 
@@ -38,64 +32,21 @@ func Open(stateRoot string, deps Dependencies) (*Store, error) {
 	if err := deps.EnsureDir(filepath.Join(stateRoot, "state", "workspaces"), 0o700); err != nil {
 		return nil, err
 	}
-	dbPath := filepath.Join(stateRoot, "state", "index.sqlite")
-	openDB := deps.OpenDB
-	if openDB == nil {
-		openDB = sql.Open
-	}
-	db, err := openDB("sqlite", dbPath)
-	if err != nil {
-		return nil, errs.Wrap(errs.CodeInternal, "open sqlite database", err)
-	}
-	db.SetMaxOpenConns(1)
-	s := &Store{stateRoot: stateRoot, db: db, deps: deps}
-	if err := s.index().ConfigureDB(); err != nil {
-		_ = db.Close()
-		return nil, err
-	}
-	if err := s.index().InitSchema(); err != nil {
-		_ = db.Close()
-		return nil, err
-	}
-	return s, nil
+	return &Store{stateRoot: stateRoot, deps: deps}, nil
 }
 
-// Close releases the database connection.
-func (s *Store) Close() error {
-	if s == nil || s.db == nil {
-		return nil
-	}
-	return s.db.Close()
-}
-
-// DB returns the underlying database connection (for testing).
-func (s *Store) DB() *sql.DB { return s.db }
+// Close releases store resources.
+func (s *Store) Close() error { return nil }
 
 // Root returns the state root path.
 func (s *Store) Root() string { return s.stateRoot }
-
-// OpenWithDB creates a Store with a pre-opened database.
-// No schema initialization or directory creation is performed.
-// Intended for testing.
-func OpenWithDB(stateRoot string, db *sql.DB, deps Dependencies) *Store {
-	return &Store{stateRoot: stateRoot, db: db, deps: deps}
-}
-
-// ConfigureDB runs SQLite pragmas on the store database.
-func (s *Store) ConfigureDB() error {
-	return s.index().ConfigureDB()
-}
 
 func (s *Store) layout() Layout {
 	return Layout{StateRoot: s.stateRoot, Deps: s.deps}
 }
 
 func (s *Store) index() Index {
-	return Index{
-		DB:        s.db,
-		RowsClose: s.deps.RowsClose,
-		Exec:      s.deps.ExecContext,
-	}
+	return Index{Layout: s.layout()}
 }
 
 // --------------- path accessors ---------------
@@ -146,11 +97,11 @@ func (s *Store) GetRun(ctx context.Context, runID string) (*schema.RunRecord, er
 	if err != nil {
 		return nil, s.runNotFoundError(ctx, runID, err)
 	}
-	var run schema.RunRecord
-	if err := s.layout().ReadRunJSON(workspaceID, runID, &run); err != nil {
+	run, err := s.readRunByRef(RunRef{RunID: runID, WorkspaceID: workspaceID})
+	if err != nil {
 		return nil, err
 	}
-	return &run, nil
+	return run, nil
 }
 
 // LatestRun returns the most recently updated run for a workspace.
@@ -170,9 +121,9 @@ func (s *Store) ListRuns(ctx context.Context, workspaceID string, limit int, act
 	}
 	runs := make([]*schema.RunRecord, 0, len(refs))
 	for _, ref := range refs {
-		run, err := s.GetRun(ctx, ref.RunID)
+		run, err := s.readRunByRef(ref)
 		if err != nil {
-			if errs.Code(err) == errs.CodeRunNotFound {
+			if errors.Is(err, os.ErrNotExist) {
 				continue
 			}
 			return nil, err
@@ -188,12 +139,14 @@ func (s *Store) GetMissionRun(ctx context.Context, missionRunID string) (*schema
 	if err != nil {
 		return nil, err
 	}
+	return s.loadMissionRun(locator, missionRunID)
+}
+
+func (s *Store) loadMissionRun(locator MissionRunLocator, missionRunID string) (*schema.MissionRun, error) {
 	var missionRun schema.MissionRun
 	if err := s.layout().ReadMissionRunJSON(locator.WorkspaceID, missionRunID, &missionRun); err == nil {
-		// Best-effort stale detection: if the index row is newer than the
-		// state-root JSON mirror, prefer the workspace-local runtime snapshot.
-		if strings.TrimSpace(locator.UpdatedAt) != "" && strings.TrimSpace(missionRun.UpdatedAt) != "" && strings.TrimSpace(missionRun.UpdatedAt) != strings.TrimSpace(locator.UpdatedAt) {
-			if fallback, fallbackErr := s.readRuntimeMissionRunSnapshot(locator.ExecutionWorkspaceRoot, missionRunID); fallbackErr == nil && fallback != nil {
+		if fallback, fallbackErr := s.readRuntimeMissionRunSnapshot(locator.ExecutionWorkspaceRoot, missionRunID); fallbackErr == nil && fallback != nil {
+			if missionRunIsNewer(fallback, &missionRun, locator.UpdatedAt) {
 				return fallback, nil
 			}
 		}
@@ -219,9 +172,13 @@ func (s *Store) ListMissionRuns(ctx context.Context, workspaceID string, limit i
 	}
 	runs := make([]*schema.MissionRun, 0, len(refs))
 	for _, ref := range refs {
-		run, err := s.GetMissionRun(ctx, ref.MissionRunID)
+		run, err := s.loadMissionRun(MissionRunLocator{
+			WorkspaceID:            ref.WorkspaceID,
+			ExecutionWorkspaceRoot: ref.ExecutionWorkspaceRoot,
+			UpdatedAt:              ref.UpdatedAt,
+		}, ref.MissionRunID)
 		if err != nil {
-			if errs.Code(err) == errs.CodeRunNotFound {
+			if errs.Code(err) == errs.CodeRunNotFound || errors.Is(err, os.ErrNotExist) {
 				continue
 			}
 			return nil, err
@@ -239,9 +196,13 @@ func (s *Store) ListMissionRunsByRepo(ctx context.Context, repoID string, limit 
 	}
 	runs := make([]*schema.MissionRun, 0, len(refs))
 	for _, ref := range refs {
-		run, err := s.GetMissionRun(ctx, ref.MissionRunID)
+		run, err := s.loadMissionRun(MissionRunLocator{
+			WorkspaceID:            ref.WorkspaceID,
+			ExecutionWorkspaceRoot: ref.ExecutionWorkspaceRoot,
+			UpdatedAt:              ref.UpdatedAt,
+		}, ref.MissionRunID)
 		if err != nil {
-			if errs.Code(err) == errs.CodeRunNotFound {
+			if errs.Code(err) == errs.CodeRunNotFound || errors.Is(err, os.ErrNotExist) {
 				continue
 			}
 			return nil, err
@@ -259,7 +220,7 @@ func (s *Store) runRefs(ctx context.Context) ([]RunRef, error) {
 	return s.index().RunRefs(ctx)
 }
 
-func (s *Store) pidAliveNullable(value sql.NullInt64) bool {
+func (s *Store) pidAliveNullable(value *int) bool {
 	pidAlive := s.deps.PIDAlive
 	if pidAlive == nil {
 		pidAlive = func(int) bool { return false }
@@ -274,7 +235,7 @@ func (s *Store) EnsureWorkspace(ctx context.Context, workspace schema.WorkspaceI
 	return s.index().EnsureWorkspace(ctx, workspace, schema.NowRFC3339(s.now()))
 }
 
-// CreatePreparedRun writes a fully prepared run to both the filesystem and database.
+// CreatePreparedRun writes a fully prepared run to the filesystem.
 func (s *Store) CreatePreparedRun(ctx context.Context, run *schema.RunRecord, compiled schema.CompileResult, contextData map[string]any, gitBefore *schema.GitSnapshot) error {
 	_ = contextData
 	if err := s.EnsureWorkspace(ctx, schema.WorkspaceInfo{
@@ -325,7 +286,7 @@ func (s *Store) CreatePreparedRun(ctx context.Context, run *schema.RunRecord, co
 	})
 }
 
-// UpsertRun updates or inserts a run record (both DB and JSON file).
+// UpsertRun updates or inserts a run record.
 func (s *Store) UpsertRun(ctx context.Context, run *schema.RunRecord) error {
 	return s.withRunLock(run.WorkspaceID, run.RunID, func() error {
 		return s.upsertRunUnlocked(ctx, run)
@@ -338,13 +299,22 @@ func (s *Store) UpsertRunUnlocked(ctx context.Context, run *schema.RunRecord) er
 }
 
 func (s *Store) upsertRunUnlocked(ctx context.Context, run *schema.RunRecord) error {
+	if run != nil && strings.TrimSpace(run.WorkspaceID) != "" && strings.TrimSpace(run.WorkspaceRoot) != "" {
+		if err := s.EnsureWorkspace(ctx, schema.WorkspaceInfo{
+			WorkspaceID:   run.WorkspaceID,
+			WorkspaceRoot: run.WorkspaceRoot,
+			RepoID:        run.RepoID,
+		}); err != nil {
+			return err
+		}
+	}
 	if err := s.index().UpsertRunRow(ctx, run); err != nil {
 		return err
 	}
 	return s.layout().WriteRunJSON(run)
 }
 
-// UpsertMissionRun updates or inserts a mission run record (both DB and JSON file).
+// UpsertMissionRun updates or inserts a mission run record.
 func (s *Store) UpsertMissionRun(ctx context.Context, missionRun *schema.MissionRun) error {
 	if err := s.EnsureWorkspace(ctx, schema.WorkspaceInfo{
 		WorkspaceID:   missionRun.WorkspaceID,
@@ -376,7 +346,7 @@ func (s *Store) UpsertMissionRunUnlocked(ctx context.Context, missionRun *schema
 	return s.layout().WriteMissionRunJSON(missionRun)
 }
 
-// UpsertMissionRunIndex updates the mission-run SQLite row without touching the
+// UpsertMissionRunIndex updates mission-run metadata without touching the
 // on-disk mission-run JSON snapshot.
 func (s *Store) UpsertMissionRunIndex(ctx context.Context, missionRun *schema.MissionRun) error {
 	if err := s.EnsureWorkspace(ctx, schema.WorkspaceInfo{
@@ -391,8 +361,8 @@ func (s *Store) UpsertMissionRunIndex(ctx context.Context, missionRun *schema.Mi
 	})
 }
 
-// UpsertMissionRunIndexUnlocked updates the mission-run SQLite row without
-// touching the on-disk mission-run JSON snapshot.
+// UpsertMissionRunIndexUnlocked updates mission-run metadata without touching
+// the on-disk mission-run JSON snapshot.
 func (s *Store) UpsertMissionRunIndexUnlocked(ctx context.Context, missionRun *schema.MissionRun) error {
 	if err := s.EnsureWorkspace(ctx, schema.WorkspaceInfo{
 		WorkspaceID:   missionRun.WorkspaceID,
@@ -454,10 +424,10 @@ func (s *Store) GC(ctx context.Context, retentionDays int) error {
 	for _, row := range rows {
 		switch row.RuntimeState {
 		case schema.RuntimeCompleted, schema.RuntimeFailed, schema.RuntimeInterrupted:
-			if !row.EndedAt.Valid {
+			if strings.TrimSpace(row.EndedAt) == "" {
 				continue
 			}
-			ts, err := time.Parse(time.RFC3339, row.EndedAt.String)
+			ts, err := time.Parse(time.RFC3339, row.EndedAt)
 			if err != nil || ts.After(cutoff) {
 				continue
 			}
@@ -480,7 +450,7 @@ func (s *Store) GC(ctx context.Context, retentionDays int) error {
 		}
 	}
 	for _, candidate := range recoverRuns {
-		run, err := s.GetRun(ctx, candidate.RunID)
+		run, err := s.readRunByRef(candidate)
 		if err != nil {
 			continue
 		}
@@ -497,30 +467,12 @@ func (s *Store) GC(ctx context.Context, retentionDays int) error {
 	return s.resyncRuns(ctx, cutoff)
 }
 
-// ResyncRuns reconciles the SQLite index with on-disk run directories.
+// ResyncRuns removes broken or expired on-disk run state.
 func (s *Store) ResyncRuns(ctx context.Context, cutoff time.Time) error {
 	return s.resyncRuns(ctx, cutoff)
 }
 
 func (s *Store) resyncRuns(ctx context.Context, cutoff time.Time) error {
-	refs, err := s.runRefs(ctx)
-	if err != nil {
-		return err
-	}
-	knownRuns := make(map[string]string)
-	missingSnapshots := make([]string, 0)
-	for _, ref := range refs {
-		if !s.deps.FileExists(rundir.RunJSONPath(s.RunDir(ref.WorkspaceID, ref.RunID))) {
-			missingSnapshots = append(missingSnapshots, ref.RunID)
-			continue
-		}
-		knownRuns[ref.RunID] = ref.WorkspaceID
-	}
-	for _, runID := range missingSnapshots {
-		if err := s.deleteRunRow(ctx, runID); err != nil {
-			return err
-		}
-	}
 	workspacesRoot := filepath.Join(s.stateRoot, "state", "workspaces")
 	workspaceEntries, err := s.readDir(workspacesRoot)
 	if err != nil {
@@ -530,6 +482,9 @@ func (s *Store) resyncRuns(ctx context.Context, cutoff time.Time) error {
 		return errs.Wrap(errs.CodeInternal, "read workspace directories for resync", err)
 	}
 	for _, workspaceEntry := range workspaceEntries {
+		if err := ctx.Err(); err != nil {
+			return errs.Wrap(errs.CodeInternal, "resync runs", err)
+		}
 		if !workspaceEntry.IsDir() {
 			continue
 		}
@@ -547,11 +502,10 @@ func (s *Store) resyncRuns(ctx context.Context, cutoff time.Time) error {
 				continue
 			}
 			runID := runEntry.Name()
-			if _, ok := knownRuns[runID]; ok {
-				continue
-			}
-			runPath := rundir.RunJSONPath(s.RunDir(workspaceID, runID))
+			runDir := s.RunDir(workspaceID, runID)
+			runPath := rundir.RunJSONPath(runDir)
 			if !s.deps.FileExists(runPath) {
+				_ = s.removeAll(runDir)
 				continue
 			}
 			var run schema.RunRecord
@@ -567,22 +521,25 @@ func (s *Store) resyncRuns(ctx context.Context, cutoff time.Time) error {
 			if run.ResultPath == "" {
 				run.ResultPath = rundir.ResultJSONPath(s.RunDir(run.WorkspaceID, run.RunID))
 			}
-			if run.WorkspaceRoot == "" {
-				continue
-			}
 			if isExpiredTerminalRun(&run, cutoff) {
-				_ = s.removeAll(s.RunDir(workspaceID, runID))
+				_ = s.removeAll(runDir)
+			}
+		}
+
+		missionRunEntries, err := s.readDir(s.layout().MissionRunsDir(workspaceID))
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
 				continue
 			}
-			if err := s.EnsureWorkspace(ctx, schema.WorkspaceInfo{
-				WorkspaceID:   run.WorkspaceID,
-				WorkspaceRoot: run.WorkspaceRoot,
-				RepoID:        run.RepoID,
-			}); err != nil {
-				return err
+			return errs.Wrap(errs.CodeInternal, "read mission run directories for resync", err)
+		}
+		for _, missionRunEntry := range missionRunEntries {
+			if !missionRunEntry.IsDir() {
+				continue
 			}
-			if err := s.upsertRunUnlocked(ctx, &run); err != nil {
-				return err
+			missionRunDir := s.MissionRunDir(workspaceID, missionRunEntry.Name())
+			if !s.deps.FileExists(rundir.MissionRunJSONPath(missionRunDir)) {
+				_ = s.removeAll(missionRunDir)
 			}
 		}
 	}
@@ -641,4 +598,34 @@ func (s *Store) readRuntimeMissionRunSnapshot(executionWorkspaceRoot, missionRun
 		return nil, err
 	}
 	return &missionRun, nil
+}
+
+func (s *Store) readRunByRef(ref RunRef) (*schema.RunRecord, error) {
+	var run schema.RunRecord
+	if err := s.layout().ReadRunJSON(ref.WorkspaceID, ref.RunID, &run); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(run.RunID) == "" {
+		run.RunID = ref.RunID
+	}
+	if strings.TrimSpace(run.WorkspaceID) == "" {
+		run.WorkspaceID = ref.WorkspaceID
+	}
+	return &run, nil
+}
+
+func missionRunIsNewer(candidate *schema.MissionRun, current *schema.MissionRun, locatorUpdatedAt string) bool {
+	if candidate == nil {
+		return false
+	}
+	if current == nil {
+		return true
+	}
+	candidateUpdatedAt := strings.TrimSpace(candidate.UpdatedAt)
+	currentUpdatedAt := strings.TrimSpace(current.UpdatedAt)
+	if candidateUpdatedAt != "" && currentUpdatedAt != "" && candidateUpdatedAt != currentUpdatedAt {
+		return candidateUpdatedAt > currentUpdatedAt
+	}
+	locatorUpdatedAt = strings.TrimSpace(locatorUpdatedAt)
+	return locatorUpdatedAt != "" && locatorUpdatedAt != currentUpdatedAt
 }

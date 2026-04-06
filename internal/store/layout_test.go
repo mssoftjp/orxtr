@@ -89,11 +89,17 @@ func TestLayoutPathsAndPersistence(t *testing.T) {
 	if got := layout.WorkspaceDir("ws_1"); got != filepath.Join(root, "state", "workspaces", "ws_1") {
 		t.Fatalf("WorkspaceDir() = %q", got)
 	}
+	if got := layout.RunsDir("ws_1"); got != filepath.Join(root, "state", "workspaces", "ws_1", "runs") {
+		t.Fatalf("RunsDir() = %q", got)
+	}
 	if got := layout.RunDir("ws_1", "run_1"); got != filepath.Join(root, "state", "workspaces", "ws_1", "runs", "run_1") {
 		t.Fatalf("RunDir() = %q", got)
 	}
 	if got := layout.MissionRunsDir("ws_1"); got != filepath.Join(root, "state", "workspaces", "ws_1", "mission-runs") {
 		t.Fatalf("MissionRunsDir() = %q", got)
+	}
+	if got := layout.MissionRunIndexDir("ws_1"); got != filepath.Join(root, "state", "workspaces", "ws_1", "mission-run-index") {
+		t.Fatalf("MissionRunIndexDir() = %q", got)
 	}
 	if got := layout.MissionRunDir("ws_1", "mr_1"); got != filepath.Join(root, "state", "workspaces", "ws_1", "mission-runs", "mr_1") {
 		t.Fatalf("MissionRunDir() = %q", got)

@@ -3,7 +3,6 @@ package orxtr
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"errors"
 	"io"
 	"os"
@@ -426,10 +425,11 @@ func TestStoreLatestRunAndPidAliveNullable(t *testing.T) {
 		t.Fatalf("LatestRun(active) = %q, want %q", got.RunID, active.RunID)
 	}
 
-	if pidAliveNullable(sql.NullInt64{}) {
+	if pidAliveNullable(nil) {
 		t.Fatal("pidAliveNullable(invalid) = true, want false")
 	}
-	if !pidAliveNullable(sql.NullInt64{Int64: int64(os.Getpid()), Valid: true}) {
+	currentPID := os.Getpid()
+	if !pidAliveNullable(&currentPID) {
 		t.Fatal("pidAliveNullable(current pid) = false, want true")
 	}
 }

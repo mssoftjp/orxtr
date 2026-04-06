@@ -11,10 +11,24 @@ import (
 	fsutil "github.com/mssoftjp/orxtr/internal/fsutil"
 	rundir "github.com/mssoftjp/orxtr/internal/rundir"
 	schema "github.com/mssoftjp/orxtr/internal/schema"
+	storepkg "github.com/mssoftjp/orxtr/internal/store"
 )
 
 func TestPersistMissionRunLocalFirstUnlockedWritesWorkspaceSnapshotBeforeIndexFailure(t *testing.T) {
-	store := openMissionTestStore(t)
+	root := t.TempDir()
+	deps := storepkg.DefaultDependencies()
+	origWriteJSONAtomic := deps.WriteJSONAtomic
+	deps.WriteJSONAtomic = func(path string, value any, perm os.FileMode) error {
+		if strings.HasSuffix(path, filepath.Join("mission-run-index", "mr_runtime_index_failure.json")) {
+			return os.ErrPermission
+		}
+		return origWriteJSONAtomic(path, value, perm)
+	}
+	store, err := storepkg.Open(root, deps)
+	if err != nil {
+		t.Fatalf("store.Open(): %v", err)
+	}
+	defer func() { _ = store.Close() }()
 
 	workspaceRoot := t.TempDir()
 	if err := os.MkdirAll(workspaceRoot, 0o700); err != nil {
@@ -32,18 +46,14 @@ func TestPersistMissionRunLocalFirstUnlockedWritesWorkspaceSnapshotBeforeIndexFa
 		UpdatedAt:              "2026-04-02T00:00:00Z",
 	}
 
-	if err := store.Close(); err != nil {
-		t.Fatalf("store.Close(): %v", err)
-	}
-
 	var warnings []string
-	err := PersistMissionRunLocalFirstUnlocked(context.Background(), store, missionRun, func(line string) {
+	err = PersistMissionRunLocalFirstUnlocked(context.Background(), store, missionRun, func(line string) {
 		warnings = append(warnings, line)
 	}, ArtifactDeps{})
 	if err == nil {
 		t.Fatal("PersistMissionRunLocalFirstUnlocked() error = nil, want index failure")
 	}
-	if !strings.Contains(err.Error(), "database is closed") {
+	if !strings.Contains(err.Error(), "write mission run metadata") {
 		t.Fatalf("PersistMissionRunLocalFirstUnlocked() error = %v", err)
 	}
 
