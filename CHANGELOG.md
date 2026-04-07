@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.2 — 2026-04-08
+
+- Replaced the SQLite-backed store index with the file-based store index and cleaned up related store internals.
+- Added `max_runs` handling and improved mission recovery in read-only workspaces so reroutes and retries behave more predictably under constrained execution.
+- Hardened evaluator processing by splitting the evaluator-only structured schema, adding `summary_md` payload fallback parsing, and preventing evaluator-only insufficient results from overriding explicit provider `sufficient` verdicts.
+- Tightened release automation by generating GitHub release notes from the matching changelog section and fixing release archive install verification.
+- Simplified the published artifact matrix to the supported darwin/arm64 release archive.
+
 ## v0.1.1 — 2026-04-06
 
 - Refined the mission-centric CLI and interactive hub flows for creating, reviewing, and promoting missions.

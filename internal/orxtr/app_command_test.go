@@ -223,7 +223,7 @@ func TestAppRunVersion(t *testing.T) {
 	if code := app.Run(context.Background(), []string{"version"}); code != 0 {
 		t.Fatalf("Run(version) code = %d, want 0", code)
 	}
-	if got := stdout.String(); !strings.Contains(got, "0.1.1") {
+	if got := stdout.String(); !strings.Contains(got, "0.1.2") {
 		t.Fatalf("stdout = %q, want version output", got)
 	}
 	if stderr.Len() != 0 {
