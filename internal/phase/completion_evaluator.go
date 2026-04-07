@@ -676,6 +676,12 @@ func phaseCompletionRoutingDispositionForPhase(result *evaluator.PhaseCompletion
 	if !providerTriggered && !evaluatorTriggered {
 		return phaseCompletionRoutingDisposition{}
 	}
+	// When the provider explicitly returned a sufficient verdict, the evaluator
+	// alone cannot override it into a rework — the provider has direct knowledge
+	// of its own output quality that the evaluator is second-guessing.
+	if verdict.Observed && !verdict.Active && evaluatorTriggered && !providerTriggered {
+		return phaseCompletionRoutingDisposition{}
+	}
 	source := schema.PhaseRoutingSourceEvaluator
 	switch {
 	case providerTriggered && evaluatorTriggered:

@@ -18,7 +18,7 @@ func decodeRunOutput[T any](output *RunOutput, parse func(string) (*T, error)) (
 	if output == nil {
 		return nil, payloadCandidate{}, evaluatorResultError("missing evaluator output", nil)
 	}
-	candidates := payloadCandidates(output.RawPayload, output.PayloadSource, nil, payloadCandidate{})
+	candidates := payloadCandidates(output.RawPayload, output.PayloadSource, runOutputExtraPayloads(output), payloadCandidate{})
 	var validationErr error
 	var primaryValidationErr error
 	for _, candidate := range candidates {
@@ -39,6 +39,20 @@ func decodeRunOutput[T any](output *RunOutput, parse func(string) (*T, error)) (
 		return nil, payloadCandidate{}, validationErr
 	}
 	return nil, payloadCandidate{}, evaluatorResultError("missing evaluator payload", nil)
+}
+
+func runOutputExtraPayloads(output *RunOutput) []string {
+	if output == nil || output.ProviderResult == nil {
+		return nil
+	}
+	extras := make([]string, 0, 1)
+	if text := strings.TrimSpace(output.ProviderResult.SummaryMD); text != "" {
+		extras = append(extras, text)
+	}
+	if len(extras) == 0 {
+		return nil
+	}
+	return extras
 }
 
 func MachinePayloadJSONCandidates(primary string, extras []string) []string {

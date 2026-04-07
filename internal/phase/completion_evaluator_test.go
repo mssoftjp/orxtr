@@ -2910,6 +2910,47 @@ func TestPhaseCompletionRoutingDispositionIgnoresLowConfidenceAndRetryEvaluatorR
 	}
 }
 
+func TestPhaseCompletionRoutingDispositionRespectsProviderSufficientOverEvaluatorInsufficient(t *testing.T) {
+	policy := phaseCompletionRoutingPolicy{
+		Enabled:          true,
+		Action:           schema.PhaseOnInsufficientRework,
+		CurrentPhase:     "check",
+		HasTarget:        true,
+		TargetPhase:      "implement",
+		TargetPhaseIndex: 1,
+	}
+	// Provider explicitly said sufficient; evaluator disagrees.
+	verdict := phaseCompletionVerdictSignal{
+		Observed: true,
+		Active:   false,
+		Source:   "check.md",
+		Status:   schema.ArtifactVerdictSufficient,
+	}
+	disposition := phaseCompletionRoutingDispositionForPhase(&evaluator.PhaseCompletionResult{
+		Proceed:    false,
+		Confidence: 0.92,
+		Quality: evaluator.QualityAssessment{
+			Rating: "insufficient",
+		},
+	}, policy, verdict)
+	if disposition.Active {
+		t.Fatalf("disposition.Active = true: evaluator should not override an explicit provider sufficient verdict")
+	}
+
+	// Same evaluator result but provider did NOT observe a verdict → evaluator triggers rework.
+	noVerdict := phaseCompletionVerdictSignal{}
+	disposition2 := phaseCompletionRoutingDispositionForPhase(&evaluator.PhaseCompletionResult{
+		Proceed:    false,
+		Confidence: 0.92,
+		Quality: evaluator.QualityAssessment{
+			Rating: "insufficient",
+		},
+	}, policy, noVerdict)
+	if !disposition2.Active {
+		t.Fatalf("disposition2.Active = false: evaluator should trigger rework when provider has no verdict")
+	}
+}
+
 func TestPhaseCompletionExplicitInsufficientVerdictPrefersActiveStructuredVerdict(t *testing.T) {
 	run := &schema.RunRecord{
 		Result: &schema.ProviderResult{

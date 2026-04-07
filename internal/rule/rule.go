@@ -190,7 +190,9 @@ func BuildCompiledPrompt(rulesText string, contextJSON []byte, userPrompt string
 	buf.WriteString("- Return exactly one raw JSON object.\n")
 	buf.WriteString("- Do not wrap the JSON in markdown fences.\n")
 	buf.WriteString("- Do not add prose, explanation, status text, or tool narration before or after the JSON.\n")
-	buf.WriteString("- Use exactly these top-level keys: task_state, summary_md, next_action, questions, warnings.\n")
+	buf.WriteString("- Required top-level keys: task_state, summary_md, next_action, questions, warnings.\n")
+	buf.WriteString("- Optional top-level keys when requested by the task: artifacts.\n")
+	buf.WriteString("- Do not add other top-level keys.\n")
 	buf.WriteString("- Do not use `summary`; use `summary_md`.\n")
 	buf.WriteString("- For `done`, `blocked`, and `retryable_error`, set `questions` to [] unless follow-up questions are explicitly required by the schema.\n")
 	buf.WriteString("- For `needs_input`, `questions` must contain at least one concrete user question.\n")
@@ -279,6 +281,35 @@ func StructuredResultSchema() []byte {
     }
   },
   "required": ["task_state", "summary_md", "next_action", "questions", "warnings"],
+  "additionalProperties": false
+}
+`)
+}
+
+func EvaluatorStructuredResultSchema() []byte {
+	return []byte(`{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "task_state": {
+      "type": "string",
+      "enum": ["done", "needs_input", "blocked", "retryable_error"]
+    },
+    "summary_md": { "type": "string" },
+    "next_action": { "type": "string" },
+    "questions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "evaluator_payload": {
+      "type": "string"
+    }
+  },
+  "required": ["task_state", "summary_md", "next_action", "questions", "warnings", "evaluator_payload"],
   "additionalProperties": false
 }
 `)

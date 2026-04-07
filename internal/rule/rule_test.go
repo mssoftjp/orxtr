@@ -101,6 +101,7 @@ func TestResolveRulesAndCompileSuccess(t *testing.T) {
 		"## Final response format",
 		"Return exactly one raw JSON object.",
 		"Do not use `summary`; use `summary_md`.",
+		"Optional top-level keys when requested by the task: artifacts.",
 		"\"task_state\": \"done\"",
 		"\"summary_md\": \"Concise Markdown summary of the result.\"",
 	} {
@@ -121,6 +122,13 @@ func TestResolveRulesAndCompileSuccess(t *testing.T) {
 	schemaText := string(StructuredResultSchema())
 	if !strings.Contains(schemaText, `"task_state"`) || !strings.Contains(schemaText, `"retryable_error"`) || !strings.Contains(schemaText, `"artifacts"`) {
 		t.Fatalf("StructuredResultSchema() = %q", schemaText)
+	}
+
+	evaluatorSchemaText := string(EvaluatorStructuredResultSchema())
+	for _, needle := range []string{`"evaluator_payload"`, `"required": ["task_state", "summary_md", "next_action", "questions", "warnings", "evaluator_payload"]`} {
+		if !strings.Contains(evaluatorSchemaText, needle) {
+			t.Fatalf("EvaluatorStructuredResultSchema() missing %q:\n%s", needle, evaluatorSchemaText)
+		}
 	}
 }
 

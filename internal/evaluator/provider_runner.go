@@ -81,7 +81,7 @@ func (r *providerRunner) Run(ctx context.Context, input RunInput) (*RunOutput, e
 	if err := r.writeFile(promptPath, prompt, 0o600); err != nil {
 		return nil, evaluatorInternalError("write evaluator prompt", err)
 	}
-	if err := r.writeFile(schemaPath, rulepkg.StructuredResultSchema(), 0o600); err != nil {
+	if err := r.writeFile(schemaPath, rulepkg.EvaluatorStructuredResultSchema(), 0o600); err != nil {
 		return nil, evaluatorInternalError("write evaluator schema", err)
 	}
 	tracker := newRuntimeStatusTracker(r.now, r.writeFile, input.Purpose, providerName, evaluatorModelName(r.cfg), runID, statusPath, runtimeStatusPaths{

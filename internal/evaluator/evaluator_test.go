@@ -405,6 +405,45 @@ func TestEvaluatorUsesRawPayloadBeforeSummaryMDFallback(t *testing.T) {
 	}
 }
 
+func TestEvaluatorFallsBackToSummaryMDWhenEvaluatorPayloadMissing(t *testing.T) {
+	ev, err := NewWithDeps(schema.Config{
+		Evaluator: schema.EvaluatorConfig{
+			Enabled:        true,
+			Provider:       schema.ProviderCodex,
+			TimeoutSeconds: 15,
+			PhaseCompletion: schema.EvaluatorToggle{
+				Enabled: true,
+			},
+		},
+	}, Deps{
+		Runner: fakeRunner{
+			output: &RunOutput{
+				ProviderResult: &schema.ProviderResult{
+					TaskState:  schema.TaskDone,
+					SummaryMD:  "```json\n{\"proceed\":true,\"recommendation\":\"summary fallback\",\"criteria_assessment\":[],\"output_verification\":{\"expected\":[],\"found\":[],\"missing\":[]},\"forbidden_check\":{\"violations\":[]},\"quality\":{\"rating\":\"sufficient\",\"concerns\":[]},\"confidence\":0.82}\n```",
+					NextAction: "none",
+					Questions:  []string{},
+					Warnings:   []string{},
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewWithDeps(): %v", err)
+	}
+
+	result, err := ev.PhaseCompletionAssessment(context.Background(), PhaseCompletionInput{
+		MissionGoal: "Ship page",
+		PhaseName:   "implement",
+	})
+	if err != nil {
+		t.Fatalf("PhaseCompletionAssessment(): %v", err)
+	}
+	if !result.Assessment.Proceed || result.Assessment.Recommendation != "summary fallback" || result.Assessment.Confidence != 0.82 {
+		t.Fatalf("assessment = %#v", result.Assessment)
+	}
+}
+
 func TestEvaluatorDoesNotFallbackToSummaryMDWhenDedicatedRawPayloadIsInvalid(t *testing.T) {
 	ev, err := NewWithDeps(schema.Config{
 		Evaluator: schema.EvaluatorConfig{
