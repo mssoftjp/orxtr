@@ -216,10 +216,6 @@ func (s *Store) gcRows(ctx context.Context) ([]GCRunRow, error) {
 	return s.index().GCRows(ctx)
 }
 
-func (s *Store) runRefs(ctx context.Context) ([]RunRef, error) {
-	return s.index().RunRefs(ctx)
-}
-
 func (s *Store) pidAliveNullable(value *int) bool {
 	pidAlive := s.deps.PIDAlive
 	if pidAlive == nil {
